@@ -25,6 +25,9 @@ func _ready() -> void:
 	rect.size = Vector2(14, 8)
 	shape.shape = rect
 	add_child(shape)
+	var sh = preload("res://scripts/shadow.gd").new()
+	sh.radius = Vector2(8, 3)
+	add_child(sh)
 	sprite = Sprite2D.new()
 	sprite.texture = Art.make_character({"skin": "eac29a", "hair": "8a4b2a", "shirt": "4f6a8a",
 		"pants": "5a4636", "hat_style": "cap", "hat_color": "3f5a78", "bag": "8d5c34", "scarf": "a8483a"})

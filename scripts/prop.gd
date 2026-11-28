@@ -78,6 +78,7 @@ func _ready() -> void:
 				add_child(l)
 	shape.shape = rect
 	add_child(shape)
+	_add_shadow()
 	add_child(sprite)
 	add_to_group("interactable")
 
@@ -147,3 +148,20 @@ func _complete() -> void:
 	if e.has("event"):
 		Game.fire(e.event)
 	Game.stats_changed.emit()
+
+const NO_SHADOW := ["dig", "crack", "flowers", "tall_grass", "mushrooms", "lily", "bones", "fern", "pebbles", "leaves", "puddle"]
+
+func _add_shadow() -> void:
+	var art_name: String = e.get("art", kind)
+	if NO_SHADOW.has(kind) or NO_SHADOW.has(art_name) or sprite.texture == null:
+		return
+	var sh = preload("res://scripts/shadow.gd").new()
+	var w: float = sprite.texture.get_size().x
+	if kind == "npc":
+		w = 18.0
+	elif kind == "bush":
+		w = 30.0
+	sh.radius = Vector2(max(4.0, w * 0.42), max(2.5, w * 0.13))
+	if ["lantern", "torch", "banner", "sunflower", "mailbox"].has(art_name):
+		sh.radius = Vector2(5, 2)
+	add_child(sh)

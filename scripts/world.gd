@@ -32,6 +32,7 @@ var detail_atlas: ImageTexture
 var ambient_life
 var occupied := {}
 var ground: Node2D
+var cast: Node2D
 var entities: Node2D
 var player
 var cam: Camera2D
@@ -51,6 +52,9 @@ func _ready() -> void:
 	ground = Node2D.new()
 	ground.draw.connect(_draw_ground)
 	add_child(ground)
+	cast = Node2D.new()
+	cast.draw.connect(_draw_cast_shadows)
+	add_child(cast)
 	entities = Node2D.new()
 	entities.y_sort_enabled = true
 	add_child(entities)
@@ -119,6 +123,7 @@ func _build(map_id: String) -> void:
 	for e in map.get("entities", []):
 		_spawn_entity(e)
 	ground.queue_redraw()
+	cast.queue_redraw()
 	Game.fire("enter_map:" + map_id)
 
 func _build_solids() -> void:
@@ -186,6 +191,47 @@ func _draw_ground() -> void:
 			var di := DecorArt.DETAILS.find(dname)
 			if di >= 0:
 				ground.draw_texture_rect_region(detail_atlas, Rect2(x * T, y * T, T, T), Rect2(di * 32, 0, 32, 32))
+
+## Cast shadows from buildings, trees, fences and walls. Light comes from the upper left.
+func _draw_cast_shadows() -> void:
+	var shade := Color(0.08, 0.05, 0.14, 0.26)
+	var soft := Color(0.08, 0.05, 0.14, 0.12)
+	var tall := ["h", "w", "d", "#"]
+	for y in map_size.y:
+		var row: String = tiles[y]
+		for x in map_size.x:
+			var ch := row[x]
+			var below: String = tiles[y + 1][x] if y + 1 < map_size.y else "#"
+			var above: String = tiles[y - 1][x] if y > 0 else "#"
+			var right: String = row[x + 1] if x + 1 < map_size.x else "#"
+			var below_open := not Art.SOLID.has(below)
+			var right_open := not Art.SOLID.has(right) and right != "r"
+			var px := x * T
+			var py := y * T
+			if tall.has(ch) and below_open:
+				cast.draw_rect(Rect2(px + 4, py + T, T, 10), shade)
+				cast.draw_rect(Rect2(px + 6, py + T + 10, T, 6), soft)
+			if (ch == "r" or tall.has(ch)) and right_open:
+				var top := 8 if ch == "r" and above != "r" else 0
+				cast.draw_rect(Rect2(px + T, py + top, 10, T - top), shade)
+				cast.draw_rect(Rect2(px + T + 10, py + top + 4, 5, T - top), soft)
+			if (ch == "T" or ch == "R") and below_open:
+				_cast_oval(Vector2(px + 20, py + T + 1), Vector2(15, 6))
+			elif ch == "T" and right_open:
+				_cast_oval(Vector2(px + T + 4, py + 26), Vector2(9, 5))
+			if ch == "f" and below_open:
+				cast.draw_rect(Rect2(px + 3, py + 27, T, 4), soft)
+			if ch == "~" and above != "~" and above != "#":
+				cast.draw_rect(Rect2(px, py, T, 4), Color(0.05, 0.2, 0.3, 0.25))  # bank edge
+
+func _cast_oval(c: Vector2, r: Vector2) -> void:
+	for i in 3:
+		var rr := r * (1.0 + i * 0.22)
+		var pts := PackedVector2Array()
+		for k in 20:
+			var a := k * TAU / 20.0
+			pts.append(c + Vector2(cos(a) * rr.x, sin(a) * rr.y))
+		cast.draw_colored_polygon(pts, Color(0.08, 0.05, 0.14, 0.13 - i * 0.03))
 
 func _tile_pos(e: Dictionary) -> Vector2:
 	return Vector2((float(e.get("x", 0)) + 0.5) * T, (float(e.get("y", 0)) + 1.0) * T)

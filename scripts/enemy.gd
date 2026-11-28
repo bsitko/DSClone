@@ -34,6 +34,9 @@ func _ready() -> void:
 	rect.size = Vector2(18, 10) if big else Vector2(14, 8)
 	shape.shape = rect
 	add_child(shape)
+	var sh = preload("res://scripts/shadow.gd").new()
+	sh.radius = Vector2(11, 4) if def.get("boss", false) else (Vector2(9, 3) if def.get("look", {}).get("shape", "") == "critter" else Vector2(8, 3))
+	add_child(sh)
 	sprite = Sprite2D.new()
 	var look: Dictionary = def.get("look", {})
 	sprite.texture = Art.make_critter(look) if look.get("shape", "") == "critter" else Art.make_character(look)
