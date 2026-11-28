@@ -2,7 +2,44 @@
  "maps": {
   "whisperwood": {
    "name": "Whisperwood",
-   "ambient": "e8f0dc",
+   "ambient": "e3ecd6",
+   "life": "fireflies",
+   "scatter": {
+    ".": [
+     [
+      "fern",
+      18
+     ],
+     [
+      "tall_grass",
+      26
+     ],
+     [
+      "mushrooms",
+      9
+     ],
+     [
+      "leaves",
+      14
+     ],
+     [
+      "flowers3",
+      8
+     ],
+     [
+      "clover",
+      12
+     ],
+     [
+      "flowers",
+      6
+     ]
+    ]
+   },
+   "scatter_density": {
+    ".": 0.55,
+    "=": 0.15
+   },
    "spawns": {
     "west": [
      1,
@@ -27,10 +64,14 @@
      "talk": "mugwort",
      "look": {
       "skin": "dcb48c",
-      "hair": "cfcfcf",
+      "hair": "e0ddd5",
+      "hair_style": "long",
+      "beard": "e0ddd5",
+      "outfit": "robe",
       "shirt": "4b3f72",
-      "pants": "3b2f52",
-      "hat": "4b3f72"
+      "hat_style": "tall",
+      "hat_color": "4b3f72",
+      "belt": "8a6a42"
      }
     },
     {
@@ -68,6 +109,79 @@
      "enemy": "goblin",
      "x": 36,
      "y": 6
+    },
+    {
+     "type": "decor",
+     "art": "cauldron",
+     "x": 16,
+     "y": 3,
+     "text": "Mugwort's soup. It is looking back at you."
+    },
+    {
+     "type": "decor",
+     "art": "lantern",
+     "x": 10,
+     "y": 3
+    },
+    {
+     "type": "decor",
+     "art": "stump",
+     "x": 4,
+     "y": 3
+    },
+    {
+     "type": "decor",
+     "art": "log",
+     "x": 8,
+     "y": 2
+    },
+    {
+     "type": "decor",
+     "art": "stump",
+     "x": 28,
+     "y": 3
+    },
+    {
+     "type": "decor",
+     "art": "log",
+     "x": 33,
+     "y": 2
+    },
+    {
+     "type": "decor",
+     "art": "rock",
+     "x": 19,
+     "y": 6
+    },
+    {
+     "type": "decor",
+     "art": "bush_small",
+     "x": 33,
+     "y": 7
+    },
+    {
+     "type": "decor",
+     "art": "bush_small",
+     "x": 12,
+     "y": 7
+    },
+    {
+     "type": "decor",
+     "art": "mushrooms",
+     "x": 2,
+     "y": 7
+    },
+    {
+     "type": "decor",
+     "art": "mushrooms",
+     "x": 20,
+     "y": 7
+    },
+    {
+     "type": "decor",
+     "art": "mushrooms",
+     "x": 34,
+     "y": 3
     },
     {
      "type": "crack",

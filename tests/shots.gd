@@ -32,6 +32,8 @@ func _ready() -> void:
 	Game.end_dialogue()
 	main.world.player.global_position = Vector2(30 * 32, 6.5 * 32)
 	await snap("06_market_row")
+	main.world.player.global_position = Vector2(30 * 32, 16.5 * 32)
+	await snap("06b_east_road")
 	main.world.load_map("whisperwood", "west")
 	await snap("07_whisperwood")
 	main.world.load_map("gloomhollow", "west")

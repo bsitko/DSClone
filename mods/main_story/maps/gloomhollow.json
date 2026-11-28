@@ -3,6 +3,7 @@
   "gloomhollow": {
    "name": "Gloomhollow Cave",
    "ambient": "3a3550",
+   "life": "dust",
    "dark": true,
    "spawns": {
     "west": [
@@ -76,6 +77,103 @@
      "x": 37,
      "y": 2,
      "text": "Stolen mail, sorted by how tasty it smells."
+    },
+    {
+     "type": "decor",
+     "art": "torch",
+     "x": 12,
+     "y": 1
+    },
+    {
+     "type": "decor",
+     "art": "torch",
+     "x": 20,
+     "y": 1
+    },
+    {
+     "type": "decor",
+     "art": "torch",
+     "x": 26,
+     "y": 1
+    },
+    {
+     "type": "decor",
+     "art": "torch",
+     "x": 6,
+     "y": 8
+    },
+    {
+     "type": "decor",
+     "art": "torch",
+     "x": 18,
+     "y": 8
+    },
+    {
+     "type": "decor",
+     "art": "torch",
+     "x": 36,
+     "y": 8
+    },
+    {
+     "type": "decor",
+     "art": "crystal",
+     "x": 2,
+     "y": 8
+    },
+    {
+     "type": "decor",
+     "art": "crystal",
+     "x": 24,
+     "y": 8
+    },
+    {
+     "type": "decor",
+     "art": "crystal",
+     "x": 11,
+     "y": 5
+    },
+    {
+     "type": "decor",
+     "art": "bones",
+     "x": 9,
+     "y": 6
+    },
+    {
+     "type": "decor",
+     "art": "bones",
+     "x": 27,
+     "y": 7
+    },
+    {
+     "type": "decor",
+     "art": "mail_sacks",
+     "x": 36,
+     "y": 2,
+     "text": "Stolen mail sacks. Someone has been licking the stamps."
+    },
+    {
+     "type": "decor",
+     "art": "crate_stack",
+     "x": 38,
+     "y": 7
+    },
+    {
+     "type": "decor",
+     "art": "campfire",
+     "x": 33,
+     "y": 6
+    },
+    {
+     "type": "decor",
+     "art": "banner",
+     "x": 32,
+     "y": 1
+    },
+    {
+     "type": "decor",
+     "art": "banner",
+     "x": 34,
+     "y": 1
     },
     {
      "type": "trigger",

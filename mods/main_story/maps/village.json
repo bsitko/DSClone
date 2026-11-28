@@ -3,6 +3,7 @@
   "village": {
    "name": "Mossbury",
    "ambient": "fff6e8",
+   "life": "butterflies",
    "spawns": {
     "start": [
      6,
@@ -32,11 +33,15 @@
      "y": 5,
      "talk": "odo",
      "look": {
-      "skin": "e8b98f",
-      "hair": "d9d4c7",
-      "shirt": "7a3b3b",
-      "pants": "3b3b4f",
-      "hat": "2f4f7a"
+      "skin": "e3b48e",
+      "hair": "cfc8bb",
+      "hair_style": "bald",
+      "beard": "cfc8bb",
+      "shirt": "7a6a5a",
+      "pants": "4a4038",
+      "tabard": "3f5a78",
+      "mark": "d9b44a",
+      "belt": "5c3d24"
      }
     },
     {
@@ -49,8 +54,11 @@
      "look": {
       "skin": "c68e63",
       "hair": "2b1f1a",
-      "shirt": "5a5a5a",
-      "pants": "3b2a20"
+      "beard": "3a2a20",
+      "shirt": "8a7f72",
+      "pants": "4a3b2e",
+      "apron": "6e4a34",
+      "gloves": "4a3426"
      }
     },
     {
@@ -61,10 +69,13 @@
      "y": 5,
      "talk": "marla",
      "look": {
-      "skin": "f1c27d",
-      "hair": "c46a2f",
-      "shirt": "6b8e4e",
-      "pants": "6e4527"
+      "skin": "efc49c",
+      "hair": "a8552a",
+      "hair_style": "bun",
+      "outfit": "dress",
+      "shirt": "6b7f4e",
+      "pants": "6b5a42",
+      "apron": "e8dcc0"
      }
     },
     {
@@ -77,9 +88,13 @@
      "talk": "fennick",
      "look": {
       "skin": "eac4a0",
-      "hair": "efefef",
-      "shirt": "8e6bb0",
-      "pants": "5a4a6a"
+      "hair": "dedad2",
+      "hair_style": "bun",
+      "outfit": "dress",
+      "shirt": "6e5a7a",
+      "pants": "5a4a6a",
+      "hat_style": "coif",
+      "cloak": "5f6b52"
      }
     },
     {
@@ -92,8 +107,11 @@
      "look": {
       "skin": "8d5524",
       "hair": "2b1f1a",
-      "shirt": "d9a441",
-      "pants": "4f7cac"
+      "shirt": "a8874a",
+      "pants": "5a6a7a",
+      "rags": true,
+      "patch": "7a8a6a",
+      "belt": "6e5a3a"
      }
     },
     {
@@ -186,6 +204,262 @@
      "h": 2,
      "to": "whisperwood",
      "spawn": "west"
+    },
+    {
+     "type": "npc",
+     "id": "hobb",
+     "name": "Hobb",
+     "x": 38,
+     "y": 17,
+     "talk": "hobb",
+     "look": {
+      "skin": "e0b089",
+      "hair": "6b4a2e",
+      "shirt": "6a6458",
+      "pants": "4a4038",
+      "tabard": "8c372b",
+      "mark": "e9c95a",
+      "shield": "8d5c34",
+      "shield_mark": "c8473a",
+      "helmet": "8f949c"
+     }
+    },
+    {
+     "type": "npc",
+     "id": "nell",
+     "name": "Old Nell",
+     "x": 16,
+     "y": 10,
+     "talk": "nell",
+     "look": {
+      "skin": "d9b08c",
+      "hair": "9a948a",
+      "hair_style": "long",
+      "outfit": "dress",
+      "shirt": "7a6e5c",
+      "pants": "5e5446",
+      "rags": true,
+      "patch": "8a6a4a",
+      "hat_style": "hood",
+      "hat_color": "5e5446"
+     }
+    },
+    {
+     "type": "npc",
+     "id": "wat",
+     "name": "Farmer Wat",
+     "x": 25,
+     "y": 14,
+     "talk": "wat",
+     "look": {
+      "skin": "d9a27a",
+      "hair": "8a5a2e",
+      "beard": "8a5a2e",
+      "shirt": "9a8a62",
+      "pants": "5a4a36",
+      "hat_style": "brim",
+      "hat_color": "c9a865",
+      "scarf": "8c372b"
+     }
+    },
+    {
+     "type": "decor",
+     "art": "mailbox",
+     "x": 10,
+     "y": 5,
+     "text": "The Mossbury mailbox. Someone has posted a turnip."
+    },
+    {
+     "type": "decor",
+     "art": "cart",
+     "x": 13,
+     "y": 5,
+     "text": "The mail cart. One wheel squeaks in the key of G."
+    },
+    {
+     "type": "decor",
+     "art": "flower_box",
+     "x": 5,
+     "y": 5
+    },
+    {
+     "type": "decor",
+     "art": "crate_stack",
+     "x": 2,
+     "y": 5
+    },
+    {
+     "type": "decor",
+     "art": "stall",
+     "x": 16,
+     "y": 3,
+     "text": "Fresh turnips, slightly less fresh turnips, and one suspicious cabbage."
+    },
+    {
+     "type": "decor",
+     "art": "banner",
+     "x": 18,
+     "y": 3
+    },
+    {
+     "type": "decor",
+     "art": "lantern",
+     "x": 2,
+     "y": 6
+    },
+    {
+     "type": "decor",
+     "art": "lantern",
+     "x": 12,
+     "y": 6
+    },
+    {
+     "type": "decor",
+     "art": "lantern",
+     "x": 21,
+     "y": 6
+    },
+    {
+     "type": "decor",
+     "art": "lantern",
+     "x": 18,
+     "y": 9
+    },
+    {
+     "type": "decor",
+     "art": "lantern",
+     "x": 30,
+     "y": 9
+    },
+    {
+     "type": "decor",
+     "art": "lantern",
+     "x": 37,
+     "y": 9
+    },
+    {
+     "type": "decor",
+     "art": "anvil",
+     "x": 26,
+     "y": 5
+    },
+    {
+     "type": "decor",
+     "art": "crate",
+     "x": 24,
+     "y": 6
+    },
+    {
+     "type": "decor",
+     "art": "table",
+     "x": 33,
+     "y": 6,
+     "text": "A sticky table. The stickiness is mostly turnip."
+    },
+    {
+     "type": "decor",
+     "art": "flower_pot",
+     "x": 31,
+     "y": 6,
+     "variant": 1
+    },
+    {
+     "type": "decor",
+     "art": "laundry",
+     "x": 12,
+     "y": 12,
+     "text": "Wren's washing. The socks are not a matching set."
+    },
+    {
+     "type": "decor",
+     "art": "flower_pot",
+     "x": 10,
+     "y": 13
+    },
+    {
+     "type": "decor",
+     "art": "bench",
+     "x": 12,
+     "y": 14
+    },
+    {
+     "type": "decor",
+     "art": "hay",
+     "x": 24,
+     "y": 11
+    },
+    {
+     "type": "decor",
+     "art": "pumpkins",
+     "x": 26,
+     "y": 12
+    },
+    {
+     "type": "decor",
+     "art": "scarecrow",
+     "x": 23,
+     "y": 13,
+     "text": "The scarecrow is wearing Farmer Wat's second-best hat."
+    },
+    {
+     "type": "decor",
+     "art": "sunflower",
+     "x": 26,
+     "y": 13
+    },
+    {
+     "type": "decor",
+     "art": "sunflower",
+     "x": 33,
+     "y": 14
+    },
+    {
+     "type": "decor",
+     "art": "sunflower",
+     "x": 34,
+     "y": 14
+    },
+    {
+     "type": "decor",
+     "art": "bush_small",
+     "x": 2,
+     "y": 9
+    },
+    {
+     "type": "decor",
+     "art": "bush_small",
+     "x": 16,
+     "y": 13
+    },
+    {
+     "type": "decor",
+     "art": "bush_small",
+     "x": 22,
+     "y": 17
+    },
+    {
+     "type": "decor",
+     "art": "bush_small",
+     "x": 36,
+     "y": 17
+    },
+    {
+     "type": "decor",
+     "art": "stump",
+     "x": 13,
+     "y": 18
+    },
+    {
+     "type": "decor",
+     "art": "stump",
+     "x": 3,
+     "y": 18
+    },
+    {
+     "type": "decor",
+     "art": "crate",
+     "x": 36,
+     "y": 14
     }
    ],
    "tiles": [

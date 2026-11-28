@@ -7,6 +7,16 @@ const Player := preload("res://scripts/player.gd")
 const Enemy := preload("res://scripts/enemy.gd")
 const Prop := preload("res://scripts/prop.gd")
 const HUD := preload("res://scripts/hud.gd")
+const DecorArt := preload("res://scripts/decor_art.gd")
+const Ambient := preload("res://scripts/ambient.gd")
+
+## Default ground details scattered per tile type: [detail, weight].
+const SCATTER := {
+	".": [["tall_grass", 26], ["flowers", 16], ["flowers2", 12], ["flowers3", 8], ["clover", 16], ["pebbles", 5], ["mushrooms", 3]],
+	"_": [["cave_pebbles", 50], ["puddle", 12], ["cave_crystal", 10]],
+	"~": [["lily", 1]],
+	"=": [["path_stones", 1]],
+}
 
 const T := 32
 const SCREEN_W := 20
@@ -18,6 +28,9 @@ var map: Dictionary = {}
 var tiles: Array = []
 var map_size := Vector2i.ZERO
 var atlas: ImageTexture
+var detail_atlas: ImageTexture
+var ambient_life
+var occupied := {}
 var ground: Node2D
 var entities: Node2D
 var player
@@ -26,11 +39,13 @@ var ambient: CanvasModulate
 var hud
 var screen := Vector2i(-1, -1)
 var sliding := false
+var slide_tween: Tween
 var triggers: Array = []   # [{rect, e, inside}]
 var warps: Array = []
 
 func _ready() -> void:
 	atlas = Art.make_atlas()
+	detail_atlas = DecorArt.make_detail_atlas()
 	ambient = CanvasModulate.new()
 	add_child(ambient)
 	ground = Node2D.new()
@@ -39,6 +54,9 @@ func _ready() -> void:
 	entities = Node2D.new()
 	entities.y_sort_enabled = true
 	add_child(entities)
+	ambient_life = Ambient.new()
+	ambient_life.world = self
+	add_child(ambient_life)
 	cam = Camera2D.new()
 	cam.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
 	add_child(cam)
@@ -76,6 +94,11 @@ func _build(map_id: String) -> void:
 		push_error("Unknown map " + map_id)
 		return
 	Game.map_id = map_id
+	if slide_tween and slide_tween.is_valid():
+		slide_tween.kill()
+	sliding = false
+	if player:
+		player.frozen = false
 	tiles = map.tiles
 	map_size = Vector2i(tiles[0].length(), tiles.size())
 	ambient.color = Color(map.get("ambient", "ffffff"))
@@ -87,6 +110,11 @@ func _build(map_id: String) -> void:
 			c.queue_free()
 	triggers.clear()
 	warps.clear()
+	occupied.clear()
+	for e in map.get("entities", []):
+		if e.has("x"):
+			occupied[Vector2i(int(e.x), int(e.y))] = true
+	ambient_life.kind = map.get("life", "")
 	_build_solids()
 	for e in map.get("entities", []):
 		_spawn_entity(e)
@@ -132,6 +160,32 @@ func _draw_ground() -> void:
 			var v := ((x * 73856093) ^ (y * 19349663)) & 0xffff
 			var variant := 3 if v % 9 == 0 else v % 3
 			ground.draw_texture_rect_region(atlas, Rect2(x * T, y * T, T, T), Rect2(variant * T, k * T, T, T))
+	# scattered details: flowers, grass tufts, pebbles, lily pads...
+	var custom: Dictionary = map.get("scatter", {})
+	var density: Dictionary = map.get("scatter_density", {".": 0.45, "_": 0.3, "~": 0.12, "=": 0.12})
+	for y in map_size.y:
+		var row: String = tiles[y]
+		for x in map_size.x:
+			var ch := row[x]
+			var table: Array = custom.get(ch, SCATTER.get(ch, []))
+			if table.is_empty() or occupied.has(Vector2i(x, y)):
+				continue
+			var hsh := ((x * 92837111) ^ (y * 689287499) ^ 0x5bd1e995) & 0x7fffffff
+			if float(hsh % 1000) / 1000.0 >= float(density.get(ch, 0.3)):
+				continue
+			var total := 0
+			for t in table:
+				total += int(t[1])
+			var pick := (hsh / 1000) % total
+			var dname: String = table[0][0]
+			for t in table:
+				pick -= int(t[1])
+				if pick < 0:
+					dname = t[0]
+					break
+			var di := DecorArt.DETAILS.find(dname)
+			if di >= 0:
+				ground.draw_texture_rect_region(detail_atlas, Rect2(x * T, y * T, T, T), Rect2(di * 32, 0, 32, 32))
 
 func _tile_pos(e: Dictionary) -> Vector2:
 	return Vector2((float(e.get("x", 0)) + 0.5) * T, (float(e.get("y", 0)) + 1.0) * T)
@@ -218,6 +272,7 @@ func _check_screen(instant: bool) -> void:
 	player.frozen = true
 	var nudge: Vector2 = player.dir_vec() * 10.0
 	var tw := create_tween()
+	slide_tween = tw
 	tw.tween_property(cam, "position", target, 0.28).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(player, "global_position", player.global_position + nudge, 0.28)
 	tw.tween_callback(func():

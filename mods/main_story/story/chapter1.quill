@@ -208,3 +208,35 @@ on kill knight
     give item parcel
     quest parcel stage 2
     Wren: Return to sender. Well, to Odo. Close enough.
+
+# ------------------------------------------------------------ more Mossbury folk
+
+dialogue hobb "Hobb"
+== start
+Hobb: Halt! State your business on the east road.
+* Delivering the mail.
+    Hobb: Carry on, then. Mind the rats. And the goblins. And the hermit's opinions.
+* Is that shield made of a door?
+    Hobb: It was a door. Now it's a shield. The tavern is very drafty.
+
+dialogue nell "Old Nell"
+== start
+if flag fed_nell -> thanks
+Nell: Spare a coin for an old woman, little courier? I used to be a queen, you know.
+* [gold >= 2] Give her 2 gold.
+    take gold 2
+    set fed_nell
+    Nell: Bless you. A tip in return: Brambles burn, and cracked stones break. The kingdom is full of hidden things.
+* Were you really a queen?
+    Nell: Of the Mossbury Turnip Festival, three years running. It counts.
+
+== thanks
+Nell: Off you go, dear. Mind the cracks. Some of them are doors.
+
+dialogue wat "Farmer Wat"
+== start
+Wat: Pumpkins, turnips, and one very angry goose. That's my life's work.
+* Nice hat.
+    Wat: The scarecrow has my good one. He earned it.
+* Seen anything odd lately?
+    Wat: Goblins carrying a box that hums. Went east. Didn't stop for a chat.

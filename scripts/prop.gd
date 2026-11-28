@@ -2,6 +2,7 @@ extends StaticBody2D
 ## Things in the world you can talk to, open, break, dig or read: npc, chest, crack, bush, dig, sign, decor.
 
 const Art := preload("res://scripts/art.gd")
+const DecorArt := preload("res://scripts/decor_art.gd")
 
 var world
 var e: Dictionary = {}
@@ -54,18 +55,38 @@ func _ready() -> void:
 			sprite.texture = Art.make_prop("chest_open" if is_done() else "chest")
 			sprite.offset = Vector2(0, -16)
 		_:
-			rect.size = Vector2(20, 10)
+			var art_name: String = e.get("art", kind)
+			var tex = DecorArt.make(art_name, int(e.get("variant", 0)))
+			if tex == null:
+				tex = Art.make_prop(art_name)
+			sprite.texture = tex
+			var sz: Vector2 = tex.get_size()
+			sprite.offset = Vector2(0, -sz.y / 2.0)
+			rect.size = Vector2(sz.x * 0.75, 10)
 			shape.position = Vector2(0, -5)
-			sprite.texture = Art.make_prop(e.get("art", kind))
-			sprite.offset = Vector2(0, -16)
+			if DecorArt.WALKABLE.has(art_name) or e.get("walk", false):
+				collision_layer = 0
+			if DecorArt.LIGHTS.has(art_name):
+				var l := PointLight2D.new()
+				l.texture = Art.radial_light(256)
+				l.color = DecorArt.LIGHTS[art_name]
+				l.energy = 0.9 if world.map.get("dark", false) else 0.0
+				l.enabled = world.map.get("dark", false)
+				l.texture_scale = 0.7 if art_name != "campfire" else 1.1
+				l.position = Vector2(0, -sz.y * 0.7)
+				l.name = "Light"
+				add_child(l)
 	shape.shape = rect
 	add_child(shape)
 	add_child(sprite)
 	add_to_group("interactable")
 
 func _process(delta: float) -> void:
+	bob_t += delta
+	if has_node("Light") and get_node("Light").enabled:
+		var l: PointLight2D = get_node("Light")
+		l.energy = 0.85 + sin(bob_t * 9.0) * 0.06 + sin(bob_t * 23.0) * 0.04
 	if kind == "npc":
-		bob_t += delta
 		sprite.position.y = -0.5 if int(bob_t * 2) % 2 == 0 else 0.0
 
 func interact() -> void:

@@ -26,8 +26,8 @@ func _ready() -> void:
 	shape.shape = rect
 	add_child(shape)
 	sprite = Sprite2D.new()
-	sprite.texture = Art.make_character({"skin": "f1c27d", "hair": "b5562f", "shirt": "3f6fa8",
-		"pants": "4a3b2e", "hat": "2f4f7a", "bag": "8d5c34"})
+	sprite.texture = Art.make_character({"skin": "eac29a", "hair": "8a4b2a", "shirt": "4f6a8a",
+		"pants": "5a4636", "hat_style": "cap", "hat_color": "3f5a78", "bag": "8d5c34", "scarf": "a8483a"})
 	sprite.hframes = 3
 	sprite.vframes = 4
 	sprite.offset = Vector2(0, -14)
