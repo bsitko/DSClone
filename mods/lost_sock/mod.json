@@ -1,0 +1,10 @@
+{
+  "id": "lost_sock",
+  "name": "The Lost Sock (example mod)",
+  "author": "Bramblemoor team",
+  "version": "1.0",
+  "description": "A tiny side quest that shows how to add people, items and a quest to someone else's story.",
+  "requires": ["main_story"],
+  "load_order": 50,
+  "enabled_by_default": true
+}

@@ -1,0 +1,128 @@
+extends StaticBody2D
+## Things in the world you can talk to, open, break, dig or read: npc, chest, crack, bush, dig, sign, decor.
+
+const Art := preload("res://scripts/art.gd")
+
+var world
+var e: Dictionary = {}
+var kind := ""
+var sprite: Sprite2D
+var key := ""
+var bob_t := 0.0
+
+func setup(w, entity: Dictionary) -> void:
+	world = w
+	e = entity
+	kind = entity.get("type", "decor")
+	key = Game.map_id + ":" + str(entity.get("id", "%s_%s_%s" % [kind, entity.get("x", 0), entity.get("y", 0)]))
+
+func is_done() -> bool:
+	return Game.broken.has(key)
+
+func _ready() -> void:
+	collision_layer = 1
+	collision_mask = 0
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	sprite = Sprite2D.new()
+	match kind:
+		"npc":
+			rect.size = Vector2(14, 8)
+			sprite.texture = Art.make_character(e.get("look", {}))
+			sprite.hframes = 3
+			sprite.vframes = 4
+			sprite.offset = Vector2(0, -14)
+			sprite.frame = int(e.get("face", 0)) * 3
+		"dig":
+			sprite.texture = Art.make_prop("hole" if is_done() else "dig")
+			sprite.offset = Vector2(0, -16)
+			collision_layer = 0  # you can walk over it
+		"crack", "bush":
+			if is_done():
+				queue_free()
+				return
+			rect.size = Vector2(32, 32)
+			shape.position = Vector2(0, -16)
+			var art_name: String = kind
+			if kind == "crack" and e.get("style", "") == "cave":
+				art_name = "crack_cave"
+			sprite.texture = Art.make_prop(art_name)
+			sprite.offset = Vector2(0, -16)
+		"chest":
+			rect.size = Vector2(22, 12)
+			shape.position = Vector2(0, -8)
+			sprite.texture = Art.make_prop("chest_open" if is_done() else "chest")
+			sprite.offset = Vector2(0, -16)
+		_:
+			rect.size = Vector2(20, 10)
+			shape.position = Vector2(0, -5)
+			sprite.texture = Art.make_prop(e.get("art", kind))
+			sprite.offset = Vector2(0, -16)
+	shape.shape = rect
+	add_child(shape)
+	add_child(sprite)
+	add_to_group("interactable")
+
+func _process(delta: float) -> void:
+	if kind == "npc":
+		bob_t += delta
+		sprite.position.y = -0.5 if int(bob_t * 2) % 2 == 0 else 0.0
+
+func interact() -> void:
+	match kind:
+		"npc":
+			var to_p: Vector2 = world.player.global_position - global_position
+			var f := (2 if to_p.x < 0 else 3) if abs(to_p.x) > abs(to_p.y) else (1 if to_p.y < 0 else 0)
+			sprite.frame = f * 3
+			if e.has("talk"):
+				Game.start_dialogue(e.talk, e.get("name", ""))
+		"sign":
+			Game._run_script({"nodes": {"start": [{"t": "line", "who": "", "text": e.get("text", "...")}]}}, "")
+		"chest":
+			if is_done():
+				Game.message.emit("Empty.")
+				return
+			_complete()
+			sprite.texture = Art.make_prop("chest_open")
+		"dig":
+			if is_done():
+				return
+			var tool: String = e.get("needs", "shovel")
+			if not Game.inventory.has(tool):
+				Game.message.emit(e.get("hint", "The earth here looks freshly turned..."))
+				return
+			_complete()
+			sprite.texture = Art.make_prop("hole")
+		"crack":
+			Game.message.emit(e.get("hint", "This wall looks cracked."))
+		"bush":
+			Game.message.emit(e.get("hint", "A thick, dry bramble. It looks like it would burn."))
+		_:
+			if e.has("text"):
+				Game._run_script({"nodes": {"start": [{"t": "line", "who": "", "text": e.text}]}}, "")
+
+## Melee swing.
+func hit(_amount: int, _from: Vector2) -> void:
+	if kind == "crack" and not is_done():
+		_complete()
+		world.puff(global_position + Vector2(0, -16))
+		queue_free()
+	elif kind == "bush" and e.get("cuttable", false) and not is_done():
+		_complete()
+		world.puff(global_position + Vector2(0, -16))
+		queue_free()
+
+func hit_by_spell(_amount: int, burns: bool, _from: Vector2) -> void:
+	if kind == "bush" and burns and not is_done():
+		_complete()
+		world.puff(global_position + Vector2(0, -16), Color("ff9a3c"))
+		queue_free()
+
+func _complete() -> void:
+	Game.broken.append(key)
+	if e.get("secret", false):
+		Game.mark_secret(Game.map_id + ":" + str(e.get("id", "")))
+	Game.run_actions(e.get("do", []))
+	if e.has("event"):
+		Game.fire(e.event)
+	Game.stats_changed.emit()

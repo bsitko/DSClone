@@ -1,0 +1,421 @@
+extends CanvasLayer
+## Status bar, dialogue box, and keyboard-driven menus (inventory, quests, shop, pause).
+
+var world
+var root: Control
+var bar: Panel
+var hp_bar: ColorRect
+var mp_bar: ColorRect
+var xp_bar: ColorRect
+var info: Label
+var loc_label: Label
+var toast: Label
+var toast_t := 0.0
+var toasts: Array = []
+var dlg: Panel
+var dlg_name: Label
+var dlg_text: RichTextLabel
+var dlg_choices: VBoxContainer
+var choices: Array = []
+var choice_i := 0
+var type_t := 0.0
+var full_chars := 0
+var menu: Panel
+var menu_title: Label
+var menu_list: VBoxContainer
+var menu_foot: Label
+var menu_rows: Array = []
+var menu_i := 0
+var menu_kind := ""
+var dead := false
+
+const FONT_SIZE := 10
+
+func _ready() -> void:
+	layer = 5
+	root = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var theme := Theme.new()
+	theme.default_font_size = FONT_SIZE
+	root.theme = theme
+	add_child(root)
+	_build_bar()
+	_build_dialogue()
+	_build_menu()
+	toast = _label(Vector2(8, 300), "", 11)
+	toast.size = Vector2(624, 16)
+	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast.add_theme_color_override("font_outline_color", Color.BLACK)
+	toast.add_theme_constant_override("outline_size", 4)
+	root.add_child(toast)
+	loc_label = _label(Vector2(8, 6), "", 11)
+	loc_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	loc_label.add_theme_constant_override("outline_size", 4)
+	root.add_child(loc_label)
+	Game.stats_changed.connect(refresh)
+	Game.message.connect(func(t): toasts.append(t))
+	Game.dialogue_show.connect(_on_line)
+	Game.dialogue_closed.connect(func(): dlg.visible = false)
+	Game.shop_requested.connect(open_shop)
+	refresh()
+
+func _style(col: Color, border: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.border_color = border
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	return sb
+
+func _label(pos: Vector2, text: String, size := FONT_SIZE) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	return l
+
+func _bar(pos: Vector2, w: float, col: Color) -> ColorRect:
+	var bg := ColorRect.new()
+	bg.position = pos
+	bg.size = Vector2(w, 7)
+	bg.color = Color("1e1612")
+	var fill := ColorRect.new()
+	fill.name = "Fill"
+	fill.position = Vector2(1, 1)
+	fill.size = Vector2(w - 2, 5)
+	fill.color = col
+	bg.add_child(fill)
+	bg.set_meta("w", w - 2)
+	return bg
+
+func _set_bar(b: ColorRect, value: float, max_value: float) -> void:
+	var fill: ColorRect = b.get_node("Fill")
+	fill.size.x = float(b.get_meta("w")) * clamp(value / max(1.0, max_value), 0.0, 1.0)
+
+func _build_bar() -> void:
+	bar = Panel.new()
+	bar.position = Vector2(0, 320)
+	bar.size = Vector2(640, 40)
+	bar.add_theme_stylebox_override("panel", _style(Color("3b2a20"), Color("8d5c34")))
+	root.add_child(bar)
+	bar.add_child(_label(Vector2(8, 3), "HP"))
+	hp_bar = _bar(Vector2(28, 10), 110, Color("d9534f"))
+	bar.add_child(hp_bar)
+	bar.add_child(_label(Vector2(8, 19), "MP"))
+	mp_bar = _bar(Vector2(28, 26), 110, Color("5b8def"))
+	bar.add_child(mp_bar)
+	bar.add_child(_label(Vector2(150, 3), "XP"))
+	xp_bar = _bar(Vector2(170, 10), 90, Color("e9c95a"))
+	bar.add_child(xp_bar)
+	info = _label(Vector2(150, 18), "")
+	info.size = Vector2(480, 16)
+	bar.add_child(info)
+
+func _build_dialogue() -> void:
+	dlg = Panel.new()
+	dlg.position = Vector2(20, 210)
+	dlg.size = Vector2(600, 104)
+	dlg.add_theme_stylebox_override("panel", _style(Color("f4e8d0"), Color("6e4527")))
+	dlg.visible = false
+	root.add_child(dlg)
+	dlg_name = _label(Vector2(10, 4), "", 11)
+	dlg_name.add_theme_color_override("font_color", Color("8c372b"))
+	dlg.add_child(dlg_name)
+	dlg_text = RichTextLabel.new()
+	dlg_text.position = Vector2(10, 20)
+	dlg_text.size = Vector2(580, 40)
+	dlg_text.add_theme_color_override("default_color", Color("2b1f1a"))
+	dlg_text.add_theme_font_size_override("normal_font_size", 11)
+	dlg.add_child(dlg_text)
+	dlg_choices = VBoxContainer.new()
+	dlg_choices.position = Vector2(16, 56)
+	dlg_choices.add_theme_constant_override("separation", 0)
+	dlg.add_child(dlg_choices)
+
+func _build_menu() -> void:
+	menu = Panel.new()
+	menu.position = Vector2(80, 20)
+	menu.size = Vector2(480, 292)
+	menu.add_theme_stylebox_override("panel", _style(Color("f4e8d0"), Color("6e4527")))
+	menu.visible = false
+	root.add_child(menu)
+	menu_title = _label(Vector2(12, 6), "", 13)
+	menu_title.add_theme_color_override("font_color", Color("8c372b"))
+	menu.add_child(menu_title)
+	menu_list = VBoxContainer.new()
+	menu_list.position = Vector2(14, 28)
+	menu_list.add_theme_constant_override("separation", 1)
+	menu.add_child(menu_list)
+	menu_foot = _label(Vector2(12, 270), "", 9)
+	menu_foot.add_theme_color_override("font_color", Color("6e4527"))
+	menu.add_child(menu_foot)
+
+func blocking() -> bool:
+	return menu.visible or dead
+
+func set_location(map_name: String, _screen: String) -> void:
+	loc_label.text = map_name
+
+func refresh() -> void:
+	if Game.s.is_empty():
+		return
+	_set_bar(hp_bar, Game.s.hp, Game.s.max_hp)
+	_set_bar(mp_bar, Game.s.mp, Game.s.max_mp)
+	_set_bar(xp_bar, Game.s.xp, Game.xp_to_next())
+	var sc: Array = Game.secret_count(Game.map_id)
+	var wpn: String = Mods.item(Game.weapon).get("name", "Fists")
+	var spl: String = Mods.spell(Game.spell).get("name", "-")
+	info.text = "Lv %d   Gold %d   [Space] %s   [K] %s   Secrets %d/%d%s" % [Game.s.level, Game.s.gold, wpn, spl, sc[0], sc[1],
+		"   +%d points (I)" % Game.s.points if int(Game.s.points) > 0 else ""]
+	if menu.visible:
+		_rebuild_menu()
+
+func _process(delta: float) -> void:
+	# toasts
+	if toast_t > 0:
+		toast_t -= delta
+		toast.modulate.a = clamp(toast_t, 0, 1)
+	elif not toasts.is_empty():
+		toast.text = toasts.pop_front()
+		toast_t = 2.2
+	else:
+		toast.text = ""
+	toast.position.y = 190 if dlg.visible else 300
+	# typewriter
+	if dlg.visible and dlg_text.visible_characters >= 0 and dlg_text.visible_characters < full_chars:
+		type_t += delta * 60
+		dlg_text.visible_characters = int(type_t)
+
+func _on_line(speaker: String, text: String, opts: Array) -> void:
+	dlg.visible = true
+	dlg_name.text = speaker
+	dlg_text.text = text
+	full_chars = text.length()
+	type_t = 0
+	dlg_text.visible_characters = 0 if text != "" else -1
+	choices = opts
+	choice_i = 0
+	_draw_choices()
+
+func _draw_choices() -> void:
+	for c in dlg_choices.get_children():
+		c.queue_free()
+	for i in choices.size():
+		var l := _label(Vector2.ZERO, ("> " if i == choice_i else "   ") + choices[i], 11)
+		l.add_theme_color_override("font_color", Color("8c372b") if i == choice_i else Color("4c2f1b"))
+		dlg_choices.add_child(l)
+	dlg.size.y = 64 + 14 * choices.size()
+	dlg.position.y = 314 - dlg.size.y
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_pressed() or event.is_echo():
+		if not (event.is_echo() and (event.is_action("move_up") or event.is_action("move_down"))):
+			return
+	if dead:
+		if event.is_action_pressed("interact") or event.is_action_pressed("attack"):
+			dead = false
+			menu.visible = false
+			world.main.continue_game()
+		get_viewport().set_input_as_handled()
+		return
+	if Game.in_dialogue and dlg.visible:
+		_dialogue_input(event)
+		get_viewport().set_input_as_handled()
+		return
+	if menu.visible:
+		_menu_input(event)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("inventory"):
+		open_menu("inventory")
+	elif event.is_action_pressed("quests"):
+		open_menu("quests")
+	elif event.is_action_pressed("menu"):
+		open_menu("pause")
+	elif event.is_action_pressed("quicksave"):
+		Game.save_game(1, world.player.global_position)
+		Game.message.emit("Saved to slot 1.")
+	elif event.is_action_pressed("quickload"):
+		world.main.load_slot(1)
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+func _dialogue_input(event: InputEvent) -> void:
+	if dlg_text.visible_characters >= 0 and dlg_text.visible_characters < full_chars:
+		if event.is_action_pressed("interact") or event.is_action_pressed("attack"):
+			dlg_text.visible_characters = -1
+			type_t = full_chars
+		return
+	if not choices.is_empty():
+		if event.is_action_pressed("move_up"):
+			choice_i = (choice_i - 1 + choices.size()) % choices.size()
+			_draw_choices()
+		elif event.is_action_pressed("move_down"):
+			choice_i = (choice_i + 1) % choices.size()
+			_draw_choices()
+		elif event.is_action_pressed("interact") or event.is_action_pressed("attack"):
+			Game.dialogue_advance(choice_i)
+	elif event.is_action_pressed("interact") or event.is_action_pressed("attack"):
+		Game.dialogue_advance(-1)
+
+# ---------------------------------------------------------------- menus
+
+func open_menu(kind: String) -> void:
+	menu_kind = kind
+	menu_i = 0
+	menu.visible = true
+	_rebuild_menu()
+
+func open_shop(shop_id: String) -> void:
+	menu_kind = "shop:" + shop_id
+	menu_i = 0
+	menu.visible = true
+	_rebuild_menu()
+
+func close_menu() -> void:
+	menu.visible = false
+	menu_kind = ""
+
+func show_death() -> void:
+	dead = true
+	menu.visible = true
+	menu_kind = "dead"
+	menu_title.text = "You fainted!"
+	for c in menu_list.get_children():
+		c.queue_free()
+	menu_list.add_child(_label(Vector2.ZERO, "The village healer patches you up. Some gold fell out of your pockets.", 11))
+	menu_foot.text = "[E] Wake up at your last save"
+
+func _row(text: String, action = null, enabled := true) -> Dictionary:
+	return {"text": text, "action": action, "enabled": enabled}
+
+func _rebuild_menu() -> void:
+	menu_rows = []
+	var foot := "[Up/Down] choose   [E] select   [Esc] close"
+	match menu_kind:
+		"inventory":
+			menu_title.text = "Wren   (Level %d)" % Game.s.level
+			var pts := int(Game.s.points)
+			menu_rows.append(_row("Strength  %d   (weapon damage)%s" % [Game.s["str"], "   [+]" if pts > 0 else ""], func(): Game.spend_point("str"), pts > 0))
+			menu_rows.append(_row("Defense   %d   (less damage taken, more HP)%s" % [Game.s.def, "   [+]" if pts > 0 else ""], func(): Game.spend_point("def"), pts > 0))
+			menu_rows.append(_row("Magic     %d   (spell power and MP)%s" % [Game.s.mag, "   [+]" if pts > 0 else ""], func(): Game.spend_point("mag"), pts > 0))
+			menu_rows.append(_row("HP %d/%d   MP %d/%d   XP %d/%d   Gold %d   Points to spend: %d" % [Game.s.hp, Game.s.max_hp, Game.s.mp, Game.s.max_mp, Game.s.xp, Game.xp_to_next(), Game.s.gold, pts], null, false))
+			menu_rows.append(_row("-- Items --", null, false))
+			for id in Game.inventory:
+				var it := Mods.item(id)
+				var mark := "  (equipped)" if id == Game.weapon else ""
+				var cnt := " x%d" % Game.inventory[id] if int(Game.inventory[id]) > 1 else ""
+				menu_rows.append(_row("%s%s%s  -  %s" % [it.get("name", id), cnt, mark, it.get("desc", "")], func(): Game.use_item(id)))
+			menu_rows.append(_row("-- Spells --", null, false))
+			for id in Game.spells:
+				var sp := Mods.spell(id)
+				var mark := "  (ready)" if id == Game.spell else ""
+				menu_rows.append(_row("%s  %d MP%s  -  %s" % [sp.get("name", id), int(sp.get("mp", 1)), mark, sp.get("desc", "")], _set_spell.bind(id)))
+		"quests":
+			menu_title.text = "Quest Journal"
+			foot = "[Esc] close"
+			for id in Game.quests:
+				var q: Dictionary = Mods.data.quests.get(id, {})
+				var st: Dictionary = Game.quests[id]
+				if st.done:
+					menu_rows.append(_row("[done] " + q.get("name", id), null, false))
+				else:
+					var stages: Array = q.get("stages", [])
+					var line: String = stages[int(st.stage)] if int(st.stage) < stages.size() else ""
+					menu_rows.append(_row(q.get("name", id), null, false))
+					menu_rows.append(_row("      " + line, null, false))
+			if Game.quests.is_empty():
+				menu_rows.append(_row("Nothing yet. Talk to people!", null, false))
+		"pause":
+			menu_title.text = "Paused"
+			menu_rows.append(_row("Resume", func(): close_menu()))
+			for i in [1, 2, 3]:
+				menu_rows.append(_row("Save to slot %d%s" % [i, "  (overwrite)" if Game.has_save(i) else ""], _save_slot.bind(i)))
+			for i in [1, 2, 3]:
+				menu_rows.append(_row("Load slot %d" % i, _load_slot.bind(i), Game.has_save(i)))
+			menu_rows.append(_row("Quit to title", _quit_title))
+		_:
+			if menu_kind.begins_with("shop:"):
+				var shop: Dictionary = Mods.data.shops.get(menu_kind.substr(5), {})
+				menu_title.text = "%s   (you have %d gold)" % [shop.get("name", "Shop"), Game.s.gold]
+				for id in shop.get("items", []):
+					var it := Mods.item(id)
+					var price := int(it.get("price", 1))
+					menu_rows.append(_row("%s  -  %d gold  -  %s" % [it.get("name", id), price, it.get("desc", "")], _buy.bind(id, price), int(Game.s.gold) >= price))
+				foot = "[E] buy   [Esc] leave"
+	menu_foot.text = foot
+	# keep selection on a selectable row
+	var sel := _selectable()
+	if not sel.is_empty() and not sel.has(menu_i):
+		menu_i = sel[0]
+	for c in menu_list.get_children():
+		c.queue_free()
+	for i in menu_rows.size():
+		var r: Dictionary = menu_rows[i]
+		var l := _label(Vector2.ZERO, ("> " if i == menu_i and r.action != null else "  ") + r.text, 10)
+		var col := Color("2b1f1a")
+		if r.action == null:
+			col = Color("6e4527")
+		elif not r.enabled:
+			col = Color("a08a70")
+		if i == menu_i and r.action != null:
+			col = Color("8c372b")
+		l.add_theme_color_override("font_color", col)
+		menu_list.add_child(l)
+
+func _selectable() -> Array:
+	var out: Array = []
+	for i in menu_rows.size():
+		if menu_rows[i].action != null:
+			out.append(i)
+	return out
+
+func _menu_input(event: InputEvent) -> void:
+	var sel := _selectable()
+	if event.is_action_pressed("menu") or (event.is_action_pressed("inventory") and menu_kind == "inventory") or (event.is_action_pressed("quests") and menu_kind == "quests"):
+		close_menu()
+		return
+	if sel.is_empty():
+		return
+	var pos := sel.find(menu_i)
+	if event.is_action_pressed("move_up"):
+		menu_i = sel[(pos - 1 + sel.size()) % sel.size()]
+		_rebuild_menu()
+	elif event.is_action_pressed("move_down"):
+		menu_i = sel[(pos + 1) % sel.size()]
+		_rebuild_menu()
+	elif event.is_action_pressed("interact") or event.is_action_pressed("attack"):
+		var r: Dictionary = menu_rows[menu_i]
+		if r.enabled and r.action != null:
+			r.action.call()
+			if menu.visible:
+				_rebuild_menu()
+
+func _set_spell(id: String) -> void:
+	Game.spell = id
+	Game.stats_changed.emit()
+
+func _save_slot(i: int) -> void:
+	Game.save_game(i, world.player.global_position)
+	Game.message.emit("Saved to slot %d." % i)
+	close_menu()
+
+func _load_slot(i: int) -> void:
+	close_menu()
+	world.main.load_slot(i)
+
+func _quit_title() -> void:
+	close_menu()
+	world.main.show_title()
+
+func _buy(id: String, price: int) -> void:
+	if int(Game.s.gold) < price:
+		Game.message.emit("Not enough gold.")
+		return
+	Game.s.gold = int(Game.s.gold) - price
+	Game.give_item(id)
+	Game.message.emit("Bought %s." % Mods.item(id).get("name", id))

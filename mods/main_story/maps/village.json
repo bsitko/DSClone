@@ -1,0 +1,215 @@
+{
+ "maps": {
+  "village": {
+   "name": "Mossbury",
+   "ambient": "fff6e8",
+   "spawns": {
+    "start": [
+     6,
+     14
+    ],
+    "east": [
+     37,
+     15
+    ],
+    "healer": [
+     30,
+     15
+    ]
+   },
+   "screens": {
+    "0,0": "post_office",
+    "1,0": "market_row",
+    "0,1": "cottages",
+    "1,1": "east_road"
+   },
+   "entities": [
+    {
+     "type": "npc",
+     "id": "odo",
+     "name": "Postmaster Odo",
+     "x": 7,
+     "y": 5,
+     "talk": "odo",
+     "look": {
+      "skin": "e8b98f",
+      "hair": "d9d4c7",
+      "shirt": "7a3b3b",
+      "pants": "3b3b4f",
+      "hat": "2f4f7a"
+     }
+    },
+    {
+     "type": "npc",
+     "id": "brannoc",
+     "name": "Brannoc",
+     "x": 28,
+     "y": 5,
+     "talk": "brannoc",
+     "look": {
+      "skin": "c68e63",
+      "hair": "2b1f1a",
+      "shirt": "5a5a5a",
+      "pants": "3b2a20"
+     }
+    },
+    {
+     "type": "npc",
+     "id": "marla",
+     "name": "Marla",
+     "x": 35,
+     "y": 5,
+     "talk": "marla",
+     "look": {
+      "skin": "f1c27d",
+      "hair": "c46a2f",
+      "shirt": "6b8e4e",
+      "pants": "6e4527"
+     }
+    },
+    {
+     "type": "npc",
+     "id": "fennick",
+     "name": "Granny Fennick",
+     "x": 30,
+     "y": 14,
+     "face": 0,
+     "talk": "fennick",
+     "look": {
+      "skin": "eac4a0",
+      "hair": "efefef",
+      "shirt": "8e6bb0",
+      "pants": "5a4a6a"
+     }
+    },
+    {
+     "type": "npc",
+     "id": "kid",
+     "name": "Tam",
+     "x": 16,
+     "y": 11,
+     "talk": "tam",
+     "look": {
+      "skin": "8d5524",
+      "hair": "2b1f1a",
+      "shirt": "d9a441",
+      "pants": "4f7cac"
+     }
+    },
+    {
+     "type": "sign",
+     "x": 3,
+     "y": 6,
+     "text": "BRAMBLEMOOR POST. Letters, parcels, and the occasional goat."
+    },
+    {
+     "type": "sign",
+     "x": 8,
+     "y": 14,
+     "text": "Wren's cottage. Please knock. Wren is probably out delivering something."
+    },
+    {
+     "type": "sign",
+     "x": 38,
+     "y": 14,
+     "text": "East: Whisperwood. Beware of rats, goblins, and the hermit's opinions."
+    },
+    {
+     "type": "decor",
+     "art": "well",
+     "x": 17,
+     "y": 9,
+     "text": "The village well. A bucket, a rope, and somebody's lost boot."
+    },
+    {
+     "type": "decor",
+     "art": "barrel",
+     "x": 31,
+     "y": 5
+    },
+    {
+     "type": "decor",
+     "art": "barrel",
+     "x": 38,
+     "y": 5
+    },
+    {
+     "type": "dig",
+     "id": "buried_pan",
+     "x": 2,
+     "y": 13,
+     "secret": true,
+     "hint": "The soil behind the cottage has been dug before... you'd need a shovel.",
+     "do": [
+      {
+       "do": "give_item",
+       "item": "frying_pan"
+      },
+      {
+       "do": "message",
+       "text": "Grandpa Fennick's legendary frying pan!"
+      },
+      {
+       "do": "complete_quest",
+       "quest": "shovel"
+      }
+     ]
+    },
+    {
+     "type": "bush",
+     "id": "bramble_pocket",
+     "x": 34,
+     "y": 11,
+     "secret": true
+    },
+    {
+     "type": "chest",
+     "id": "pocket_chest",
+     "x": 36,
+     "y": 11,
+     "do": [
+      {
+       "do": "give_item",
+       "item": "tonic"
+      },
+      {
+       "do": "give_gold",
+       "amount": 20
+      }
+     ]
+    },
+    {
+     "type": "warp",
+     "x": 39,
+     "y": 15,
+     "w": 1,
+     "h": 2,
+     "to": "whisperwood",
+     "spawn": "west"
+    }
+   ],
+   "tiles": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "T..................==...T..............T",
+    "T...rrrrrrr........==...Trrrrrr.rrrrrr.T",
+    "T...rrrrrrr........==...Trrrrrr.rrrrrr.T",
+    "T...hwhdhwh........==...Thwdwhh.hwhdhh.T",
+    "T..................==..................T",
+    "T..................==..................T",
+    "T======================================T",
+    "T======================================T",
+    "T..................==..................T",
+    "T..................==......rrrrrr.TTTTTT",
+    "T...rrrrrr.........==......rrrrrr.....TT",
+    "T...rrrrrr.........==......hwhdhh.T...TT",
+    "T...hwdwhh.........==......pppppp.TTTTTT",
+    "T..................==..................T",
+    "T.ff..ff..~~~~~....=====================",
+    "T.........~~~~~....=====================",
+    "T.........~~~~~....==..................T",
+    "T..................==..................T",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+   ]
+  }
+ }
+}

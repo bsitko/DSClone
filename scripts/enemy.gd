@@ -1,0 +1,105 @@
+extends CharacterBody2D
+## A monster defined in a story pack's enemies data. Only acts on the screen the player is on.
+
+const Art := preload("res://scripts/art.gd")
+
+var world
+var def: Dictionary = {}
+var ent: Dictionary = {}
+var type_id := ""
+var hp := 5
+var sprite: Sprite2D
+var facing := 0
+var anim_t := 0.0
+var hurt_t := 0.0
+var touch_cd := 0.0
+var knock := Vector2.ZERO
+var home := Vector2.ZERO
+var wander := Vector2.ZERO
+var wander_t := 0.0
+
+func setup(w, enemy_type: String, e: Dictionary) -> void:
+	world = w
+	type_id = enemy_type
+	def = Mods.data.enemies.get(enemy_type, {})
+	ent = e
+	hp = int(def.get("hp", 5))
+
+func _ready() -> void:
+	collision_layer = 4
+	collision_mask = 1 | 4
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	var big: bool = def.get("boss", false)
+	rect.size = Vector2(18, 10) if big else Vector2(14, 8)
+	shape.shape = rect
+	add_child(shape)
+	sprite = Sprite2D.new()
+	var look: Dictionary = def.get("look", {})
+	sprite.texture = Art.make_critter(look) if look.get("shape", "") == "critter" else Art.make_character(look)
+	sprite.hframes = 3
+	sprite.vframes = 4
+	sprite.offset = Vector2(0, -14)
+	if big:
+		sprite.scale = Vector2(1.4, 1.4)
+	add_child(sprite)
+	home = global_position
+
+func _physics_process(delta: float) -> void:
+	hurt_t = max(0.0, hurt_t - delta)
+	touch_cd = max(0.0, touch_cd - delta)
+	sprite.modulate = Color(2, 2, 2) if hurt_t > 0.15 else Color.WHITE
+	if not world.on_current_screen(global_position) or Game.in_dialogue or world.ui_blocking():
+		velocity = Vector2.ZERO
+		return
+	var p = world.player
+	var to_p: Vector2 = p.global_position - global_position
+	var speed := float(def.get("speed", 40))
+	var move := Vector2.ZERO
+	if to_p.length() < float(def.get("sight", 130)):
+		move = to_p.normalized() * speed
+	else:
+		wander_t -= delta
+		if wander_t <= 0:
+			wander_t = randf_range(0.8, 2.0)
+			wander = Vector2.from_angle(randf() * TAU) * speed * 0.4 if randf() < 0.7 else Vector2.ZERO
+		move = wander
+	velocity = move + knock
+	knock = knock.move_toward(Vector2.ZERO, 500 * delta)
+	move_and_slide()
+	if move.length() > 1:
+		facing = (2 if move.x < 0 else 3) if abs(move.x) > abs(move.y) else (1 if move.y < 0 else 0)
+		anim_t += delta * 7
+	sprite.frame = facing * 3 + (1 + int(anim_t) % 2 if move.length() > 1 else 0)
+	if to_p.length() < 16 and touch_cd <= 0:
+		touch_cd = 0.6
+		p.take_hit(int(def.get("damage", 2)), global_position)
+
+func hit(amount: int, from: Vector2) -> void:
+	var dmg: int = max(1, amount - int(def.get("defense", 0)))
+	hp -= dmg
+	hurt_t = 0.25
+	knock = (global_position - from).normalized() * 200.0
+	world.float_text(global_position + Vector2(0, -30), str(dmg), Color("fff1a8"))
+	if hp <= 0:
+		die()
+
+func hit_by_spell(amount: int, _burns: bool, from: Vector2) -> void:
+	hit(amount, from)
+
+func die() -> void:
+	Game.add_xp(int(def.get("xp", 1)))
+	var gold := int(def.get("gold", 0))
+	if gold > 0:
+		Game.s.gold = int(Game.s.gold) + randi_range(max(0, gold - 1), gold + 1)
+	Game.counters["kill." + type_id] = int(Game.counters.get("kill." + type_id, 0)) + 1
+	if ent.has("id"):
+		Game.broken.append(Game.map_id + ":" + str(ent.id))
+	Game.run_actions(def.get("on_death", []))
+	Game.run_actions(ent.get("on_death", []))
+	Game.fire("kill:" + type_id)
+	if ent.has("id"):
+		Game.fire("kill:" + str(ent.id))
+	Game.stats_changed.emit()
+	world.puff(global_position)
+	queue_free()

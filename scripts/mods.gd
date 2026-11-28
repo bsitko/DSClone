@@ -1,0 +1,162 @@
+extends Node
+## Story engine: finds story packs (mods), reads their data and merges it into one registry.
+## Built-in packs live in res://mods, player-installed packs in user://mods.
+## Each pack is a folder with mod.json plus any number of .json data files.
+
+const CATEGORIES := ["items", "spells", "enemies", "quests", "dialogue", "maps", "shops", "map_patches", "events"]
+const Quill := preload("res://scripts/quill.gd")
+const CONFIG_PATH := "user://mods.cfg"
+
+var available: Array = []       # [{id, name, author, version, description, path, requires, is_story}]
+var enabled: Dictionary = {}    # id -> bool
+var data: Dictionary = {}       # category -> {id -> definition}
+var start: Dictionary = {}      # start settings from the active story pack
+var errors: Array = []
+
+func _ready() -> void:
+	scan()
+	_load_config()
+
+func scan() -> void:
+	available.clear()
+	for root in ["res://mods", "user://mods"]:
+		var dir := DirAccess.open(root)
+		if dir == null:
+			continue
+		for folder in dir.get_directories():
+			var path: String = root + "/" + folder
+			var manifest = _read_json(path + "/mod.json")
+			if typeof(manifest) != TYPE_DICTIONARY:
+				errors.append("%s: missing or broken mod.json" % path)
+				continue
+			manifest["path"] = path
+			manifest["id"] = manifest.get("id", folder)
+			if not manifest.has("requires"):
+				manifest["requires"] = []
+			available.append(manifest)
+	available.sort_custom(func(a, b): return int(a.get("load_order", 100)) < int(b.get("load_order", 100)))
+
+func _load_config() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(CONFIG_PATH)
+	for m in available:
+		enabled[m.id] = cfg.get_value("enabled", m.id, bool(m.get("enabled_by_default", true)))
+
+func save_config() -> void:
+	var cfg := ConfigFile.new()
+	for id in enabled:
+		cfg.set_value("enabled", id, enabled[id])
+	cfg.save(CONFIG_PATH)
+
+func get_manifest(id: String) -> Dictionary:
+	for m in available:
+		if m.id == id:
+			return m
+	return {}
+
+## Merge every enabled pack, in load order. Later packs override earlier ones by id.
+func build(active_ids: Array = []) -> void:
+	errors.clear()
+	data.clear()
+	start = {}
+	for c in CATEGORIES:
+		data[c] = {}
+	var ids: Array = active_ids
+	if ids.is_empty():
+		for m in available:
+			if enabled.get(m.id, false):
+				ids.append(m.id)
+	for m in available:
+		if not ids.has(m.id):
+			continue
+		var missing := false
+		for req in m.requires:
+			if not ids.has(req):
+				errors.append("%s needs %s, which is not enabled" % [m.get("name", m.id), req])
+				missing = true
+		if missing:
+			continue
+		_load_pack(m)
+	_apply_patches()
+	if start.is_empty():
+		errors.append("No story pack with a start section is enabled")
+
+func active_ids() -> Array:
+	var ids: Array = []
+	for m in available:
+		if enabled.get(m.id, false):
+			ids.append(m.id)
+	return ids
+
+func _load_pack(m: Dictionary) -> void:
+	for file in _json_files(m.path):
+		if file.ends_with("/mod.json"):
+			continue
+		var d
+		if file.ends_with(".quill"):
+			var q = Quill.new()
+			d = q.parse(FileAccess.get_file_as_string(file), file)
+			errors.append_array(q.errors)
+		else:
+			d = _read_json(file)
+		if typeof(d) != TYPE_DICTIONARY:
+			errors.append("%s: not valid JSON" % file)
+			continue
+		for key in d:
+			if key == "start":
+				start = d.start
+			elif key == "events":
+				for ev in d[key]:
+					if not data.events.has(ev):
+						data.events[ev] = []
+					data.events[ev].append_array(d[key][ev])
+			elif key == "map_patches":
+				for map_id in d[key]:
+					if not data.map_patches.has(map_id):
+						data.map_patches[map_id] = []
+					data.map_patches[map_id].append(d[key][map_id])
+			elif CATEGORIES.has(key):
+				for id in d[key]:
+					var def = d[key][id]
+					if typeof(def) == TYPE_DICTIONARY:
+						def["_mod"] = m.id
+					data[key][id] = def
+			else:
+				errors.append("%s: unknown section '%s'" % [file, key])
+
+func _apply_patches() -> void:
+	for map_id in data.map_patches:
+		if not data.maps.has(map_id):
+			errors.append("Patch for unknown map '%s'" % map_id)
+			continue
+		for patch in data.map_patches[map_id]:
+			for e in patch.get("entities", []):
+				data.maps[map_id].entities.append(e)
+
+func _json_files(path: String) -> Array:
+	var out: Array = []
+	var dir := DirAccess.open(path)
+	if dir == null:
+		return out
+	for f in dir.get_files():
+		if f.ends_with(".json") or f.ends_with(".quill"):
+			out.append(path + "/" + f)
+	for sub in dir.get_directories():
+		out.append_array(_json_files(path + "/" + sub))
+	return out
+
+func _read_json(path: String):
+	if not FileAccess.file_exists(path):
+		return null
+	var text := FileAccess.get_file_as_string(path)
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		errors.append("%s line %d: %s" % [path, json.get_error_line(), json.get_error_message()])
+		return null
+	return json.data
+
+func item(id: String) -> Dictionary:
+	return data.items.get(id, {})
+
+func spell(id: String) -> Dictionary:
+	return data.spells.get(id, {})

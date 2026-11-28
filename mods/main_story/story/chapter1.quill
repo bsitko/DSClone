@@ -1,0 +1,210 @@
+# Return to Sender, Chapter 1: Morning Rounds
+# Written in Quill, Bramblemoor's story language. See docs/QUILL.md.
+
+# ------------------------------------------------------------ quests
+
+quest rounds "Morning Rounds"
+    stage 0 "Deliver letters to Brannoc at the smithy and Granny Fennick by the east road."
+    reward give xp 15
+    reward give gold 10
+
+quest parcel "Return to Sender"
+    stage 0 "Ask Old Mugwort in Whisperwood (east of town) about the goblins."
+    stage 1 "Get the Queen's parcel back from the goblins in Gloomhollow Cave."
+    stage 2 "Bring the parcel back to Postmaster Odo."
+    reward give xp 40
+    reward give gold 30
+
+quest rats "Turnip Trouble"
+    stage 0 "Chase off 4 hedge rats in Whisperwood for Marla at the tavern."
+    reward give xp 12
+    reward give item potion 2
+
+quest shovel "Something Buried"
+    stage 0 "Dig behind your own cottage with Granny's shovel (stand on the soil, press E)."
+    reward give xp 10
+
+# ------------------------------------------------------------ the opening
+
+on start
+    > Mossbury. A sleepy village at the edge of the kingdom of Bramblemoor.
+    > Wren Pickett, junior mail carrier, is late for work. Again.
+    Wren: The post office is just north. Odo is going to make the face.
+
+# ------------------------------------------------------------ Postmaster Odo
+
+dialogue odo "Postmaster Odo"
+== start
+if quest parcel done -> after
+if has parcel -> return
+if quest parcel active -> remind
+if quest rounds done -> parcel_news
+if quest rounds active -> rounds_remind
+Odo: Wren! You're late. You're always late. It's practically tradition.
+Odo: Two letters today. One for Brannoc at the smithy, one for Granny Fennick by the east road.
+give item letter_smith
+give item letter_granny
+start quest rounds
+Odo: And don't read them. Postal Code, section one: we do not read the mail.
+* Not even a little?
+    Odo: Not even the juicy ones.
+* On my way!
+
+== rounds_remind
+Odo: Brannoc's smithy is up the road to the east. Granny Fennick lives by the east road. Shoo.
+
+== parcel_news
+Odo: Ah, Wren. Bad news. The mail cart was robbed on the Whisperwood road last night.
+Odo: Goblins. They took one parcel. Just one. The one addressed to... the Queen.
+Odo: If the castle finds out, I'll be sorting royal socks until I die.
+* I'll get it back.
+    -> accept
+* Why me?
+    Odo: You're the only mail carrier we have. Also the only one who answers to "hey, you."
+    -> accept
+
+== accept
+Odo: Splendid! Old Mugwort the hermit lives in Whisperwood, east of town. He sees everything. Mostly birds, but everything.
+give item letter_hermit
+start quest parcel
+Odo: Oh, and he has mail. First letter in thirty years. Be gentle with him.
+
+== remind
+Odo: Any sign of the parcel? Whisperwood is east. Goblins are usually wherever the shouting is.
+
+== return
+Odo: Is that... THE PARCEL? Wren, you magnificent courier!
+Odo: It's humming. Why is it humming? Did you open it?
+* No! Postal Code, section one.
+    Odo: That's my carrier.
+    set honest
+* Maybe a tiny peek...
+    Odo: WREN!
+    > You peeked. Inside was a bottled thunderstorm. It winked at you.
+    set peeked
+take item parcel
+complete quest parcel
+Odo: I'll send it to the castle with the royal courier. The Queen may even want to meet you.
+Odo: Which is either a great honor or a very fancy way to get arrested.
+notify Chapter 1 complete! Chapter 2 is waiting to be written.
+
+== after
+if flag peeked
+    Odo: The castle wrote back. The letter just says WHO OPENED IT. I said nothing. You owe me.
+else
+    Odo: The castle sent a thank-you note. To me! I'm framing it.
+
+# ------------------------------------------------------------ Brannoc the smith
+
+dialogue brannoc "Brannoc"
+== start
+if has letter_smith -> letter
+Brannoc: Need something hit with a hammer? Or bought?
+* Show me your wares.
+    shop smithy
+* Just saying hi.
+    Brannoc: Hi. Mind the anvil.
+
+== letter
+Brannoc: A letter? For me? Nobody writes to me.
+take item letter_smith
+Brannoc: ...It's a bill. From myself. I forgot I owed me money.
+Brannoc: Here, a coin for your trouble. Come back when you want a real sword instead of a bag of envelopes.
+give gold 5
+add letters
+if letters >= 2
+    complete quest rounds
+
+# ------------------------------------------------------------ Granny Fennick
+
+dialogue fennick "Granny Fennick"
+== start
+if has letter_granny -> letter
+if quest shovel active -> hint
+Granny: Lovely day for it, dear. For what, I couldn't say.
+
+== letter
+Granny: A letter! From my sister in the city. She hates it there. Wonderful.
+take item letter_granny
+Granny: You remind me of my late husband. Terrible cook. Wonderful frying pan.
+Granny: He buried it behind your cottage, you know. Said a pan that good shouldn't fall into the wrong hands.
+Granny: Take my shovel and dig it up. I insist.
+give item shovel
+start quest shovel
+add letters
+if letters >= 2
+    complete quest rounds
+
+== hint
+Granny: Behind your cottage, dear. Where the soil looks fussed with.
+
+# ------------------------------------------------------------ Marla at the tavern
+
+dialogue marla "Marla"
+== start
+if quest rats done -> done
+if quest rats active -> check
+Marla: Welcome to the Tipsy Turnip! We're closed. Rats.
+Marla: Hedge rats from Whisperwood keep raiding my turnip barrels. Thin them out and I'll make it worth your while.
+* I'll deal with them.
+    start quest rats
+    Marla: Four ought to send a message. Rats understand numbers. Small ones.
+* Rats? No thanks.
+    Marla: Suit yourself. More turnips for them.
+
+== check
+if kill.rat >= 4
+    Marla: You did it! The barrels are safe. Here, for your trouble.
+    complete quest rats
+else
+    Marla: Still squeaking out there. Four rats, love. Whisperwood, along the east road.
+
+== done
+Marla: Turnip juice? On the house. Don't ask what's in it. It's turnips.
+
+# ------------------------------------------------------------ Tam, who knows things
+
+dialogue tam "Tam"
+== start
+Tam: Wren! Did you know some walls have cracks? If you whack them, there's stuff behind!
+Tam: And brambles burn. My mum says don't burn things. But brambles burn.
+* How do you know all this?
+    Tam: I'm seven. I know everything.
+
+# ------------------------------------------------------------ Old Mugwort
+
+dialogue mugwort "Old Mugwort"
+== start
+if has letter_hermit -> letter
+if quest parcel stage 1 -> remind
+Mugwort: Hm? A visitor. The trees said you were coming. They also said you step on mushrooms.
+
+== letter
+Mugwort: Is that... mail? For ME? Thirty years in these woods and finally!
+take item letter_hermit
+Mugwort: ...It's a notice that my hermit license has expired.
+Mugwort: Well. You're a polite young courier. Let me teach you something useful.
+learn spell spark
+Mugwort: That's Spark. Press K to cast it. Good for goblins and dry brambles. Not for mushrooms.
+Mugwort: Goblins? They nest in Gloomhollow Cave, just east of here. Their leader calls himself Sir Grabsalot.
+Mugwort: He collects anything shiny, warm, or addressed to royalty.
+quest parcel stage 1
+
+== remind
+Mugwort: Gloomhollow is east. It's dark in there. Bring courage. And a sword, if courage is out of stock.
+
+# ------------------------------------------------------------ Gloomhollow
+
+on boss_intro
+    Sir Grabsalot: WHO DARES ENTER THE HALL OF GRABSALOT?
+    * A mail carrier.
+        Sir Grabsalot: A MAIL CARRIER! Natural enemy of the goblin! You take our lovely parcels AWAY.
+    * Nobody. Carry on.
+        Sir Grabsalot: Nice try!
+    Sir Grabsalot: The humming box is MINE! Have at you!
+
+on kill knight
+    > Sir Grabsalot drops a warm, humming parcel stamped DO NOT OPEN.
+    give item parcel
+    quest parcel stage 2
+    Wren: Return to sender. Well, to Odo. Close enough.

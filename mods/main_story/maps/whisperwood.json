@@ -1,0 +1,126 @@
+{
+ "maps": {
+  "whisperwood": {
+   "name": "Whisperwood",
+   "ambient": "e8f0dc",
+   "spawns": {
+    "west": [
+     1,
+     4
+    ],
+    "east": [
+     38,
+     4
+    ]
+   },
+   "screens": {
+    "0,0": "hermit_clearing",
+    "1,0": "deep_woods"
+   },
+   "entities": [
+    {
+     "type": "npc",
+     "id": "mugwort",
+     "name": "Old Mugwort",
+     "x": 14,
+     "y": 4,
+     "talk": "mugwort",
+     "look": {
+      "skin": "dcb48c",
+      "hair": "cfcfcf",
+      "shirt": "4b3f72",
+      "pants": "3b2f52",
+      "hat": "4b3f72"
+     }
+    },
+    {
+     "type": "sign",
+     "x": 2,
+     "y": 3,
+     "text": "Whisperwood. The trees are listening. Mind your manners."
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "x": 8,
+     "y": 6
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "x": 18,
+     "y": 3
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "x": 22,
+     "y": 6
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "x": 33,
+     "y": 3
+    },
+    {
+     "type": "enemy",
+     "enemy": "goblin",
+     "x": 36,
+     "y": 6
+    },
+    {
+     "type": "crack",
+     "id": "glade_rock",
+     "style": "cave",
+     "x": 24,
+     "y": 7,
+     "secret": true,
+     "hint": "One of these rocks has a crack running through it."
+    },
+    {
+     "type": "chest",
+     "id": "glade_chest",
+     "x": 27,
+     "y": 7,
+     "do": [
+      {
+       "do": "learn_spell",
+       "spell": "mend"
+      }
+     ]
+    },
+    {
+     "type": "warp",
+     "x": 0,
+     "y": 4,
+     "w": 1,
+     "h": 2,
+     "to": "village",
+     "spawn": "east"
+    },
+    {
+     "type": "warp",
+     "x": 39,
+     "y": 4,
+     "w": 1,
+     "h": 2,
+     "to": "gloomhollow",
+     "spawn": "west"
+    }
+   ],
+   "tiles": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTT.TTT.TTTrrrrrTTT.TTT.TTT.TTT.TTT.TTTT",
+    "T..........rrrrr........TTT............T",
+    "T..........hwdwh.......................T",
+    "========================================",
+    "========================================",
+    "T.....TT................RRRRRRTT.......T",
+    "T............................RTT.......T",
+    "TTTT.TTT.TTT.TTT.TTT.TTTRRRRRRTT.TTT.TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+   ]
+  }
+ }
+}

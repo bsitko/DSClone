@@ -1,0 +1,130 @@
+# Quill: writing stories for Bramblemoor
+
+Quill is Bramblemoor's story language. You write it in plain text files ending in `.quill`, put them in a story pack, and the game reads them when it starts. No programming needed: it reads like a play script with a few commands.
+
+The whole first chapter of *Return to Sender* is written in Quill: see `mods/main_story/story/chapter1.quill`.
+
+## The three kinds of block
+
+A file is made of blocks. Each block starts at the left edge.
+
+| Block | What it is | Example |
+| --- | --- | --- |
+| `dialogue <id> "<Name>"` | A conversation, attached to a character on a map with `"talk": "<id>"` | `dialogue odo "Postmaster Odo"` |
+| `quest <id> "<Title>"` | A quest with journal stages and rewards | `quest rats "Turnip Trouble"` |
+| `on <event>` | Script that runs when something happens in the world | `on kill knight` |
+
+Lines starting with `#` are comments.
+
+## Dialogue
+
+```
+dialogue marla "Marla"
+== start
+if quest rats done -> done
+Marla: Welcome to the Tipsy Turnip! We're closed. Rats.
+* I'll deal with them.
+    start quest rats
+    Marla: Four ought to send a message.
+* Rats? No thanks.
+    Marla: Suit yourself.
+
+== done
+Marla: Turnip juice? On the house.
+```
+
+- `== name` starts a section. Every dialogue begins at `== start`.
+- `Name: text` is a spoken line. `> text` is narration with no speaker.
+- `* text` lines right after each other are choices. Indent the lines that happen when that choice is picked. After the choice, the story carries on below.
+- `* [has rusty_sword] Show him your sword` only offers that choice when the condition is true.
+- `-> name` jumps to a section. `end` stops the conversation.
+- `if <condition> -> name` jumps only when the condition is true.
+- `if <condition>` with indented lines below, optionally followed by `else` or `else if <condition>`.
+
+## Commands
+
+| Command | Does |
+| --- | --- |
+| `give item <id> [count]` / `take item <id> [count]` | Add or remove items |
+| `give gold <n>` / `take gold <n>` | Money |
+| `give xp <n>` | Experience (levels up automatically) |
+| `give points <n>` | Stat points to spend |
+| `learn spell <id>` | Teach a spell |
+| `set <flag>` / `clear <flag>` | Remember a yes/no fact, like `set peeked` |
+| `add <counter> [n]` | Count something, like `add letters` |
+| `start quest <id>` | Start a quest (shows in the journal) |
+| `quest <id> stage <n>` | Move a quest to a new journal entry |
+| `complete quest <id>` | Finish a quest and hand out its rewards |
+| `heal` | Fully restore HP and MP |
+| `notify <text>` | Pop up a short message |
+| `shop <id>` | Open a shop after the conversation |
+| `warp <map> [spawn]` | Move the player to another map |
+| `talk <dialogue id>` | Switch to another conversation |
+
+## Conditions
+
+Use these after `if`, and inside `[ ]` on a choice. Combine with `and`, `or`, and `not`.
+
+| Condition | True when |
+| --- | --- |
+| `has <item> [count]` | The player carries it |
+| `flag <name>` (or just `<name>`) | The flag was `set` |
+| `knows <spell>` | The player learned it |
+| `quest <id> active` / `done` / `not started` | Quest state |
+| `quest <id> stage <n>` | Quest is on that stage |
+| `gold >= <n>`, `level >= <n>` | Money or level |
+| `<counter> >= <n>` | A counter, e.g. `letters >= 2`. Kills are counted automatically as `kill.<enemy>`, e.g. `kill.rat >= 4` |
+
+## Quests
+
+```
+quest parcel "Return to Sender"
+    stage 0 "Ask Old Mugwort in Whisperwood about the goblins."
+    stage 1 "Get the parcel back from Gloomhollow Cave."
+    reward give xp 40
+    reward give gold 30
+```
+
+## Events
+
+| Event | When it fires |
+| --- | --- |
+| `on start` | A new game begins |
+| `on enter <screen>` | The player walks onto a screen. Screens are named in the map's `screens` list, otherwise `<map>_<x>_<y>` |
+| `on enter_map <map>` | A map is loaded |
+| `on kill <enemy type or id>` | An enemy dies |
+| `on <name>` | A map trigger or object with `"event": "<name>"` fires it |
+
+Events can contain dialogue lines and choices too, which is how cutscenes work.
+
+## Story packs (mods)
+
+A story pack is a folder with a `mod.json` and any `.quill` and `.json` files, in `mods/` (built in) or in the game's user folder under `mods/` (installed by players). Turn packs on and off from **Story Packs** on the title screen, which also lists any errors with file and line number.
+
+```json
+{
+  "id": "lost_sock",
+  "name": "The Lost Sock",
+  "author": "You",
+  "version": "1.0",
+  "requires": ["main_story"],
+  "load_order": 50
+}
+```
+
+JSON files hold the things that are lists of numbers rather than story: `items`, `spells`, `enemies`, `shops`, `maps`, plus `map_patches` to add characters or chests to another pack's maps. `mods/lost_sock` is a complete small example that adds a knight, a sock and a quest to the main story without touching it.
+
+## Maps
+
+Maps are grids of screens, each 20 tiles wide and 10 tall. Tiles are letters:
+
+| Letter | Tile | Letter | Tile |
+| --- | --- | --- | --- |
+| `.` | grass | `=` | dirt path |
+| `~` | water (blocks) | `b` | bridge |
+| `T` | tree (blocks) | `p` | flower bed |
+| `r` `h` `w` `d` | roof, wall, window, door (block) | `f` | fence (blocks) |
+| `#` | stone wall (blocks) | `_` | cave floor |
+| `R` | boulder (blocks) | `F` | wooden floor |
+
+Things on the map go in `entities`: `npc`, `enemy`, `chest`, `sign`, `decor`, `crack` (break it with a weapon), `bush` (burn it with Spark), `dig` (dig with the shovel), `trigger` and `warp`. Add `"secret": true` to count it in the secrets tally. `tools/make_maps.py` builds the three Chapter 1 maps and is a handy starting point.

@@ -1,0 +1,15 @@
+{
+  "items": {
+    "sock": {"name": "Sir Pell's Left Sock", "type": "key", "desc": "Argyle. Heroic. Damp."}
+  },
+  "map_patches": {
+    "village": {"entities": [
+      {"type": "npc", "id": "pell", "name": "Sir Pell", "x": 14, "y": 5, "talk": "pell",
+       "look": {"skin": "f1c27d", "hair": "e9c95a", "shirt": "a9b0bb", "pants": "4a4f5a", "helmet": "c9ced6"}}
+    ]},
+    "whisperwood": {"entities": [
+      {"type": "chest", "id": "sock_chest", "x": 3, "y": 6, "if": "quest sock active",
+       "do": [{"do": "give_item", "item": "sock"}]}
+    ]}
+  }
+}

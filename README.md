@@ -1,0 +1,51 @@
+# Bramblemoor
+
+An original, old-school top-down action RPG in a cozy medieval fantasy kingdom, built in Godot 4. You play Wren Pickett, junior mail carrier of Mossbury, who is about to discover that the Queen's parcel is missing.
+
+Everything a story needs (quests, conversations, cutscenes, secrets) is written in **Quill**, a simple story language, and loaded from story packs. The main campaign is itself a story pack, so anyone can write new adventures the same way. See [docs/QUILL.md](docs/QUILL.md).
+
+![Mossbury](docs/screenshots/03_cottages.png)
+
+## Play it
+
+1. Install [Godot 4.3 or newer](https://godotengine.org/download) (free, about 100 MB, no installer needed).
+2. Open Godot, choose **Import**, and pick `project.godot` in this folder.
+3. Press **F5** (or the play button).
+
+## Controls (keyboard first, gamepad works too)
+
+| Key | Action |
+| --- | --- |
+| Arrows / WASD | Move |
+| Space or J | Swing your weapon (breaks cracked walls) |
+| K or F | Cast your spell (Spark burns brambles) |
+| E or Enter | Talk, read, open, dig |
+| I or Tab | Stats, items and spells. Spend stat points here |
+| Q | Quest journal |
+| Esc | Pause: save, load, quit |
+| F5 / F9 | Quick save / quick load |
+
+## What's in this first playable
+
+- Chapter 1 of *Return to Sender*: 3 maps (Mossbury village, Whisperwood, Gloomhollow Cave), 8 screens, 7 characters, 4 quests, a boss.
+- Screen-by-screen world: walk off the edge and the camera slides to the next screen. Every screen can run its own script.
+- Real-time combat, hand-spent stats (Strength, Defense, Magic), leveling, items, 3 weapons, 2 spells, a shop.
+- 4 secrets: a buried frying pan, a bramble-hidden chest, a cracked rock glade, and a hidden goblin hoard.
+- Save and load in 3 slots. Saves are readable JSON.
+- An example mod, *The Lost Sock*, that adds a knight and a quest to the main story without editing it.
+
+## Art
+
+The art is placeholder pixel art drawn in code (`scripts/art.gd`), aimed at a warm, cozy farm-game look. Maps and story packs refer to tiles and characters by name, so hand-drawn sprite sheets can replace it later without touching the story.
+
+## Project layout
+
+| Path | What |
+| --- | --- |
+| `scripts/` | The engine: story loader (`mods.gd`), Quill parser (`quill.gd`), game state and story commands (`game.gd`), world, player, enemies, HUD |
+| `mods/main_story/` | Return to Sender: `story/*.quill`, `data.json` (items, spells, enemies, shops), `maps/` |
+| `mods/lost_sock/` | Example mod |
+| `tools/make_maps.py` | Generates the Chapter 1 maps |
+| `tests/` | `godot --headless --path . res://tests/test.tscn` plays through Chapter 1 by script and checks it |
+
+When exporting the game, add `*.json, *.quill` to the export preset's **Filters to export non-resource files** so story packs are included.

@@ -1,0 +1,126 @@
+extends CharacterBody2D
+## Wren. Keyboard first: move, swing, cast, talk. Position is at the feet.
+
+const Art := preload("res://scripts/art.gd")
+const Projectile := preload("res://scripts/projectile.gd")
+const SPEED := 95.0
+const DIRS := [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT]
+
+var world
+var facing := 0
+var sprite: Sprite2D
+var anim_t := 0.0
+var attack_t := 0.0
+var cast_t := 0.0
+var hurt_t := 0.0
+var knock := Vector2.ZERO
+var frozen := false
+var light: PointLight2D
+
+func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(14, 8)
+	shape.shape = rect
+	add_child(shape)
+	sprite = Sprite2D.new()
+	sprite.texture = Art.make_character({"skin": "f1c27d", "hair": "b5562f", "shirt": "3f6fa8",
+		"pants": "4a3b2e", "hat": "2f4f7a", "bag": "8d5c34"})
+	sprite.hframes = 3
+	sprite.vframes = 4
+	sprite.offset = Vector2(0, -14)
+	add_child(sprite)
+	light = PointLight2D.new()
+	light.texture = Art.radial_light()
+	light.texture_scale = 1.3
+	light.energy = 1.1
+	light.enabled = false
+	add_child(light)
+
+func dir_vec() -> Vector2:
+	return DIRS[facing]
+
+func _physics_process(delta: float) -> void:
+	attack_t = max(0.0, attack_t - delta)
+	cast_t = max(0.0, cast_t - delta)
+	hurt_t = max(0.0, hurt_t - delta)
+	sprite.modulate = Color(1, 0.5, 0.5) if hurt_t > 0.3 else Color.WHITE
+	sprite.visible = not (hurt_t > 0 and int(hurt_t * 20) % 2 == 0)
+	if frozen or Game.in_dialogue or world.ui_blocking():
+		velocity = Vector2.ZERO
+		sprite.frame = facing * 3
+		return
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if attack_t > 0.15:
+		input = Vector2.ZERO
+	if input != Vector2.ZERO:
+		if abs(input.x) > abs(input.y):
+			facing = 2 if input.x < 0 else 3
+		else:
+			facing = 1 if input.y < 0 else 0
+		anim_t += delta * 8.0
+	else:
+		anim_t = 0.0
+	velocity = input.normalized() * SPEED + knock
+	knock = knock.move_toward(Vector2.ZERO, 600 * delta)
+	move_and_slide()
+	var f := 0 if input == Vector2.ZERO else 1 + int(anim_t) % 2
+	sprite.frame = facing * 3 + f
+	if attack_t > 0.0:
+		sprite.position = dir_vec() * 3.0
+	else:
+		sprite.position = Vector2.ZERO
+
+func _unhandled_input(event: InputEvent) -> void:
+	if frozen or Game.in_dialogue or world.ui_blocking():
+		return
+	if event.is_action_pressed("attack") and attack_t <= 0.0:
+		attack()
+	elif event.is_action_pressed("cast") and cast_t <= 0.0:
+		cast()
+	elif event.is_action_pressed("interact"):
+		world.interact(global_position + dir_vec() * 18.0 + Vector2(0, -6))
+
+func attack() -> void:
+	attack_t = 0.3
+	world.swing(self, global_position + dir_vec() * 18.0 + Vector2(0, -8), Game.attack_damage())
+	queue_redraw()
+
+func cast() -> void:
+	if Game.spell == "":
+		Game.message.emit("You don't know any spells yet.")
+		return
+	var sp: Dictionary = Mods.spell(Game.spell)
+	if int(Game.s.mp) < int(sp.get("mp", 1)):
+		Game.message.emit("Not enough magic.")
+		return
+	Game.s.mp = int(Game.s.mp) - int(sp.get("mp", 1))
+	Game.stats_changed.emit()
+	cast_t = 0.4
+	if sp.get("kind", "bolt") == "heal":
+		Game.s.hp = min(int(Game.s.max_hp), int(Game.s.hp) + Game.spell_power(sp))
+		Game.stats_changed.emit()
+		world.float_text(global_position + Vector2(0, -30), "+heal", Color("8fe07a"))
+		return
+	var p := Projectile.new()
+	p.dir = dir_vec()
+	p.damage = Game.spell_power(sp)
+	p.color = Color(sp.get("color", "ff9a3c"))
+	p.burns = sp.get("burns", false)
+	p.global_position = global_position + dir_vec() * 12.0 + Vector2(0, -10)
+	world.entities.add_child(p)
+
+func _draw() -> void:
+	pass
+
+func take_hit(amount: int, from: Vector2) -> void:
+	if hurt_t > 0.0:
+		return
+	var dmg := Game.hurt(amount)
+	hurt_t = 0.8
+	knock = (global_position - from).normalized() * 220.0
+	world.float_text(global_position + Vector2(0, -30), str(dmg), Color("ff6b5b"))
+	if int(Game.s.hp) <= 0:
+		world.player_died()

@@ -1,0 +1,9 @@
+{
+  "id": "main_story",
+  "name": "Return to Sender",
+  "author": "Bramblemoor team",
+  "version": "0.1",
+  "description": "Wren, junior mail carrier of Mossbury, chases a stolen parcel meant for the Queen.",
+  "load_order": 0,
+  "enabled_by_default": true
+}

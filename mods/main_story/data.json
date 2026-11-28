@@ -1,0 +1,40 @@
+{
+  "start": {
+    "map": "village",
+    "spawn": "start",
+    "gold": 5,
+    "do": [
+      {"do": "give_item", "item": "satchel", "silent": true},
+      {"do": "give_item", "item": "potion", "count": 2, "silent": true}
+    ]
+  },
+  "items": {
+    "satchel":      {"name": "Mail Satchel", "type": "weapon", "damage": 1, "price": 1, "desc": "Heavy with letters. Surprisingly effective."},
+    "rusty_sword":  {"name": "Rusty Sword", "type": "weapon", "damage": 4, "price": 18, "desc": "Pointy end goes in the goblin."},
+    "frying_pan":   {"name": "Grandpa's Frying Pan", "type": "weapon", "damage": 7, "price": 99, "desc": "Bonk. Also makes excellent eggs."},
+    "potion":       {"name": "Healing Draught", "type": "consumable", "heal": 15, "price": 6, "desc": "Restores 15 HP. Tastes like mint and regret."},
+    "ether":        {"name": "Blue Tea", "type": "consumable", "mana": 6, "price": 8, "desc": "Restores 6 MP."},
+    "tonic":        {"name": "Bramble Tonic", "type": "key", "price": 0, "desc": "Drink to gain a stat point.",
+                     "on_use": [{"do": "take_item", "item": "tonic"}, {"do": "give_points", "amount": 1}, {"do": "message", "text": "You feel more capable! +1 stat point (press I)."}]},
+    "letter_smith": {"name": "Letter for Brannoc", "type": "key", "desc": "Smells of coal. Probably a bill."},
+    "letter_granny":{"name": "Letter for Granny Fennick", "type": "key", "desc": "Perfumed. Lots of hearts on the envelope."},
+    "letter_hermit":{"name": "Letter for Old Mugwort", "type": "key", "desc": "Addressed to 'The Hermit, The Woods, Probably'."},
+    "shovel":       {"name": "Granny's Shovel", "type": "key", "desc": "Press E on suspicious soil to dig."},
+    "parcel":       {"name": "The Queen's Parcel", "type": "key", "desc": "It hums. It is slightly warm. It says DO NOT OPEN."}
+  },
+  "spells": {
+    "spark": {"name": "Spark", "kind": "bolt", "mp": 2, "power": 4, "burns": true, "color": "ff9a3c", "desc": "A little fire bolt. Burns brambles."},
+    "mend":  {"name": "Mend", "kind": "heal", "mp": 3, "power": 10, "color": "8fe07a", "desc": "Heals some HP."}
+  },
+  "enemies": {
+    "rat":    {"name": "Hedge Rat", "hp": 5, "damage": 3, "defense": 0, "speed": 48, "xp": 4, "gold": 1, "sight": 110,
+               "look": {"shape": "critter", "body": "8d8580", "tail": "e3a0a0"}},
+    "goblin": {"name": "Goblin", "hp": 12, "damage": 5, "defense": 1, "speed": 44, "xp": 9, "gold": 3, "sight": 140,
+               "look": {"skin": "7fb069", "hair": "3b2a20", "shirt": "6e4527", "pants": "4a3b2e", "ears": true}},
+    "goblin_knight": {"name": "Sir Grabsalot", "hp": 55, "damage": 7, "defense": 2, "speed": 40, "xp": 45, "gold": 25, "sight": 200, "boss": true,
+               "look": {"skin": "6a9e58", "hair": "2b1f1a", "shirt": "7a7f8a", "pants": "4a4f5a", "ears": true, "helmet": "a9b0bb", "big": true}}
+  },
+  "shops": {
+    "smithy": {"name": "Brannoc's Smithy", "items": ["rusty_sword", "potion", "ether"]}
+  }
+}

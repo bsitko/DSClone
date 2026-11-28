@@ -1,0 +1,31 @@
+# An example mod: everything here is added on top of the main story.
+
+quest sock "The Lost Sock"
+    stage 0 "Find Sir Pell's left sock. He last saw it near the Whisperwood sign."
+    reward give xp 8
+    reward give gold 3
+
+dialogue pell "Sir Pell"
+== start
+if quest sock done -> thanks
+if has sock -> found
+if quest sock active -> waiting
+Sir Pell: Halt, citizen! I am Sir Pell, knight of the realm, and I have lost... my left sock.
+Sir Pell: A knight cannot quest with one cold foot. It is in the Code.
+* I'll find it.
+    start quest sock
+    Sir Pell: Bless you. I last saw it near the sign at the edge of Whisperwood. In a chest. Don't ask.
+* That's not in any code.
+    Sir Pell: It's in MY code.
+
+== waiting
+Sir Pell: Whisperwood. Near the sign. My toes grow colder by the minute.
+
+== found
+Sir Pell: MY SOCK! Argyle and glorious!
+take item sock
+complete quest sock
+Sir Pell: You have the gratitude of a knight. And one gold coin each for my three remaining toes.
+
+== thanks
+Sir Pell: Warm feet, warm heart.

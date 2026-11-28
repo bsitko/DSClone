@@ -1,0 +1,114 @@
+{
+ "maps": {
+  "gloomhollow": {
+   "name": "Gloomhollow Cave",
+   "ambient": "3a3550",
+   "dark": true,
+   "spawns": {
+    "west": [
+     1,
+     4
+    ]
+   },
+   "screens": {
+    "0,0": "cave_mouth",
+    "1,0": "goblin_hall"
+   },
+   "entities": [
+    {
+     "type": "enemy",
+     "enemy": "goblin",
+     "x": 6,
+     "y": 6
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "x": 12,
+     "y": 3
+    },
+    {
+     "type": "enemy",
+     "enemy": "goblin",
+     "x": 19,
+     "y": 7
+    },
+    {
+     "type": "enemy",
+     "enemy": "goblin",
+     "x": 26,
+     "y": 3
+    },
+    {
+     "type": "enemy",
+     "enemy": "goblin_knight",
+     "id": "knight",
+     "x": 35,
+     "y": 4
+    },
+    {
+     "type": "crack",
+     "id": "hidden_room",
+     "style": "cave",
+     "x": 3,
+     "y": 2,
+     "secret": true
+    },
+    {
+     "type": "chest",
+     "id": "hoard",
+     "x": 3,
+     "y": 1,
+     "do": [
+      {
+       "do": "give_gold",
+       "amount": 40
+      },
+      {
+       "do": "give_item",
+       "item": "tonic"
+      }
+     ]
+    },
+    {
+     "type": "decor",
+     "art": "barrel",
+     "x": 37,
+     "y": 2,
+     "text": "Stolen mail, sorted by how tasty it smells."
+    },
+    {
+     "type": "trigger",
+     "id": "boss_intro",
+     "x": 31,
+     "y": 1,
+     "w": 1,
+     "h": 8,
+     "once": true,
+     "event": "boss_intro"
+    },
+    {
+     "type": "warp",
+     "x": 0,
+     "y": 4,
+     "w": 1,
+     "h": 2,
+     "to": "whisperwood",
+     "spawn": "east"
+    }
+   ],
+   "tiles": [
+    "########################################",
+    "##___##_##____________#_______#________#",
+    "###_###_##____________#_______#________#",
+    "#_______##____________#_______#________#",
+    "________##____________#________________#",
+    "______________##______#________________#",
+    "#_____________##______________#________#",
+    "#_____________##______________#________#",
+    "#_____________##______________#________#",
+    "########################################"
+   ]
+  }
+ }
+}
