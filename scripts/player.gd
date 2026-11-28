@@ -34,6 +34,13 @@ func _ready() -> void:
 	sprite.hframes = 3
 	sprite.vframes = 4
 	sprite.offset = Vector2(0, -14)
+	if Mods.start.has("player_sheet"):
+		var tex := Mods.texture(Mods.start_mod, Mods.start.player_sheet)
+		if tex:
+			sprite.texture = tex
+			sprite.scale = Vector2(0.5, 0.5)
+			sprite.offset = Vector2(0, -56)
+			sh.visible = false
 	add_child(sprite)
 	light = PointLight2D.new()
 	light.texture = Art.radial_light()

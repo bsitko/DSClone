@@ -1,0 +1,6 @@
+dialogue odo_test "Postmaster Odo"
+== start
+Odo: Wren! Look at us. We have shadows now. Proper ones.
+Odo: The cabbages have never looked so dramatic.
+* It's a whole new world.
+    Odo: Same old mail, though.

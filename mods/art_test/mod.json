@@ -1,0 +1,9 @@
+{
+ "id": "art_test",
+ "name": "Art test: Wren's yard (pre-rendered)",
+ "author": "Bramblemoor team",
+ "version": "0.1",
+ "description": "One screen in the new pre-rendered style. Turn off other story packs to try it.",
+ "load_order": 90,
+ "enabled_by_default": false
+}

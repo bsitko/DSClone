@@ -1,0 +1,136 @@
+{
+ "start": {
+  "map": "yard",
+  "spawn": "start",
+  "gold": 5,
+  "player_sheet": "art/wren.png",
+  "do": [
+   {
+    "do": "give_item",
+    "item": "satchel",
+    "silent": true
+   }
+  ]
+ },
+ "items": {
+  "satchel": {
+   "name": "Mail Satchel",
+   "type": "weapon",
+   "damage": 1
+  }
+ },
+ "maps": {
+  "yard": {
+   "name": "Wren's Yard (art test)",
+   "backdrop": "art/yard_ground.jpg",
+   "spawns": {
+    "start": [
+     6,
+     6
+    ]
+   },
+   "tiles": [
+    "....................",
+    ".f.........f........",
+    "....................",
+    "...ffffff...fffffff.",
+    "...ffffff.........f.",
+    "..................f.",
+    ".......f..f.fffffff.",
+    ".f..................",
+    "...................f",
+    "...................."
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/cottage.png",
+     "x": 81.0,
+     "y": 0.0,
+     "base_y": 153.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/fence_back.png",
+     "x": 379.5,
+     "y": 45.5,
+     "base_y": 83.2
+    },
+    {
+     "type": "sprite",
+     "image": "art/fence_left.png",
+     "x": 379.0,
+     "y": 47.5,
+     "base_y": 208.0
+    },
+    {
+     "type": "sprite",
+     "image": "art/fence_right.png",
+     "x": 591.0,
+     "y": 46.0,
+     "base_y": 208.0
+    },
+    {
+     "type": "sprite",
+     "image": "art/fence_front.png",
+     "x": 379.5,
+     "y": 174.5,
+     "base_y": 211.2
+    },
+    {
+     "type": "sprite",
+     "image": "art/well.png",
+     "x": 300.0,
+     "y": 122.0,
+     "base_y": 220.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/tree_a.png",
+     "x": 0.0,
+     "y": 75.5,
+     "base_y": 249.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/tree_b.png",
+     "x": 537.5,
+     "y": 139.0,
+     "base_y": 284.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/tree_c.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 44.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/tree_d.png",
+     "x": 343.0,
+     "y": 0.0,
+     "base_y": 38.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/mailbox.png",
+     "x": 235.5,
+     "y": 158.5,
+     "base_y": 204.8
+    },
+    {
+     "type": "npc",
+     "id": "odo",
+     "name": "Postmaster Odo",
+     "x": 9,
+     "y": 7,
+     "talk": "odo_test",
+     "look": {
+      "sheet": "art/odo.png"
+     }
+    }
+   ]
+  }
+ }
+}

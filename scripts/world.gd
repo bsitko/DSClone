@@ -31,6 +31,7 @@ var atlas: ImageTexture
 var detail_atlas: ImageTexture
 var ambient_life
 var occupied := {}
+var backdrop: Texture2D
 var ground: Node2D
 var cast: Node2D
 var entities: Node2D
@@ -119,6 +120,7 @@ func _build(map_id: String) -> void:
 		if e.has("x"):
 			occupied[Vector2i(int(e.x), int(e.y))] = true
 	ambient_life.kind = map.get("life", "")
+	backdrop = Mods.texture(map.get("_mod", ""), map.backdrop) if map.has("backdrop") else null
 	_build_solids()
 	for e in map.get("entities", []):
 		_spawn_entity(e)
@@ -157,6 +159,10 @@ func _build_solids() -> void:
 		body.add_child(shape)
 
 func _draw_ground() -> void:
+	if backdrop:
+		# pre-rendered screens are drawn at 2x, so show them at half size
+		ground.draw_texture_rect(backdrop, Rect2(Vector2.ZERO, backdrop.get_size() / 2.0), false)
+		return
 	for y in map_size.y:
 		var row: String = tiles[y]
 		for x in map_size.x:
@@ -194,6 +200,8 @@ func _draw_ground() -> void:
 
 ## Cast shadows from buildings, trees, fences and walls. Light comes from the upper left.
 func _draw_cast_shadows() -> void:
+	if backdrop:
+		return  # shadows are already baked into the render
 	var shade := Color(0.08, 0.05, 0.14, 0.26)
 	var soft := Color(0.08, 0.05, 0.14, 0.12)
 	var tall := ["h", "w", "d", "#"]
@@ -248,6 +256,18 @@ func _spawn_entity(e: Dictionary) -> void:
 			en.setup(self, e.get("enemy", "rat"), e)
 			en.position = _tile_pos(e) - Vector2(0, 8)
 			entities.add_child(en)
+		"sprite":
+			var tex := Mods.texture(map.get("_mod", ""), e.image)
+			if tex:
+				var sp := Sprite2D.new()
+				sp.texture = tex
+				sp.centered = false
+				sp.scale = Vector2(0.5, 0.5)
+				sp.position = Vector2(0, float(e.y) - float(e.base_y))
+				var holder := Node2D.new()
+				holder.position = Vector2(float(e.x), float(e.base_y))
+				holder.add_child(sp)
+				entities.add_child(holder)
 		"warp", "trigger":
 			var r := Rect2(float(e.get("x", 0)) * T, float(e.get("y", 0)) * T, float(e.get("w", 1)) * T, float(e.get("h", 1)) * T)
 			(warps if kind == "warp" else triggers).append({"rect": r, "e": e, "inside": true})

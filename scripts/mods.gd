@@ -11,6 +11,8 @@ var available: Array = []       # [{id, name, author, version, description, path
 var enabled: Dictionary = {}    # id -> bool
 var data: Dictionary = {}       # category -> {id -> definition}
 var start: Dictionary = {}      # start settings from the active story pack
+var start_mod := ""
+var _tex_cache: Dictionary = {}
 var errors: Array = []
 
 func _ready() -> void:
@@ -105,6 +107,7 @@ func _load_pack(m: Dictionary) -> void:
 		for key in d:
 			if key == "start":
 				start = d.start
+				start_mod = m.id
 			elif key == "events":
 				for ev in d[key]:
 					if not data.events.has(ev):
@@ -160,3 +163,16 @@ func item(id: String) -> Dictionary:
 
 func spell(id: String) -> Dictionary:
 	return data.spells.get(id, {})
+
+## Loads a picture that ships inside a story pack, e.g. texture("art_test", "art/wren.png").
+func texture(mod_id: String, rel: String) -> Texture2D:
+	var path: String = get_manifest(mod_id).get("path", "res://mods/" + mod_id) + "/" + rel
+	if _tex_cache.has(path):
+		return _tex_cache[path]
+	var img := Image.load_from_file(path)
+	if img == null or img.is_empty():
+		errors.append("Missing picture: " + path)
+		return null
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[path] = tex
+	return tex

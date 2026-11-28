@@ -29,10 +29,15 @@ func _ready() -> void:
 	match kind:
 		"npc":
 			rect.size = Vector2(14, 8)
-			sprite.texture = Art.make_character(e.get("look", {}))
 			sprite.hframes = 3
 			sprite.vframes = 4
-			sprite.offset = Vector2(0, -14)
+			if e.get("look", {}).has("sheet"):
+				sprite.texture = Mods.texture(world.map.get("_mod", ""), e.look.sheet)
+				sprite.scale = Vector2(0.5, 0.5)
+				sprite.offset = Vector2(0, -56)
+			else:
+				sprite.texture = Art.make_character(e.get("look", {}))
+				sprite.offset = Vector2(0, -14)
 			sprite.frame = int(e.get("face", 0)) * 3
 		"dig":
 			sprite.texture = Art.make_prop("hole" if is_done() else "dig")
@@ -158,6 +163,8 @@ func _add_shadow() -> void:
 	var sh = preload("res://scripts/shadow.gd").new()
 	var w: float = sprite.texture.get_size().x
 	if kind == "npc":
+		if e.get("look", {}).has("sheet"):
+			return  # shadow is baked into the render
 		w = 18.0
 	elif kind == "bush":
 		w = 30.0
