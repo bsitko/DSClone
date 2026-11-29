@@ -70,21 +70,21 @@
     {
      "type": "sprite",
      "image": "art/village/house0.png",
-     "x": 106.5,
+     "x": 107.5,
      "y": 0.0,
      "base_y": 156.8
     },
     {
      "type": "sprite",
      "image": "art/village/house1.png",
-     "x": 779.0,
+     "x": 778.0,
      "y": 0.0,
      "base_y": 156.8
     },
     {
      "type": "sprite",
      "image": "art/village/house2.png",
-     "x": 1003.0,
+     "x": 1002.5,
      "y": 0.0,
      "base_y": 156.8
     },
@@ -182,8 +182,8 @@
     {
      "type": "sprite",
      "image": "art/village/house3.png",
-     "x": 843.5,
-     "y": 223.5,
+     "x": 842.0,
+     "y": 243.0,
      "base_y": 412.8
     },
     {
@@ -203,8 +203,8 @@
     {
      "type": "sprite",
      "image": "art/village/house4.png",
-     "x": 107.5,
-     "y": 255.5,
+     "x": 106.5,
+     "y": 275.0,
      "base_y": 444.8
     },
     {
@@ -300,7 +300,8 @@
       "pants": "4a4038",
       "tabard": "3f5a78",
       "mark": "d9b44a",
-      "belt": "5c3d24"
+      "belt": "5c3d24",
+      "sheet": "art/odo.png"
      }
     },
     {
@@ -317,7 +318,8 @@
       "shirt": "8a7f72",
       "pants": "4a3b2e",
       "apron": "6e4a34",
-      "gloves": "4a3426"
+      "gloves": "4a3426",
+      "sheet": "art/brannoc.png"
      }
     },
     {
@@ -334,7 +336,8 @@
       "outfit": "dress",
       "shirt": "6b7f4e",
       "pants": "6b5a42",
-      "apron": "e8dcc0"
+      "apron": "e8dcc0",
+      "sheet": "art/marla.png"
      }
     },
     {
@@ -353,7 +356,8 @@
       "shirt": "6e5a7a",
       "pants": "5a4a6a",
       "hat_style": "coif",
-      "cloak": "5f6b52"
+      "cloak": "5f6b52",
+      "sheet": "art/fennick.png"
      }
     },
     {
@@ -370,7 +374,8 @@
       "pants": "5a6a7a",
       "rags": true,
       "patch": "7a8a6a",
-      "belt": "6e5a3a"
+      "belt": "6e5a3a",
+      "sheet": "art/tam.png"
      }
     },
     {
@@ -486,7 +491,8 @@
       "mark": "e9c95a",
       "shield": "8d5c34",
       "shield_mark": "c8473a",
-      "helmet": "8f949c"
+      "helmet": "8f949c",
+      "sheet": "art/hobb.png"
      }
     },
     {
@@ -506,7 +512,8 @@
       "rags": true,
       "patch": "8a6a4a",
       "hat_style": "hood",
-      "hat_color": "5e5446"
+      "hat_color": "5e5446",
+      "sheet": "art/nell.png"
      }
     },
     {
@@ -524,7 +531,8 @@
       "pants": "5a4a36",
       "hat_style": "brim",
       "hat_color": "c9a865",
-      "scarf": "8c372b"
+      "scarf": "8c372b",
+      "sheet": "art/wat.png"
      }
     },
     {
