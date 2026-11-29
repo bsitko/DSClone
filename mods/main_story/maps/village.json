@@ -26,6 +26,265 @@
    },
    "entities": [
     {
+     "type": "sprite",
+     "image": "art/village/trees_0.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 20.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_1.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 59.5
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_2.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 91.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/decor_3.png",
+     "x": 493.5,
+     "y": 54.0,
+     "base_y": 121.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_3.png",
+     "x": 0.0,
+     "y": 17.0,
+     "base_y": 124.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_4.png",
+     "x": 0.0,
+     "y": 37.5,
+     "base_y": 155.3
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/house0.png",
+     "x": 106.5,
+     "y": 0.0,
+     "base_y": 156.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/house1.png",
+     "x": 779.0,
+     "y": 0.0,
+     "base_y": 156.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/house2.png",
+     "x": 1003.0,
+     "y": 0.0,
+     "base_y": 156.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_5.png",
+     "x": 0.0,
+     "y": 56.5,
+     "base_y": 182.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/decor_5.png",
+     "x": 68.5,
+     "y": 142.0,
+     "base_y": 185.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_6.png",
+     "x": 0.0,
+     "y": 93.0,
+     "base_y": 212.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/decor_6.png",
+     "x": 77.5,
+     "y": 163.5,
+     "base_y": 217.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_7.png",
+     "x": 0.0,
+     "y": 133.5,
+     "base_y": 246.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_8.png",
+     "x": 0.0,
+     "y": 157.0,
+     "base_y": 279.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_9.png",
+     "x": 0.0,
+     "y": 199.0,
+     "base_y": 309.7
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/decor_9.png",
+     "x": 65.5,
+     "y": 220.5,
+     "base_y": 313.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_10.png",
+     "x": 0.0,
+     "y": 217.5,
+     "base_y": 343.2
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_11.png",
+     "x": 0.0,
+     "y": 255.0,
+     "base_y": 375.5
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/decor_11.png",
+     "x": 761.5,
+     "y": 348.0,
+     "base_y": 377.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_12.png",
+     "x": 0.0,
+     "y": 298.0,
+     "base_y": 405.7
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/decor_12.png",
+     "x": 369.5,
+     "y": 366.0,
+     "base_y": 409.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/house3.png",
+     "x": 843.5,
+     "y": 223.5,
+     "base_y": 412.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_13.png",
+     "x": 0.0,
+     "y": 317.0,
+     "base_y": 441.5
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/decor_13.png",
+     "x": 327.5,
+     "y": 387.5,
+     "base_y": 441.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/house4.png",
+     "x": 107.5,
+     "y": 255.5,
+     "base_y": 444.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_14.png",
+     "x": 0.0,
+     "y": 362.5,
+     "base_y": 468.2
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/decor_14.png",
+     "x": 258.0,
+     "y": 427.0,
+     "base_y": 473.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/fence_2_15.png",
+     "x": 63.0,
+     "y": 464.5,
+     "base_y": 504.0
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/fence_6_15.png",
+     "x": 191.0,
+     "y": 465.0,
+     "base_y": 504.0
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_15.png",
+     "x": 0.0,
+     "y": 402.5,
+     "base_y": 507.1
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_16.png",
+     "x": 0.0,
+     "y": 418.5,
+     "base_y": 536.7
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/decor_17.png",
+     "x": 700.5,
+     "y": 546.0,
+     "base_y": 569.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_17.png",
+     "x": 0.0,
+     "y": 448.5,
+     "base_y": 569.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_18.png",
+     "x": 0.0,
+     "y": 475.5,
+     "base_y": 595.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/decor_18.png",
+     "x": 102.0,
+     "y": 584.0,
+     "base_y": 601.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/trees_19.png",
+     "x": 8.0,
+     "y": 503.5,
+     "base_y": 628.7
+    },
+    {
      "type": "npc",
      "id": "odo",
      "name": "Postmaster Odo",
@@ -118,38 +377,44 @@
      "type": "sign",
      "x": 3,
      "y": 6,
-     "text": "BRAMBLEMOOR POST. Letters, parcels, and the occasional goat."
+     "text": "BRAMBLEMOOR POST. Letters, parcels, and the occasional goat.",
+     "baked": true
     },
     {
      "type": "sign",
      "x": 8,
      "y": 14,
-     "text": "Wren's cottage. Please knock. Wren is probably out delivering something."
+     "text": "Wren's cottage. Please knock. Wren is probably out delivering something.",
+     "baked": true
     },
     {
      "type": "sign",
      "x": 38,
      "y": 14,
-     "text": "East: Whisperwood. Beware of rats, goblins, and the hermit's opinions."
+     "text": "East: Whisperwood. Beware of rats, goblins, and the hermit's opinions.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "well",
      "x": 17,
      "y": 9,
-     "text": "The village well. A bucket, a rope, and somebody's lost boot."
+     "text": "The village well. A bucket, a rope, and somebody's lost boot.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "barrel",
      "x": 31,
-     "y": 5
+     "y": 5,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "barrel",
      "x": 38,
-     "y": 5
+     "y": 5,
+     "baked": true
     },
     {
      "type": "dig",
@@ -268,199 +533,231 @@
      "x": 10,
      "y": 5,
      "save": true,
-     "text": "One of the Queen's post boxes. Someone has posted a turnip."
+     "text": "One of the Queen's post boxes. Someone has posted a turnip.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "cart",
      "x": 13,
      "y": 5,
-     "text": "The mail cart. One wheel squeaks in the key of G."
+     "text": "The mail cart. One wheel squeaks in the key of G.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "flower_box",
      "x": 5,
-     "y": 5
+     "y": 5,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "crate_stack",
      "x": 2,
-     "y": 5
+     "y": 5,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "stall",
      "x": 16,
      "y": 3,
-     "text": "Fresh turnips, slightly less fresh turnips, and one suspicious cabbage."
+     "text": "Fresh turnips, slightly less fresh turnips, and one suspicious cabbage.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "banner",
      "x": 18,
-     "y": 3
+     "y": 3,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "lantern",
      "x": 2,
-     "y": 6
+     "y": 6,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "lantern",
      "x": 12,
-     "y": 6
+     "y": 6,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "lantern",
      "x": 21,
-     "y": 6
+     "y": 6,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "lantern",
      "x": 18,
-     "y": 9
+     "y": 9,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "lantern",
      "x": 30,
-     "y": 9
+     "y": 9,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "lantern",
      "x": 37,
-     "y": 9
+     "y": 9,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "anvil",
      "x": 26,
-     "y": 5
+     "y": 5,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "crate",
      "x": 24,
-     "y": 6
+     "y": 6,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "table",
      "x": 33,
      "y": 6,
-     "text": "A sticky table. The stickiness is mostly turnip."
+     "text": "A sticky table. The stickiness is mostly turnip.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "flower_pot",
      "x": 31,
      "y": 6,
-     "variant": 1
+     "variant": 1,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "laundry",
      "x": 12,
      "y": 12,
-     "text": "Wren's washing. The socks are not a matching set."
+     "text": "Wren's washing. The socks are not a matching set.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "flower_pot",
      "x": 10,
-     "y": 13
+     "y": 13,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "bench",
      "x": 12,
-     "y": 14
+     "y": 14,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "hay",
      "x": 24,
-     "y": 11
+     "y": 11,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "pumpkins",
      "x": 26,
-     "y": 12
+     "y": 12,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "scarecrow",
      "x": 23,
      "y": 13,
-     "text": "The scarecrow is wearing Farmer Wat's second-best hat."
+     "text": "The scarecrow is wearing Farmer Wat's second-best hat.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "sunflower",
      "x": 26,
-     "y": 13
+     "y": 13,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "sunflower",
      "x": 33,
-     "y": 14
+     "y": 14,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "sunflower",
      "x": 34,
-     "y": 14
+     "y": 14,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "bush_small",
      "x": 2,
-     "y": 9
+     "y": 9,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "bush_small",
      "x": 16,
-     "y": 13
+     "y": 13,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "bush_small",
      "x": 22,
-     "y": 17
+     "y": 17,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "bush_small",
      "x": 36,
-     "y": 17
+     "y": 17,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "stump",
      "x": 13,
-     "y": 18
+     "y": 18,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "stump",
      "x": 3,
-     "y": 18
+     "y": 18,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "crate",
      "x": 36,
-     "y": 14
+     "y": 14,
+     "baked": true
     }
    ],
    "tiles": [
@@ -484,7 +781,8 @@
     "T.........~~~~~....==..................T",
     "T..................==..................T",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
-   ]
+   ],
+   "backdrop": "art/village/ground.jpg"
   }
  }
 }

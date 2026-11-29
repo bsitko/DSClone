@@ -184,7 +184,7 @@ for y in range(H):
             x0, x1, y0, y1 = min(xs), max(xs) + 1, min(ys), max(ys)
             doors = [cx + 0.5 for (cx, cy) in comp if tiles[cy][cx] == "d"]
             wins = [cx + 0.5 for (cx, cy) in comp if tiles[cy][cx] == "w"]
-            add("house%d" % hi, kit.house(x0 + 0.05, x1 - 0.05, y0 + 0.5, y1 + 0.85, doors, wins, style=hi % 2, seed=hi), y1 + 0.9)
+            add("house%d" % hi, kit.house(x0 + 0.05, x1 - 0.05, y0 + 1.3, y1 + 0.85, doors, wins, style=hi % 2, seed=hi), y1 + 0.9)
             hi += 1
 
 # ---------------------------------------------------------------- trees, fences, rocks, flower beds, bridges
@@ -262,7 +262,7 @@ def visible(objs):
             o.visible_camera = o in keep
 
 s.render.film_transparent = False
-visible([ground] + low)
+visible([o for o in bpy.context.scene.objects])  # bake everything into the ground so no gaps show under sprites
 s.render.filepath = os.path.join(TMP, "ground.png")
 log('rendering ground')
 bpy.ops.render.render(write_still=True)

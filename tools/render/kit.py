@@ -110,7 +110,7 @@ def house(x0, x1, y_back, y_front, doors=(), windows=(), style=0, chimney=True, 
     doors/windows: tile x positions (centers) along the front. style 0 fieldstone, 1 timber and plaster."""
     rng = random.Random(seed)
     parts = []
-    wh = 2.5
+    wh = 3.0
     cx = (x0 + x1) / 2
     cy = -(y_back + y_front) / 2 * K
     depth = (y_front - y_back) * K
@@ -142,19 +142,19 @@ def house(x0, x1, y_back, y_front, doors=(), windows=(), style=0, chimney=True, 
         parts.append(box((dx, fy - 0.35, 0.08), (1.2, 0.55, 0.16), M("found")))
     sh = M(["shutter", "shutter2", "shutter3"][seed % 3])
     for wx in windows:
-        parts.append(box((wx, fy, 1.35), (0.7, 0.06, 0.65), M("glass")))
-        parts.append(box((wx, fy - 0.05, 1.35), (0.06, 0.05, 0.65), M("oak")))
-        parts.append(box((wx, fy - 0.06, 1.75), (0.95, 0.2, 0.16), M("oak")))
-        parts.append(box((wx, fy - 0.1, 0.96), (0.9, 0.25, 0.1), M("found")))
+        parts.append(box((wx, fy, 1.45), (0.8, 0.06, 0.8), M("glass")))
+        parts.append(box((wx, fy - 0.05, 1.45), (0.06, 0.05, 0.8), M("oak")))
+        parts.append(box((wx, fy - 0.06, 1.93), (1.05, 0.2, 0.16), M("oak")))
+        parts.append(box((wx, fy - 0.1, 0.99), (1.0, 0.25, 0.1), M("found")))
         for sx in (-1, 1):
-            parts.append(box((wx + sx * 0.55, fy - 0.07, 1.35), (0.36, 0.05, 0.7), sh))
+            parts.append(box((wx + sx * 0.6, fy - 0.07, 1.45), (0.38, 0.05, 0.85), sh))
         if rng.random() < 0.6:
             parts.append(box((wx, fy - 0.22, 0.85), (0.9, 0.32, 0.2), M("wood")))
             parts += foliage("wbox%d_%d" % (seed, int(wx * 10)), [((wx, fy - 0.22, 1.0), (0.45, 0.16, 0.12))], GREENS,
                              leaf=0.14, density=160, seed=int(wx * 7) + seed,
                              extra=[(rng.choice(FLOWERS), 0.2), (rng.choice(FLOWERS), 0.12)])
     ov = 0.5
-    ridge = wh + 1.5 + depth * 0.25
+    ridge = wh + 1.2 + depth * 0.15
     half = depth / 2 + ov
     parts += thatch_roof(cx, cy, x1 - x0 + 2 * ov, half, wh, ridge, courses=6)
     if chimney:
