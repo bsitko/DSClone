@@ -28,9 +28,9 @@ jobs:
           rm -rf templates *.zip *.tpz
 
       - name: Keep story pack pictures as plain files
-        # story packs load their PNGs at run time, so they ship as-is instead of being imported
+        # story packs load their pictures and sounds at run time, so they ship as-is instead of being imported
         run: |
-          find mods -name '*.png' -o -name '*.jpg' | while read f; do
+          find mods \( -name '*.png' -o -name '*.jpg' -o -name '*.ogg' -o -name '*.mp3' \) | while read f; do
             printf '[remap]\n\nimporter="keep"\n' > "$f.import"
           done
 

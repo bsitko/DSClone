@@ -50,10 +50,10 @@ func music(id: String, fade := 1.5) -> void:
 	current_music = id
 	var old := music_a if music_a.playing else music_b
 	var new := music_b if old == music_a else music_a
-	var t := create_tween().set_parallel(true)
 	if old.playing:
+		var t := create_tween()
 		t.tween_property(old, "volume_db", -60.0, fade)
-		t.chain().tween_callback(old.stop)
+		t.tween_callback(old.stop)
 	if id == "" or DisplayServer.get_name() == "headless":
 		return
 	var stream := Mods.audio("music", id)
