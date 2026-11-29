@@ -4,8 +4,13 @@ The camera looks north and down at 45 degrees (orthographic). One map tile is 1 
 wide; along the ground's north-south axis a tile is K units deep, so on screen every tile is
 square. Renders are made at 2x (64 px per tile) and shown at half size in the game.
 """
-import math, random
+import math, random, os
 import bpy
+
+# LOOK=crisp (now the default): more samples so the denoiser stops smearing texture into clay,
+# a harder sun with less flat sky fill, more contrast, and fine surface detail on every material.
+# LOOK=soft gives the earlier look for comparison.
+CRISP = os.environ.get("LOOK", "crisp") == "crisp"
 
 THETA = math.radians(45)       # camera tilt away from straight down
 K = 1 / math.cos(THETA)        # ground depth per tile so tiles look square
@@ -17,18 +22,29 @@ def reset():
     s = bpy.context.scene
     s.render.engine = 'CYCLES'
     s.cycles.device = 'CPU'
-    s.cycles.samples = 48
+    s.cycles.samples = 128 if CRISP else 48
     s.cycles.use_denoising = True
+    if CRISP:
+        s.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'   # keeps texture edges through the denoiser
+        s.cycles.denoising_prefilter = 'ACCURATE'
+        s.cycles.adaptive_threshold = 0.02
     s.render.film_transparent = True
     # Standard keeps colors saturated (AgX washed them out into a 'clay' look)
     s.view_settings.view_transform = 'Standard'
     s.view_settings.look = 'None'
+    if CRISP:
+        for look in ("Medium High Contrast", "Standard - Medium High Contrast"):
+            try:
+                s.view_settings.look = look
+                break
+            except TypeError:
+                pass
     world = bpy.data.worlds.new("World")
     s.world = world
     world.use_nodes = True
     bg = world.node_tree.nodes["Background"]
     bg.inputs[0].default_value = (0.42, 0.58, 1.0, 1)   # blue sky fill: cool, colorful shadows
-    bg.inputs[1].default_value = 0.42
+    bg.inputs[1].default_value = 0.3 if CRISP else 0.42
     return s
 
 
@@ -37,9 +53,9 @@ def sun():
     l = bpy.context.object
     # from the upper left of the screen (north-west), 50 degrees up
     l.rotation_euler = (math.radians(42), 0, math.radians(-38))
-    l.data.energy = 3.6
+    l.data.energy = 4.0 if CRISP else 3.6
     l.data.color = (1.0, 0.88, 0.7)
-    l.data.angle = math.radians(4)
+    l.data.angle = math.radians(1.2 if CRISP else 4)
     return l
 
 
@@ -307,7 +323,30 @@ def tex_mat(name, color, dark=None, rough=0.85, scale=6.0, var=0.4, bump=0.3, bu
     ramp.color_ramp.elements[0].color = (*d, 1)
     ramp.color_ramp.elements[1].color = (*c, 1)
     nt.links.new(fac, ramp.inputs[0])
-    nt.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    base = ramp.outputs[0]
+    micro = None
+    if CRISP:
+        # fine detail: weave, pores, grit; a crisp speckle multiplied over the color
+        micro = nt.nodes.new("ShaderNodeTexNoise")
+        micro.inputs["Scale"].default_value = max(scale, 4.0) * 12
+        micro.inputs["Detail"].default_value = 10
+        micro.inputs["Roughness"].default_value = 0.75
+        nt.links.new(co, micro.inputs["Vector"])
+        mr = nt.nodes.new("ShaderNodeMapRange")
+        mr.inputs["From Min"].default_value = 0.3; mr.inputs["From Max"].default_value = 0.7
+        mr.inputs["To Min"].default_value = 0.78; mr.inputs["To Max"].default_value = 1.12
+        nt.links.new(micro.outputs["Fac"], mr.inputs["Value"])
+        mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'
+        mul.inputs["Factor"].default_value = 1.0
+        nt.links.new(base, mul.inputs[6]); nt.links.new(mr.outputs["Result"], mul.inputs[7])
+        base = mul.outputs[2]
+        rr = nt.nodes.new("ShaderNodeMapRange")
+        rr.inputs["To Min"].default_value = max(0.05, rough - 0.15); rr.inputs["To Max"].default_value = min(1.0, rough + 0.1)
+        nt.links.new(micro.outputs["Fac"], rr.inputs["Value"])
+        nt.links.new(rr.outputs["Result"], bsdf.inputs["Roughness"])
+    nt.links.new(base, bsdf.inputs["Base Color"])
+    if CRISP and bump <= 0 and metal < 0.5:
+        bump = 0.15
     if bump > 0:
         n2 = nt.nodes.new("ShaderNodeTexNoise")
         n2.inputs["Scale"].default_value = bump_scale
@@ -315,7 +354,12 @@ def tex_mat(name, color, dark=None, rough=0.85, scale=6.0, var=0.4, bump=0.3, bu
         nt.links.new(co, n2.inputs["Vector"])
         h = nt.nodes.new("ShaderNodeMath"); h.operation = 'ADD'
         nt.links.new(n2.outputs["Fac"], h.inputs[0]); nt.links.new(fac, h.inputs[1])
-        b = nt.nodes.new("ShaderNodeBump"); b.inputs["Strength"].default_value = bump
+        if micro is not None:
+            h2 = nt.nodes.new("ShaderNodeMath"); h2.operation = 'MULTIPLY_ADD'
+            nt.links.new(micro.outputs["Fac"], h2.inputs[0]); h2.inputs[1].default_value = 0.6
+            nt.links.new(h.outputs[0], h2.inputs[2])
+            h = h2
+        b = nt.nodes.new("ShaderNodeBump"); b.inputs["Strength"].default_value = bump * (1.3 if CRISP else 1.0)
         nt.links.new(h.outputs[0], b.inputs["Height"])
         nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
     return m

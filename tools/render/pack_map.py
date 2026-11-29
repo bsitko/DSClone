@@ -4,20 +4,22 @@ into the pack and writes the backdrop and sprite entities into the map file.
 """
 import sys, os, json
 from PIL import Image
+sys.path.insert(0, os.path.dirname(__file__))
+from crisp import sharpen
 
 pack, map_file, map_id = sys.argv[1:4]
 tmp = os.path.join("/tmp", "map3d_" + map_id)
 info = json.load(open(os.path.join(tmp, "meta.json")))
 art = os.path.join(pack, "art", map_id)
 os.makedirs(art, exist_ok=True)
-Image.open(os.path.join(tmp, "ground.png")).convert("RGB").save(os.path.join(art, "ground.jpg"), quality=90)
+sharpen(Image.open(os.path.join(tmp, "ground.png")).convert("RGB")).save(os.path.join(art, "ground.jpg"), quality=95)
 sprites = []
 for name, m in sorted(info["meta"].items(), key=lambda kv: kv[1]["base_y"]):
     im = Image.open(os.path.join(tmp, name + ".png")).convert("RGBA")
     box = im.getchannel("A").point(lambda a: 255 if a > 6 else 0).getbbox()
     if not box:
         continue
-    im.crop(box).save(os.path.join(art, name + ".png"), optimize=True)
+    sharpen(im.crop(box)).save(os.path.join(art, name + ".png"), optimize=True)
     sprites.append({"type": "sprite", "image": "art/%s/%s.png" % (map_id, name),
                     "x": (m["left"] + box[0]) / 2, "y": (m["top"] + box[1]) / 2, "base_y": round(m["base_y"] * 32, 1)})
 data = json.load(open(map_file))

@@ -99,7 +99,7 @@ for name, c in CRITTERS.items():
     if ONLY and name not in ONLY:
         continue
     s = reset()
-    s.cycles.samples = 64
+    s.cycles.samples = 128 if CRISP else 64
     sun()
     bpy.ops.mesh.primitive_plane_add(size=60)
     bpy.context.object.is_shadow_catcher = True

@@ -16,6 +16,7 @@ import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 from common import *
 import kit
+import trees
 import time
 T0 = time.time()
 def log(*a):
@@ -259,7 +260,8 @@ hm.node_tree.links.new(hroot.outputs[2], hb.inputs["Base Color"])
 ground.data.materials.append(hm)
 st.material = 2
 
-if REGION:
+FULL_REGION = os.environ.get("FULL_REGION") == "1"   # region look-dev with buildings, trees and props too
+if REGION and not FULL_REGION:
     s.cycles.samples = 24
     cam = camera(W / 2, H / 2, W, W * PX, H * PX)
     x0, y0, x1, y1 = REGION
@@ -310,14 +312,11 @@ for y in range(H):
             jx, jy = prng.uniform(-0.2, 0.2), prng.uniform(-0.15, 0.15)
             size = prng.uniform(0.8, 1.05)
             interior = all(at(x + dx, y + dy) == "T" for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            if interior and (x + y) % 2:
-                continue   # thick woods: fewer trunks, the crowns fill in
+            if interior and (x + y) % 3 == 0:
+                continue   # thick woods: a few gaps so it doesn't look planted
             name = "tree_%d_%d" % (x, y)
-            if prng.random() < 0.3:
-                objs = kit.conifer(name, x + 0.5 + jx, y + 0.7 + jy, size * 0.95, seed=x * 31 + y)
-            else:
-                objs = kit.tree(name, x + 0.5 + jx, y + 0.7 + jy, size * 0.85, seed=x * 31 + y,
-                                density=40 if QUICK else 80)
+            # natural trees (tools/render/trees.py): oak, beech and birch mixed, each one different
+            objs = trees.make(name, x + 0.5 + jx, y + 0.7 + jy, trees.pick(x * 31 + y), size=size * 0.95, seed=x * 31 + y)
             add("trees_%d" % y, objs, y + 0.75 + jy)
         elif c == "R":
             add("rocks_%d" % y, kit.rock(x + 0.5, y + 0.6, 0.45, seed=x * 7 + y), y + 0.9)
@@ -374,7 +373,7 @@ for i, e in enumerate([e for e in mp.get("entities", []) if e.get("type") != "sp
 
 log('scene built', len(groups), 'groups', len(bpy.data.objects), 'objects')
 # ---------------------------------------------------------------- render
-s.cycles.samples = 24 if QUICK else 64
+s.cycles.samples = (64 if CRISP else 24) if QUICK else (160 if CRISP else 64)
 cam = camera(W / 2, H / 2, W, W * PX, H * PX)
 sprite_objs = [o for objs, _ in groups.values() for o in objs]
 
@@ -385,14 +384,23 @@ def visible(objs):
             o.visible_camera = o in keep
 
 s.render.film_transparent = False
-visible([o for o in bpy.context.scene.objects])  # bake everything into the ground so no gaps show under sprites
+visible([o for o in bpy.context.scene.objects])
+if REGION:
+    x0, y0, x1, y1 = REGION
+    s.render.use_border = True; s.render.use_crop_to_border = True
+    s.render.border_min_x, s.render.border_max_x = x0 / W, x1 / W
+    s.render.border_min_y, s.render.border_max_y = 1 - y1 / H, 1 - y0 / H
+    s.render.filepath = os.path.join(TMP, "region_%s.png" % os.environ.get("LOOK", "crisp"))
+    bpy.ops.render.render(write_still=True)
+    log("full region done")
+    sys.exit(0)  # bake everything into the ground so no gaps show under sprites
 s.render.filepath = os.path.join(TMP, "ground.png")
 log('rendering ground')
 bpy.ops.render.render(write_still=True)
 log('ground done')
 
 s.render.film_transparent = True
-s.cycles.samples = 24 if QUICK else 48
+s.cycles.samples = (64 if CRISP else 24) if QUICK else (128 if CRISP else 48)
 ps.settings.display_percentage = 0
 s.render.use_border = True
 s.render.use_crop_to_border = True

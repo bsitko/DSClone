@@ -392,7 +392,7 @@ for name, p in PEOPLE.items():
     if ONLY and name not in ONLY:
         continue
     s = reset()
-    s.cycles.samples = 64
+    s.cycles.samples = 128 if CRISP else 64
     sun()
     bpy.ops.mesh.primitive_plane_add(size=60)
     floor = bpy.context.object
@@ -420,12 +420,17 @@ for name, p in PEOPLE.items():
         root.rotation_euler = (0, 0, 0)
         print("rendered", name)
         continue
+    PEEK = os.environ.get("PEEK") == "1"   # look-dev: stand and one stride, facing down and right
     for f in range(FRAMES):
+        if PEEK and f not in (0, 2):
+            continue
         objs = build(p, POSES[f], uid)
         for o in objs:
             o.parent = root
         root.scale = (SCALE, SCALE, SCALE)
         for d, yaw in enumerate((0, math.pi, -math.pi / 2, math.pi / 2)):   # down, up, left, right
+            if PEEK and d not in (0, 3):
+                continue
             root.rotation_euler = (0, 0, yaw)
             s.render.filepath = os.path.join(OUT, "_%s_%d_%d.png" % (name, d, f))
             bpy.ops.render.render(write_still=True)
