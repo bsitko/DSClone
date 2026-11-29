@@ -16,6 +16,10 @@ import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 from common import *
 import kit
+import time
+T0 = time.time()
+def log(*a):
+    print("[%5.0fs]" % (time.time() - T0), *a, flush=True)
 
 args = [a for a in sys.argv[1:] if not a.endswith('.py')]
 QUICK = "--quick" in args
@@ -165,6 +169,7 @@ def add(name, objs, base_y):
 # ---------------------------------------------------------------- buildings from r/h/w/d tiles
 seen = set()
 hi = 0
+log("ground ready")
 for y in range(H):
     for x in range(W):
         if tiles[y][x] in "rhwd" and (x, y) not in seen:
@@ -244,6 +249,7 @@ for i, e in enumerate([e for e in mp.get("entities", []) if e.get("type") != "sp
     add("decor_%d" % int(e["y"]), objs, ty + 0.05)
     baked.append(i)
 
+log('scene built', len(groups), 'groups', len(bpy.data.objects), 'objects')
 # ---------------------------------------------------------------- render
 s.cycles.samples = 24 if QUICK else 64
 cam = camera(W / 2, H / 2, W, W * PX, H * PX)
@@ -258,7 +264,9 @@ def visible(objs):
 s.render.film_transparent = False
 visible([ground] + low)
 s.render.filepath = os.path.join(TMP, "ground.png")
+log('rendering ground')
 bpy.ops.render.render(write_still=True)
+log('ground done')
 
 s.render.film_transparent = True
 s.cycles.samples = 24 if QUICK else 48
@@ -284,6 +292,7 @@ for name, (objs, base_y) in groups.items():
     visible(objs)
     s.render.filepath = os.path.join(TMP, name + ".png")
     bpy.ops.render.render(write_still=True)
+    log('rendered', name)
     meta[name] = {"base_y": base_y, "left": int(round(x0 * W * PX)), "top": int(round((1 - y1) * H * PX))}
 json.dump({"meta": meta, "baked": baked}, open(os.path.join(TMP, "meta.json"), "w"))
 print("RENDERED", len(meta), "sprites")
