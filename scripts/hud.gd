@@ -38,7 +38,7 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var theme := Theme.new()
 	theme.default_font_size = FONT_SIZE
-	var body := ui_font(OS.get_environment("BRAMBLE_FONT"))   # look-dev override; the project font is Alegreya
+	var body := ui_font(OS.get_environment("BRAMBLE_FONT"))   # look-dev override; the project font is EB Garamond
 	if body:
 		theme.default_font = body
 	root.theme = theme
