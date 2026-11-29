@@ -20,17 +20,15 @@ def reset():
     s.cycles.samples = 48
     s.cycles.use_denoising = True
     s.render.film_transparent = True
-    s.view_settings.view_transform = 'AgX'
-    try:
-        s.view_settings.look = 'AgX - Punchy'
-    except Exception:
-        pass
+    # Standard keeps colors saturated (AgX washed them out into a 'clay' look)
+    s.view_settings.view_transform = 'Standard'
+    s.view_settings.look = 'None'
     world = bpy.data.worlds.new("World")
     s.world = world
     world.use_nodes = True
     bg = world.node_tree.nodes["Background"]
-    bg.inputs[0].default_value = (0.62, 0.74, 0.92, 1)
-    bg.inputs[1].default_value = 0.32
+    bg.inputs[0].default_value = (0.42, 0.58, 1.0, 1)   # blue sky fill: cool, colorful shadows
+    bg.inputs[1].default_value = 0.42
     return s
 
 
@@ -39,8 +37,8 @@ def sun():
     l = bpy.context.object
     # from the upper left of the screen (north-west), 50 degrees up
     l.rotation_euler = (math.radians(42), 0, math.radians(-38))
-    l.data.energy = 3.2
-    l.data.color = (1.0, 0.93, 0.82)
+    l.data.energy = 3.6
+    l.data.color = (1.0, 0.88, 0.7)
     l.data.angle = math.radians(4)
     return l
 
@@ -50,17 +48,18 @@ def tile_to_world(tx, ty, z=0.0):
     return (tx, -ty * K, z)
 
 
-def camera(center_tx, center_ty, ortho_w, res_x, res_y, shift_y=0.0):
+def camera(center_tx, center_ty, ortho_w, res_x, res_y, shift_y=0.0, theta=None):
+    theta = THETA if theta is None else theta
     s = bpy.context.scene
     bpy.ops.object.camera_add()
     cam = bpy.context.object
     cam.data.type = 'ORTHO'
     cam.data.ortho_scale = ortho_w if res_x >= res_y else ortho_w * res_y / res_x
     cam.data.shift_y = shift_y
-    cam.rotation_euler = (THETA, 0, 0)
+    cam.rotation_euler = (theta, 0, 0)
     tx, ty, _ = tile_to_world(center_tx, center_ty)
     d = 40.0
-    cam.location = (tx, ty - d * math.sin(THETA), d * math.cos(THETA))
+    cam.location = (tx, ty - d * math.sin(theta), d * math.cos(theta))
     cam.data.clip_end = 200
     s.camera = cam
     s.render.resolution_x = res_x
@@ -203,4 +202,270 @@ def join(objs, name):
     bpy.ops.object.join()
     o = bpy.context.object
     o.name = name
+    return o
+
+
+# ---------------------------------------------------------------- round 2 helpers
+
+def lin(c):
+    """'#rrggbb' (as picked on screen) to Blender's linear color. Tuples pass through."""
+    if isinstance(c, str):
+        c = c.lstrip('#')
+        rgb = [int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        return tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb)
+    return tuple(c)
+
+
+def _coords(nt):
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    return tc.outputs["Object"]
+
+
+def wall_vector(nt):
+    """Maps vertical faces to a 2D (along-wall, height) space so brick textures wrap boxes."""
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(_coords(nt), sep.inputs[0])
+    add = nt.nodes.new("ShaderNodeMath"); add.operation = 'ADD'
+    nt.links.new(sep.outputs[0], add.inputs[0]); nt.links.new(sep.outputs[1], add.inputs[1])
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(add.outputs[0], comb.inputs[0]); nt.links.new(sep.outputs[2], comb.inputs[1])
+    return comb.outputs[0]
+
+
+def brick_mat(name, c1, c2, mortar, scale=4.0, brick_w=0.5, row_h=0.25, mortar_size=0.02, bump=0.6, rough=0.9):
+    m = bpy.data.materials.get(name)
+    if m:
+        return m
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = rough
+    br = nt.nodes.new("ShaderNodeTexBrick")
+    br.inputs["Color1"].default_value = (*lin(c1), 1)
+    br.inputs["Color2"].default_value = (*lin(c2), 1)
+    br.inputs["Mortar"].default_value = (*lin(mortar), 1)
+    br.inputs["Scale"].default_value = scale
+    br.inputs["Brick Width"].default_value = brick_w
+    br.inputs["Row Height"].default_value = row_h
+    br.inputs["Mortar Size"].default_value = mortar_size
+    br.inputs["Mortar Smooth"].default_value = 0.3
+    nt.links.new(wall_vector(nt), br.inputs["Vector"])
+    noise = nt.nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 30
+    nt.links.new(_coords(nt), noise.inputs["Vector"])
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = 'RGBA'; mix.blend_type = 'OVERLAY'
+    mix.inputs["Factor"].default_value = 0.35
+    nt.links.new(br.outputs["Color"], mix.inputs[6]); nt.links.new(noise.outputs["Color"], mix.inputs[7])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    b = nt.nodes.new("ShaderNodeBump"); b.inputs["Strength"].default_value = bump
+    nt.links.new(br.outputs["Fac"], b.inputs["Height"])
+    nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
+def tex_mat(name, color, dark=None, rough=0.85, scale=6.0, var=0.4, bump=0.3, bump_scale=40.0, grain=None, metal=0.0):
+    """Colored surface with visible variation. grain='X'/'Y'/'Z' adds wood grain along that axis."""
+    m = bpy.data.materials.get(name)
+    if m:
+        return m
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    co = _coords(nt)
+    c = lin(color)
+    d = lin(dark) if dark else tuple(v * 0.45 for v in c)
+    if grain:
+        tex = nt.nodes.new("ShaderNodeTexWave")
+        tex.bands_direction = grain
+        tex.inputs["Scale"].default_value = scale
+        tex.inputs["Distortion"].default_value = 6
+        tex.inputs["Detail"].default_value = 3
+        tex.inputs["Detail Scale"].default_value = 2
+        fac = tex.outputs["Fac"]
+    else:
+        tex = nt.nodes.new("ShaderNodeTexNoise")
+        tex.inputs["Scale"].default_value = scale
+        tex.inputs["Detail"].default_value = 6
+        fac = tex.outputs["Fac"]
+    nt.links.new(co, tex.inputs["Vector"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.5 - var / 2 if not grain else 0.0
+    ramp.color_ramp.elements[1].position = 0.5 + var / 2 if not grain else 1.0
+    ramp.color_ramp.elements[0].color = (*d, 1)
+    ramp.color_ramp.elements[1].color = (*c, 1)
+    nt.links.new(fac, ramp.inputs[0])
+    nt.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+    if bump > 0:
+        n2 = nt.nodes.new("ShaderNodeTexNoise")
+        n2.inputs["Scale"].default_value = bump_scale
+        n2.inputs["Detail"].default_value = 8
+        nt.links.new(co, n2.inputs["Vector"])
+        h = nt.nodes.new("ShaderNodeMath"); h.operation = 'ADD'
+        nt.links.new(n2.outputs["Fac"], h.inputs[0]); nt.links.new(fac, h.inputs[1])
+        b = nt.nodes.new("ShaderNodeBump"); b.inputs["Strength"].default_value = bump
+        nt.links.new(h.outputs[0], b.inputs["Height"])
+        nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+    return m
+
+
+def vcol_mat(name, rough=0.7, sss=0.0):
+    """Uses the mesh's 'Col' color attribute (per leaf / per stone colors)."""
+    m = bpy.data.materials.get(name)
+    if m:
+        return m
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = rough
+    at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = "Col"
+    nt.links.new(at.outputs["Color"], bsdf.inputs["Base Color"])
+    if sss:
+        bsdf.inputs["Subsurface Weight"].default_value = sss
+    return m
+
+
+def _vec(a):
+    import mathutils
+    return mathutils.Vector(a)
+
+
+def mesh_from(name, verts, faces, colors=None, m=None):
+    """colors: one (r,g,b) per face, stored as the 'Col' corner attribute."""
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    if colors is not None:
+        attr = me.color_attributes.new("Col", 'FLOAT_COLOR', 'CORNER')
+        for poly, col in zip(me.polygons, colors):
+            for li in poly.loop_indices:
+                attr.data[li].color = (*col, 1)
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    if m:
+        o.data.materials.append(m)
+    for p in me.polygons:
+        p.use_smooth = True
+    return o
+
+
+def foliage(name, blobs, palette, leaf=0.26, density=110, seed=0, extra=None):
+    """A leafy crown: many small leaf shapes facing outward over a set of blobs.
+    blobs: [(center xyz, (rx, ry, rz))]. palette: list of '#hex' greens (light last).
+    extra: optional [(hex, chance)] for blossoms or fruit mixed into the leaves."""
+    rng = random.Random(seed)
+    pal = [lin(c) for c in palette]
+    verts, faces, cols = [], [], []
+    sun_dir = _vec((-0.55, 0.45, 0.7)).normalized()
+    for (c, r) in blobs:
+        c = _vec(c)
+        area = 4 * math.pi * ((r[0] * r[1] + r[1] * r[2] + r[0] * r[2]) / 3)
+        n = int(area * density)
+        for _ in range(n):
+            d = _vec((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized()
+            depth = rng.uniform(0.78, 1.04)
+            p = c + _vec((d.x * r[0], d.y * r[1], d.z * r[2])) * depth
+            nrm = (d + _vec((rng.uniform(-.7, .7), rng.uniform(-.7, .7), rng.uniform(-.4, .8)))).normalized()
+            t1 = nrm.cross(_vec((0, 0, 1)))
+            if t1.length < 0.01:
+                t1 = _vec((1, 0, 0))
+            t1.normalize()
+            t1.rotate(__import__('mathutils').Quaternion(nrm, rng.uniform(0, math.tau)))
+            t2 = nrm.cross(t1).normalized()
+            s = leaf * rng.uniform(0.7, 1.3)
+            i = len(verts)
+            # leaf: a pointed oval in 5 points, slightly cupped
+            verts += [p - t1 * s * 0.5, p - t2 * s * 0.22 + nrm * s * 0.06, p + t1 * s * 0.55,
+                      p + t2 * s * 0.22 + nrm * s * 0.06, p + nrm * s * 0.03]
+            faces += [(i, i + 1, i + 4), (i + 1, i + 2, i + 4), (i + 2, i + 3, i + 4), (i + 3, i, i + 4)]
+            # outer, sunlit leaves lighter; inner ones darker
+            lit = max(0.0, d.dot(sun_dir)) * 0.6 + (depth - 0.78) * 1.2 + rng.uniform(-0.25, 0.25)
+            k = min(len(pal) - 1, max(0, int(lit * len(pal))))
+            col = pal[k]
+            if extra:
+                for (hx, chance) in extra:
+                    if rng.random() < chance:
+                        col = lin(hx)
+            col = tuple(v * rng.uniform(0.85, 1.12) for v in col)
+            cols += [col] * 4
+    o = mesh_from(name, verts, faces, cols, vcol_mat("leafmat", rough=0.6, sss=0.0))
+    # dark core so you can't see through the crown
+    core_m = mat("leafcore", lin(palette[0]), rough=0.9)
+    cores = []
+    for (c, r) in blobs:
+        cores.append(ball(c, 1.0, core_m, scale=(r[0] * 0.82, r[1] * 0.82, r[2] * 0.82), subdiv=2))
+    return [o] + cores
+
+
+def stone_ring(cx, cy, z0, radius, rows, per_row, h, palette, seed=0):
+    """A round wall of individual stones (wells, towers)."""
+    rng = random.Random(seed)
+    m = vcol_mat("stonemat", rough=0.9)
+    objs = []
+    for r in range(rows):
+        off = (r % 2) * 0.5
+        for i in range(per_row):
+            a = (i + off + rng.uniform(-0.08, 0.08)) / per_row * math.tau
+            w = math.tau * radius / per_row * rng.uniform(0.82, 0.95)
+            hh = h * rng.uniform(0.82, 0.96)
+            bpy.ops.mesh.primitive_cube_add(location=(cx + math.cos(a) * radius, cy + math.sin(a) * radius, z0 + r * h + h / 2),
+                                            rotation=(0, 0, a))
+            o = bpy.context.object
+            o.scale = (0.14 + rng.uniform(0, 0.04), w / 2, hh / 2)
+            bpy.ops.object.transform_apply(scale=True)
+            bev = o.modifiers.new("bev", 'BEVEL'); bev.width = 0.035; bev.segments = 2
+            col = lin(rng.choice(palette))
+            col = tuple(v * rng.uniform(0.85, 1.15) for v in col)
+            attr = o.data.color_attributes.new("Col", 'FLOAT_COLOR', 'CORNER')
+            for d in attr.data:
+                d.color = (*col, 1)
+            o.data.materials.append(m)
+            objs.append(o)
+    return objs
+
+
+def outline(thickness=1.6, color=(0.12, 0.07, 0.04), exclude=()):
+    """Thin dark outline around shapes (Freestyle), so sprites read against busy ground."""
+    s = bpy.context.scene
+    s.render.use_freestyle = True
+    s.render.line_thickness_mode = 'ABSOLUTE'
+    s.render.line_thickness = thickness
+    vl = s.view_layers[0]
+    vl.use_freestyle = True
+    fs = vl.freestyle_settings
+    ls = fs.linesets[0] if fs.linesets else fs.linesets.new("Lines")
+    ls.select_by_visibility = True
+    ls.select_by_edge_types = True
+    ls.select_silhouette = False
+    ls.select_border = False
+    ls.select_crease = False
+    ls.select_external_contour = True
+    if ls.linestyle is None:
+        ls.linestyle = bpy.data.linestyles.new("Outline")
+    if exclude:
+        coll = bpy.data.collections.new("NoOutline")
+        bpy.context.scene.collection.children.link(coll)
+        for o in exclude:
+            for c in list(o.users_collection):
+                c.objects.unlink(o)
+            coll.objects.link(o)
+        ls.select_by_collection = True
+        ls.collection = coll
+        ls.collection_negation = 'EXCLUSIVE'
+    ls.linestyle.color = color
+    ls.linestyle.thickness = thickness
+    ls.linestyle.alpha = 0.85
+
+
+def limb(p0, p1, r, r2, m, verts=8):
+    """A tapered cylinder from point p0 to p1 (branches, poles)."""
+    import mathutils
+    a, b = mathutils.Vector(p0), mathutils.Vector(p1)
+    d = b - a
+    o = cyl(tuple((a + b) / 2), r, d.length, m, r2=r2, verts=verts)
+    o.rotation_mode = 'QUATERNION'
+    o.rotation_quaternion = mathutils.Vector((0, 0, 1)).rotation_difference(d.normalized())
     return o

@@ -45,7 +45,7 @@
     {
      "type": "sprite",
      "image": "art/cottage.png",
-     "x": 81.0,
+     "x": 78.5,
      "y": 0.0,
      "base_y": 153.6
     },
@@ -53,7 +53,7 @@
      "type": "sprite",
      "image": "art/fence_back.png",
      "x": 379.5,
-     "y": 45.5,
+     "y": 46.0,
      "base_y": 83.2
     },
     {
@@ -80,22 +80,22 @@
     {
      "type": "sprite",
      "image": "art/well.png",
-     "x": 300.0,
-     "y": 122.0,
+     "x": 296.0,
+     "y": 125.0,
      "base_y": 220.8
     },
     {
      "type": "sprite",
      "image": "art/tree_a.png",
      "x": 0.0,
-     "y": 75.5,
+     "y": 104.5,
      "base_y": 249.6
     },
     {
      "type": "sprite",
      "image": "art/tree_b.png",
-     "x": 537.5,
-     "y": 139.0,
+     "x": 552.5,
+     "y": 153.5,
      "base_y": 284.8
     },
     {
@@ -108,15 +108,15 @@
     {
      "type": "sprite",
      "image": "art/tree_d.png",
-     "x": 343.0,
+     "x": 338.0,
      "y": 0.0,
      "base_y": 38.4
     },
     {
      "type": "sprite",
      "image": "art/mailbox.png",
-     "x": 235.5,
-     "y": 158.5,
+     "x": 233.0,
+     "y": 157.5,
      "base_y": 204.8
     },
     {

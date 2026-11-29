@@ -5,13 +5,22 @@ camera looking north and down at 45 degrees, lit by a sun in the upper left.
 
 - `common.py` sets up the camera, lighting and simple materials. One tile is 1 Blender unit; renders are 2x (64 px per tile).
 - `yard.py` renders the test screen: the ground with all shadows baked in (`yard_ground`), then each tall object on its own so characters can walk behind it.
-- `people.py` renders character sheets: 4 directions x 3 frames, 160 x 160 px per frame.
+- `people.py` renders character frames: 4 directions x 3 frames, 160 x 160 px each. Characters are seen from a
+  lower camera (30 degrees down) than the ground so their faces read.
+- `sheet.py` packs those frames into a sprite sheet and adds a dark outline around the figure.
+- `pack.py` crops a screen render into sprites and writes them into a story pack's map.
+
+Colors are given as `#rrggbb` (as you would pick them on screen) and converted with `lin()`. Surfaces use
+`tex_mat` (color variation, wood grain, bump), `brick_mat`, and per-piece colors for leaves (`foliage`) and
+stones (`stone_ring`).
 
 Run with Blender's Python module (`pip install bpy==5.1.2` in a Python 3.13 virtual env):
 
 ```
 python tools/render/yard.py /tmp/yard
 python tools/render/people.py /tmp/people
+python3 tools/render/sheet.py /tmp/people wren mods/art_test/art/wren.png
+python3 tools/render/pack.py /tmp/yard mods/art_test yard yard_ground
 ```
 
 The results go into a story pack (see `mods/art_test`): a map can use `"backdrop"` for its ground picture,
