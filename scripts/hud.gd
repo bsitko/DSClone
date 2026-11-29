@@ -29,7 +29,7 @@ var menu_i := 0
 var menu_kind := ""
 var dead := false
 
-const FONT_SIZE := 10
+const FONT_SIZE := 12
 
 func _ready() -> void:
 	layer = 5
@@ -38,6 +38,9 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var theme := Theme.new()
 	theme.default_font_size = FONT_SIZE
+	var body := ui_font(OS.get_environment("BRAMBLE_FONT"))   # look-dev override; the project font is Alegreya
+	if body:
+		theme.default_font = body
 	root.theme = theme
 	add_child(root)
 	_build_bar()
@@ -115,6 +118,21 @@ func _build_bar() -> void:
 	info.size = Vector2(480, 16)
 	bar.add_child(info)
 
+## "file.ttf" or "file.ttf:600" (weight, for variable fonts) under res://fonts. Empty = Godot's default.
+static func ui_font(spec: String) -> Font:
+	if spec == "":
+		return null
+	var parts := spec.split(":")
+	var f = load("res://fonts/" + parts[0])
+	if f == null:
+		return null
+	if parts.size() > 1:
+		var v := FontVariation.new()
+		v.base_font = f
+		v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): int(parts[1])}
+		return v
+	return f
+
 func _build_dialogue() -> void:
 	dlg = Panel.new()
 	dlg.position = Vector2(20, 210)
@@ -124,12 +142,18 @@ func _build_dialogue() -> void:
 	root.add_child(dlg)
 	dlg_name = _label(Vector2(10, 4), "", 11)
 	dlg_name.add_theme_color_override("font_color", Color("8c372b"))
+	var title_f: Font = ui_font(OS.get_environment("BRAMBLE_TITLE_FONT"))
+	if title_f == null:
+		title_f = load("res://fonts/title.tres")   # Cinzel capitals for speaker names
+	if title_f:
+		dlg_name.add_theme_font_override("font", title_f)
+		dlg_name.add_theme_font_size_override("font_size", 12)
 	dlg.add_child(dlg_name)
 	dlg_text = RichTextLabel.new()
 	dlg_text.position = Vector2(10, 20)
 	dlg_text.size = Vector2(580, 40)
 	dlg_text.add_theme_color_override("default_color", Color("2b1f1a"))
-	dlg_text.add_theme_font_size_override("normal_font_size", 11)
+	dlg_text.add_theme_font_size_override("normal_font_size", 13)
 	dlg.add_child(dlg_text)
 	dlg_choices = VBoxContainer.new()
 	dlg_choices.position = Vector2(16, 56)

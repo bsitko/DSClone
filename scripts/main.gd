@@ -36,6 +36,7 @@ func show_title() -> void:
 	name_l.position = Vector2(0, 50)
 	name_l.size = Vector2(640, 40)
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.add_theme_font_override("font", load("res://fonts/title.tres"))
 	name_l.add_theme_font_size_override("font_size", 34)
 	name_l.add_theme_color_override("font_color", Color("f6e7c1"))
 	name_l.add_theme_color_override("font_outline_color", Color("4c2f1b"))
