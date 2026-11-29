@@ -15,7 +15,10 @@
         "count": 2,
         "silent": true
       }
-    ]
+    ],
+    "saving": "spots",
+    "save_prompt": "Post a letter home? (saves your progress)",
+    "save_hint": "You can't save here. Post a letter home at one of the Queen's post boxes, or sleep in a bed."
   },
   "items": {
     "satchel": {

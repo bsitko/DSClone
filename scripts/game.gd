@@ -7,6 +7,7 @@ signal message(text)
 signal dialogue_show(speaker, text, choices)
 signal dialogue_closed
 signal shop_requested(shop_id)
+signal save_requested(prompt)
 signal warp_requested(map_id, spawn)
 signal quest_updated(quest_id)
 signal level_up(level)
@@ -30,6 +31,7 @@ var active_mods: Array = []
 var in_dialogue := false
 var pending_shop := ""
 var pending_warp: Array = []
+var pending_save := ""
 
 func _ready() -> void:
 	_setup_input()
@@ -296,6 +298,10 @@ func run_action(a: Dictionary) -> void:
 			pending_shop = a.shop
 			if not in_dialogue:
 				_flush_pending()
+		"save":
+			pending_save = a.get("prompt", "Save your progress")
+			if not in_dialogue:
+				_flush_pending()
 		"warp":
 			pending_warp = [a.map, a.get("spawn", "start")]
 			if not in_dialogue:
@@ -313,7 +319,20 @@ func run_action(a: Dictionary) -> void:
 			push_warning("Unknown action: %s" % a.get("do"))
 	stats_changed.emit()
 
+## The story pack's save rule: "anywhere" (menu and quicksave any time), "spots" (only at
+## save spots and through the Quill `save` command) or "both" (free saving and save spots).
+func save_rule() -> String:
+	var r := str(Mods.start.get("saving", "anywhere"))
+	return r if r in ["anywhere", "spots", "both"] else "anywhere"
+
+func can_save_anywhere() -> bool:
+	return save_rule() != "spots"
+
 func _flush_pending() -> void:
+	if pending_save != "":
+		var sp := pending_save
+		pending_save = ""
+		save_requested.emit(sp)
 	if pending_shop != "":
 		var sid := pending_shop
 		pending_shop = ""

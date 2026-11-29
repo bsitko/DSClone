@@ -85,6 +85,12 @@ func _ready() -> void:
 				add_child(l)
 	shape.shape = rect
 	add_child(shape)
+	if e.get("baked", false) and world.backdrop:
+		# drawn by the pre-rendered map; this node only collides and can be read
+		sprite.visible = false
+		add_child(sprite)
+		add_to_group("interactable")
+		return
 	_add_shadow()
 	add_child(sprite)
 	add_to_group("interactable")
@@ -98,6 +104,11 @@ func _process(delta: float) -> void:
 		sprite.position.y = -0.5 if int(bob_t * 2) % 2 == 0 else 0.0
 
 func interact() -> void:
+	if e.get("save", false) and kind != "npc":
+		if e.has("text"):
+			Game.message.emit(e.text)
+		Game.run_action({"do": "save", "prompt": e.get("save_prompt", Mods.start.get("save_prompt", "Save your progress"))})
+		return
 	match kind:
 		"npc":
 			var to_p: Vector2 = world.player.global_position - global_position

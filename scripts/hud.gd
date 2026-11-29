@@ -58,6 +58,7 @@ func _ready() -> void:
 	Game.dialogue_show.connect(_on_line)
 	Game.dialogue_closed.connect(func(): dlg.visible = false)
 	Game.shop_requested.connect(open_shop)
+	Game.save_requested.connect(open_save)
 	refresh()
 
 func _style(col: Color, border: Color) -> StyleBoxFlat:
@@ -236,8 +237,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("menu"):
 		open_menu("pause")
 	elif event.is_action_pressed("quicksave"):
-		Game.save_game(1, world.player.global_position)
-		Game.message.emit("Saved to slot 1.")
+		if Game.can_save_anywhere():
+			Game.save_game(1, world.player.global_position)
+			Game.message.emit("Saved to slot 1.")
+		else:
+			Game.message.emit(str(Mods.start.get("save_hint", "You can only save at a save spot.")))
 	elif event.is_action_pressed("quickload"):
 		world.main.load_slot(1)
 	else:
@@ -284,11 +288,11 @@ func show_death() -> void:
 	dead = true
 	menu.visible = true
 	menu_kind = "dead"
-	menu_title.text = "You fainted!"
+	menu_title.text = "You have died."
 	for c in menu_list.get_children():
 		c.queue_free()
-	menu_list.add_child(_label(Vector2.ZERO, "The village healer patches you up. Some gold fell out of your pockets.", 11))
-	menu_foot.text = "[E] Wake up at your last save"
+	menu_list.add_child(_label(Vector2.ZERO, "Wren's rounds end here. Everything since your last save is lost.", 11))
+	menu_foot.text = "[E] Load your last save"
 
 func _row(text: String, action = null, enabled := true) -> Dictionary:
 	return {"text": text, "action": action, "enabled": enabled}
@@ -333,11 +337,16 @@ func _rebuild_menu() -> void:
 		"pause":
 			menu_title.text = "Paused"
 			menu_rows.append(_row("Resume", func(): close_menu()))
-			for i in [1, 2, 3]:
+			for i in ([1, 2, 3] if Game.can_save_anywhere() else []):
 				menu_rows.append(_row("Save to slot %d%s" % [i, "  (overwrite)" if Game.has_save(i) else ""], _save_slot.bind(i)))
 			for i in [1, 2, 3]:
 				menu_rows.append(_row("Load slot %d" % i, _load_slot.bind(i), Game.has_save(i)))
 			menu_rows.append(_row("Quit to title", _quit_title))
+		"save":
+			menu_title.text = save_prompt
+			for i in [1, 2, 3]:
+				menu_rows.append(_row("Save to slot %d%s" % [i, "  (overwrite)" if Game.has_save(i) else ""], _save_slot.bind(i)))
+			menu_rows.append(_row("Not now", func(): close_menu()))
 		_:
 			if menu_kind.begins_with("shop:"):
 				var shop: Dictionary = Mods.data.shops.get(menu_kind.substr(5), {})
@@ -398,6 +407,12 @@ func _menu_input(event: InputEvent) -> void:
 func _set_spell(id: String) -> void:
 	Game.spell = id
 	Game.stats_changed.emit()
+
+var save_prompt := "Save your progress"
+
+func open_save(prompt: String) -> void:
+	save_prompt = prompt
+	open_menu("save")
 
 func _save_slot(i: int) -> void:
 	Game.save_game(i, world.player.global_position)

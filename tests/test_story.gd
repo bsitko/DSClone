@@ -96,5 +96,16 @@ func _ready() -> void:
 	var q = load("res://scripts/quill.gd").new()
 	q.parse("dialogue x\nBob: hi\nfrobnicate the goblin\n", "bad.quill")
 	ok(q.errors.size() == 1 and "line 3" in q.errors[0], "Quill reports bad lines: " + str(q.errors))
+	# Save rule is the story pack's choice
+	ok(Game.save_rule() == "spots" and not Game.can_save_anywhere(), "main story saves at spots only")
+	var asked := []
+	var cb := func(p): asked.append(p)
+	Game.save_requested.connect(cb)
+	Game.run_action({"do": "save", "prompt": "Post a letter?"})
+	Game.save_requested.disconnect(cb)
+	ok(asked == ["Post a letter?"], "save action asks to save")
+	var q2 = load("res://scripts/quill.gd").new()
+	var sd: Dictionary = q2.parse("dialogue bed\nsave Sleep until morning?\n", "bed.quill")
+	ok(q2.errors.is_empty() and str(sd).contains("Sleep until morning?"), "Quill save command")
 	print("\n%s: %d failure(s)" % ["PASS" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)

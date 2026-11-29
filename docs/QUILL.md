@@ -60,6 +60,7 @@ Marla: Turnip juice? On the house.
 | `shop <id>` | Open a shop after the conversation |
 | `warp <map> [spawn]` | Move the player to another map |
 | `talk <dialogue id>` | Switch to another conversation |
+| `save [prompt]` | Offer to save the game after the conversation (works under every save rule) |
 
 ## Conditions
 
@@ -111,6 +112,18 @@ A story pack is a folder with a `mod.json` and any `.quill` and `.json` files, i
   "load_order": 50
 }
 ```
+
+### Saving
+
+Each story pack decides how saving works with `"saving"` in its `start` section:
+
+| Rule | Means |
+| --- | --- |
+| `"anywhere"` (default) | Save from the pause menu or with F5 at any time |
+| `"spots"` | Save only at save spots or when a script runs `save` |
+| `"both"` | Free saving, and save spots too |
+
+Any `decor`, `sign` or `chest` becomes a save spot with `"save": true` (and an optional `"save_prompt"`). For a character, put `save` in their dialogue instead. `"save_prompt"` and `"save_hint"` in `start` set the wording for the save menu and for F5 when it isn't allowed. Return to Sender uses `"spots"`: Wren saves by posting a letter home at the Queen's post boxes, or by sleeping in a bed.
 
 JSON files hold the things that are lists of numbers rather than story: `items`, `spells`, `enemies`, `shops`, `maps`, plus `map_patches` to add characters or chests to another pack's maps. `mods/lost_sock` is a complete small example that adds a knight, a sock and a quest to the main story without touching it.
 

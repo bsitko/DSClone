@@ -34,6 +34,28 @@ PEOPLE = {
                 coat="#6b3b2a", trim="#4e2a1e", shirt="#e6dcc6", legs="#4a3d35", boots="#33241a",
                 belt="#3a2414", beard="#d8d1c6", felt="#3d424c", keys=True,
                 tails=0.72, height=0.95, girth=1.25, hairdo="bald", specs=True),
+    # Mossbury folk
+    "brannoc": dict(skin="#c68e63", hair="#2b1f1a", eyes="#2a2018", beard="#3a2a20", coat="#8a7f72", trim="#5a5248",
+                    shirt="#d8ccb0", legs="#4a3b2e", boots="#33241a", belt="#3a2616", apron="#6e4a34",
+                    tails=0.12, height=1.02, girth=1.25, hairdo="short"),
+    "marla": dict(skin="#efc49c", hair="#a8552a", eyes="#2a2018", coat="#6b7f4e", trim="#4a5a34", shirt="#ece2cc",
+                  legs="#6b5a42", boots="#3f2a1a", belt="#5a3a22", apron="#e8dcc0",
+                  tails=0.82, height=0.95, girth=1.05, hairdo="bun"),
+    "fennick": dict(skin="#eac4a0", hair="#dedad2", eyes="#2a2420", coat="#6e5a7a", trim="#4e3e5a", shirt="#ece2cc",
+                    legs="#5a4a6a", boots="#33241a", belt="#3a2616", hood="#5f6b52", coif=True,
+                    tails=0.85, height=0.88, girth=1.0, hairdo="bun"),
+    "tam": dict(skin="#8d5524", hair="#2b1f1a", eyes="#1a1410", coat="#a8874a", trim="#7a6234", shirt="#d8ccb0",
+                legs="#5a6a7a", boots="#4a2c18", belt="#6e5a3a",
+                tails=0.18, height=0.72, girth=0.92, hairdo="tousled"),
+    "nell": dict(skin="#d9b08c", hair="#9a948a", eyes="#2a2420", coat="#7a6e5c", trim="#5a5040", shirt="#d8ccb0",
+                 legs="#5e5446", boots="#33241a", belt="#4a3a2a", hood="#5e5446",
+                 tails=0.86, height=0.9, girth=1.0, hairdo="long"),
+    "wat": dict(skin="#d9a27a", hair="#8a5a2e", eyes="#2a2018", beard="#8a5a2e", coat="#9a8a62", trim="#6e6244",
+                shirt="#d8ccb0", legs="#5a4a36", boots="#3f2a1a", belt="#4a3220", strawhat=True,
+                tails=0.25, height=1.0, girth=1.1, hairdo="short"),
+    "hobb": dict(skin="#e0b089", hair="#6b4a2e", eyes="#2a2018", coat="#a89a7a", trim="#7a6e54", shirt="#d8ccb0",
+                 legs="#4a4038", boots="#33241a", belt="#3a2616", tabard="#8c372b", helmet=True, sword=True,
+                 tails=0.32, height=1.0, girth=1.05, hairdo="short"),
 }
 
 # ---------------------------------------------------------------- poses
@@ -218,6 +240,13 @@ def build(p, pose, uid):
             a = (i - 2) * 0.4
             objs.append(ball((math.sin(a) * 0.12, head.y + 0.1 + math.cos(a) * 0.02, hz - 0.05), 0.05, hair,
                              scale=(0.9, 0.8, 1.2), subdiv=2))
+    elif p["hairdo"] in ("bun", "long"):
+        objs.append(ball((0, head.y + 0.025, hz + 0.03), R * 1.05, hair, scale=(1.0, 1.0, 0.9), subdiv=3, displace=0.015, seed=8))
+        if p["hairdo"] == "bun":
+            objs.append(ball((0, head.y + 0.16, hz + 0.06), 0.075, hair, subdiv=3, displace=0.01, seed=4))
+        else:
+            for i in range(4):
+                objs.append(ball((0, head.y + 0.13, hz - 0.08 - i * 0.07), 0.1 - i * 0.012, hair, scale=(1.2, 0.7, 1.0), subdiv=2))
     elif p["hairdo"] == "tousled":
         top = 0.8 if "cap" in p else 0.9
         objs.append(ball((0, head.y + 0.025, hz + 0.03), R * 1.06, hair, scale=(1.0, 0.98, top), subdiv=3, displace=0.02, seed=7))
@@ -253,6 +282,17 @@ def build(p, pose, uid):
         fm = M("felt", "felt", rough=0.95, scale=10, var=0.3, bump=0.3, bump_scale=60)
         objs.append(ball((0, head.y + 0.02, hz + 0.07), R * 1.08, fm, scale=(1.0, 1.0, 0.62), subdiv=3))
         objs.append(cyl((0, head.y + 0.02, hz + 0.045), R * 1.1, 0.04, fm, verts=24))
+    if p.get("coif"):    # white linen cap tied under the chin
+        cm = tex_mat("coif", "#efe8da", "#c8bea8", rough=0.95, var=0.3, bump=0.2)
+        objs.append(ball((0, head.y + 0.03, hz + 0.04), R * 1.12, cm, scale=(1.0, 1.0, 0.85), subdiv=3))
+    if p.get("strawhat"):
+        sm = tex_mat("strawhat", "#d9b56a", "#9a7a3a", scale=90, grain='X', bump=0.8)
+        objs.append(cyl((0, head.y + 0.02, hz + 0.1), R * 2.0, 0.025, sm, verts=28))
+        objs.append(cyl((0, head.y + 0.02, hz + 0.16), R * 0.95, 0.12, sm, r2=R * 0.8, verts=24))
+    if p.get("helmet"):  # a kettle hat: iron dome with a wide brim
+        im = tex_mat("helm", "#9aa0a8", "#4e535a", rough=0.35, metal=1.0, var=0.4, bump=0.1)
+        objs.append(ball((0, head.y + 0.02, hz + 0.06), R * 1.12, im, scale=(1.0, 1.0, 0.8), subdiv=3))
+        objs.append(cyl((0, head.y + 0.02, hz + 0.05), R * 1.6, 0.025, im, verts=28))
     # realistic proportions: shrink everything on the head around its center
     k = 0.84
     for o in objs[head_start:]:
@@ -265,6 +305,18 @@ def build(p, pose, uid):
         objs.append(cap_)
         objs.append(ball((0, n.y + 0.08, n.z + 0.03), 0.09, hm, scale=(1.05, 0.7, 0.8), subdiv=3, displace=0.015, seed=3))
         objs.append(limb((0.02, n.y + 0.15, n.z + 0.0), (0.05, n.y + 0.16, j["waist"].z), 0.035, 0.02, hm))
+    if "apron" in p:
+        am = M("apron", "apron", rough=0.8, scale=8, var=0.4, bump=0.3)
+        top_z = j["chest"].z - (0.02 if p.get("tails", 0) < 0.3 else 0.12)
+        bot_z = bot + 0.06
+        objs.append(box((0, -0.17 * g - p["tails"] * 0.12, (top_z + bot_z) / 2), (0.26 * g, 0.02, top_z - bot_z), am,
+                        rot=(-0.12 * min(1.0, p["tails"] * 2), 0, 0)))
+    if "tabard" in p:
+        tm = M("tabard", "tabard", rough=0.9, scale=7, var=0.4, bump=0.3)
+        for sy in (-1, 1):
+            objs.append(box((0, sy * (0.13 * g + 0.01), (j["neck"].z - 0.05 + bot + 0.1) / 2), (0.26 * g, 0.02, j["neck"].z - bot - 0.15),
+                            tm, rot=(sy * 0.08, 0, 0)))
+        objs.append(cyl((0, -0.15 * g, j["chest"].z), 0.05, 0.01, brass, rot=(math.pi / 2, 0, 0), verts=16))
     if "satchel" in p:
         sm = M("satchel", "satchel", rough=0.5, scale=5, var=0.45, bump=0.3)
         dark = tex_mat("satchel_dark" + uid, "#6e3c16", rough=0.5, var=0.3, bump=0.2)

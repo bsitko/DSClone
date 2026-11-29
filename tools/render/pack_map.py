@@ -1,0 +1,33 @@
+"""Second half of map3d.py (runs with plain Python + Pillow): crops the sprites, saves the pictures
+into the pack and writes the backdrop and sprite entities into the map file.
+    python3 tools/render/pack_map.py PACK_DIR MAP_FILE MAP_ID
+"""
+import sys, os, json
+from PIL import Image
+
+pack, map_file, map_id = sys.argv[1:4]
+tmp = os.path.join("/tmp", "map3d_" + map_id)
+info = json.load(open(os.path.join(tmp, "meta.json")))
+art = os.path.join(pack, "art", map_id)
+os.makedirs(art, exist_ok=True)
+Image.open(os.path.join(tmp, "ground.png")).convert("RGB").save(os.path.join(art, "ground.jpg"), quality=90)
+sprites = []
+for name, m in sorted(info["meta"].items(), key=lambda kv: kv[1]["base_y"]):
+    im = Image.open(os.path.join(tmp, name + ".png")).convert("RGBA")
+    box = im.getchannel("A").point(lambda a: 255 if a > 6 else 0).getbbox()
+    if not box:
+        continue
+    im.crop(box).save(os.path.join(art, name + ".png"), optimize=True)
+    sprites.append({"type": "sprite", "image": "art/%s/%s.png" % (map_id, name),
+                    "x": (m["left"] + box[0]) / 2, "y": (m["top"] + box[1]) / 2, "base_y": round(m["base_y"] * 32, 1)})
+data = json.load(open(map_file))
+mp = data["maps"][map_id]
+mp["backdrop"] = "art/%s/ground.jpg" % map_id
+ents = [e for e in mp["entities"] if e.get("type") != "sprite"]
+for i, e in enumerate(ents):
+    e.pop("baked", None)
+for i in info["baked"]:
+    ents[i]["baked"] = True     # drawn by the render; still collides and can be read
+mp["entities"] = sprites + ents
+json.dump(data, open(map_file, "w"), indent=1)
+print("packed", len(sprites), "sprites into", map_file)

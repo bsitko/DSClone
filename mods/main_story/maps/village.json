@@ -267,7 +267,8 @@
      "art": "mailbox",
      "x": 10,
      "y": 5,
-     "text": "The Mossbury mailbox. Someone has posted a turnip."
+     "save": true,
+     "text": "One of the Queen's post boxes. Someone has posted a turnip."
     },
     {
      "type": "decor",
