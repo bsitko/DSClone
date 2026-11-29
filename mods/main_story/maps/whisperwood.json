@@ -58,23 +58,23 @@
     {
      "type": "sprite",
      "image": "art/whisperwood/trees_0.png",
-     "x": 0.0,
+     "x": 21.0,
      "y": 0.0,
-     "base_y": 20.6
+     "base_y": 24.3
     },
     {
      "type": "sprite",
      "image": "art/whisperwood/trees_1.png",
-     "x": 19.5,
+     "x": 0.0,
      "y": 0.0,
-     "base_y": 56.3
+     "base_y": 55.0
     },
     {
      "type": "sprite",
      "image": "art/whisperwood/trees_2.png",
      "x": 0.0,
      "y": 0.0,
-     "base_y": 86.3
+     "base_y": 87.8
     },
     {
      "type": "sprite",
@@ -87,8 +87,8 @@
      "type": "sprite",
      "image": "art/whisperwood/trees_3.png",
      "x": 0.0,
-     "y": 2.0,
-     "base_y": 119.8
+     "y": 0.0,
+     "base_y": 116.6
     },
     {
      "type": "sprite",
@@ -108,8 +108,15 @@
      "type": "sprite",
      "image": "art/whisperwood/decor_4.png",
      "x": 1043.0,
-     "y": 108.0,
+     "y": 108.5,
      "base_y": 153.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/trees_6.png",
+     "x": 0.0,
+     "y": 76.0,
+     "base_y": 212.5
     },
     {
      "type": "sprite",
@@ -117,13 +124,6 @@
      "x": 608.0,
      "y": 201.5,
      "base_y": 217.6
-    },
-    {
-     "type": "sprite",
-     "image": "art/whisperwood/trees_6.png",
-     "x": 0.0,
-     "y": 95.5,
-     "base_y": 219.3
     },
     {
      "type": "sprite",
@@ -136,8 +136,8 @@
      "type": "sprite",
      "image": "art/whisperwood/trees_7.png",
      "x": 0.0,
-     "y": 127.0,
-     "base_y": 245.3
+     "y": 102.5,
+     "base_y": 245.5
     },
     {
      "type": "sprite",
@@ -157,22 +157,22 @@
      "type": "sprite",
      "image": "art/whisperwood/trees_8.png",
      "x": 0.0,
-     "y": 152.5,
-     "base_y": 280.1
+     "y": 97.5,
+     "base_y": 278.6
     },
     {
      "type": "sprite",
      "image": "art/whisperwood/rocks_8.png",
-     "x": 765.5,
+     "x": 766.0,
      "y": 258.0,
      "base_y": 284.8
     },
     {
      "type": "sprite",
      "image": "art/whisperwood/trees_9.png",
-     "x": 8.0,
-     "y": 194.0,
-     "base_y": 311.8
+     "x": 1.0,
+     "y": 135.5,
+     "base_y": 314.8
     },
     {
      "type": "npc",

@@ -28,44 +28,44 @@
     {
      "type": "sprite",
      "image": "art/village/trees_0.png",
-     "x": 0.0,
+     "x": 21.0,
      "y": 0.0,
-     "base_y": 20.6
+     "base_y": 24.3
     },
     {
      "type": "sprite",
      "image": "art/village/trees_1.png",
      "x": 0.0,
      "y": 0.0,
-     "base_y": 59.5
+     "base_y": 55.0
     },
     {
      "type": "sprite",
      "image": "art/village/trees_2.png",
      "x": 0.0,
      "y": 0.0,
-     "base_y": 91.4
-    },
-    {
-     "type": "sprite",
-     "image": "art/village/decor_3.png",
-     "x": 493.5,
-     "y": 54.0,
-     "base_y": 121.6
+     "base_y": 83.2
     },
     {
      "type": "sprite",
      "image": "art/village/trees_3.png",
      "x": 0.0,
-     "y": 17.0,
-     "base_y": 124.4
+     "y": 0.0,
+     "base_y": 118.5
+    },
+    {
+     "type": "sprite",
+     "image": "art/village/decor_3.png",
+     "x": 494.0,
+     "y": 54.0,
+     "base_y": 121.6
     },
     {
      "type": "sprite",
      "image": "art/village/trees_4.png",
      "x": 0.0,
-     "y": 37.5,
-     "base_y": 155.3
+     "y": 24.5,
+     "base_y": 150.5
     },
     {
      "type": "sprite",
@@ -92,8 +92,8 @@
      "type": "sprite",
      "image": "art/village/trees_5.png",
      "x": 0.0,
-     "y": 56.5,
-     "base_y": 182.4
+     "y": 28.5,
+     "base_y": 179.5
     },
     {
      "type": "sprite",
@@ -106,13 +106,13 @@
      "type": "sprite",
      "image": "art/village/trees_6.png",
      "x": 0.0,
-     "y": 93.0,
-     "base_y": 212.4
+     "y": 72.0,
+     "base_y": 214.7
     },
     {
      "type": "sprite",
      "image": "art/village/decor_6.png",
-     "x": 77.5,
+     "x": 78.0,
      "y": 163.5,
      "base_y": 217.6
     },
@@ -120,22 +120,22 @@
      "type": "sprite",
      "image": "art/village/trees_7.png",
      "x": 0.0,
-     "y": 133.5,
-     "base_y": 246.6
+     "y": 79.0,
+     "base_y": 245.3
     },
     {
      "type": "sprite",
      "image": "art/village/trees_8.png",
      "x": 0.0,
-     "y": 157.0,
-     "base_y": 279.4
+     "y": 169.0,
+     "base_y": 282.3
     },
     {
      "type": "sprite",
      "image": "art/village/trees_9.png",
      "x": 0.0,
-     "y": 199.0,
-     "base_y": 309.7
+     "y": 166.5,
+     "base_y": 309.9
     },
     {
      "type": "sprite",
@@ -148,29 +148,29 @@
      "type": "sprite",
      "image": "art/village/trees_10.png",
      "x": 0.0,
-     "y": 217.5,
-     "base_y": 343.2
+     "y": 163.0,
+     "base_y": 348.7
     },
     {
      "type": "sprite",
      "image": "art/village/trees_11.png",
      "x": 0.0,
-     "y": 255.0,
-     "base_y": 375.5
+     "y": 225.0,
+     "base_y": 374.4
     },
     {
      "type": "sprite",
      "image": "art/village/decor_11.png",
      "x": 761.5,
-     "y": 348.0,
+     "y": 348.5,
      "base_y": 377.6
     },
     {
      "type": "sprite",
      "image": "art/village/trees_12.png",
      "x": 0.0,
-     "y": 298.0,
-     "base_y": 405.7
+     "y": 264.5,
+     "base_y": 404.7
     },
     {
      "type": "sprite",
@@ -190,8 +190,8 @@
      "type": "sprite",
      "image": "art/village/trees_13.png",
      "x": 0.0,
-     "y": 317.0,
-     "base_y": 441.5
+     "y": 302.0,
+     "base_y": 441.4
     },
     {
      "type": "sprite",
@@ -211,8 +211,8 @@
      "type": "sprite",
      "image": "art/village/trees_14.png",
      "x": 0.0,
-     "y": 362.5,
-     "base_y": 468.2
+     "y": 333.0,
+     "base_y": 472.0
     },
     {
      "type": "sprite",
@@ -223,31 +223,38 @@
     },
     {
      "type": "sprite",
+     "image": "art/village/trees_15.png",
+     "x": 0.0,
+     "y": 354.5,
+     "base_y": 499.2
+    },
+    {
+     "type": "sprite",
      "image": "art/village/fence_2_15.png",
-     "x": 63.0,
+     "x": 63.5,
      "y": 464.5,
      "base_y": 504.0
     },
     {
      "type": "sprite",
      "image": "art/village/fence_6_15.png",
-     "x": 191.0,
+     "x": 191.5,
      "y": 465.0,
      "base_y": 504.0
     },
     {
      "type": "sprite",
-     "image": "art/village/trees_15.png",
+     "image": "art/village/trees_16.png",
      "x": 0.0,
-     "y": 402.5,
-     "base_y": 507.1
+     "y": 408.5,
+     "base_y": 535.7
     },
     {
      "type": "sprite",
-     "image": "art/village/trees_16.png",
+     "image": "art/village/trees_17.png",
      "x": 0.0,
-     "y": 418.5,
-     "base_y": 536.7
+     "y": 412.5,
+     "base_y": 566.3
     },
     {
      "type": "sprite",
@@ -258,17 +265,10 @@
     },
     {
      "type": "sprite",
-     "image": "art/village/trees_17.png",
-     "x": 0.0,
-     "y": 448.5,
-     "base_y": 569.8
-    },
-    {
-     "type": "sprite",
      "image": "art/village/trees_18.png",
      "x": 0.0,
-     "y": 475.5,
-     "base_y": 595.8
+     "y": 479.0,
+     "base_y": 597.6
     },
     {
      "type": "sprite",
@@ -280,9 +280,9 @@
     {
      "type": "sprite",
      "image": "art/village/trees_19.png",
-     "x": 8.0,
-     "y": 503.5,
-     "base_y": 628.7
+     "x": 0.0,
+     "y": 468.0,
+     "base_y": 636.0
     },
     {
      "type": "npc",
@@ -406,8 +406,8 @@
      "x": 17,
      "y": 9,
      "text": "The village well. A bucket, a rope, and somebody's lost boot.",
-     "baked": true,
-     "event": "well"
+     "event": "well",
+     "baked": true
     },
     {
      "type": "decor",
@@ -566,8 +566,8 @@
      "art": "crate_stack",
      "x": 2,
      "y": 5,
-     "baked": true,
-     "event": "charcoal_pile"
+     "event": "charcoal_pile",
+     "baked": true
     },
     {
      "type": "decor",
@@ -575,8 +575,8 @@
      "x": 16,
      "y": 3,
      "text": "Fresh turnips, slightly less fresh turnips, and one suspicious cabbage.",
-     "baked": true,
-     "event": "stall"
+     "event": "stall",
+     "baked": true
     },
     {
      "type": "decor",
@@ -677,17 +677,17 @@
      "art": "bench",
      "x": 12,
      "y": 14,
-     "baked": true,
      "save": true,
-     "text": "A bench with a view of the pond. Good for sitting and thinking about nothing."
+     "text": "A bench with a view of the pond. Good for sitting and thinking about nothing.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "hay",
      "x": 24,
      "y": 11,
-     "baked": true,
-     "event": "hay"
+     "event": "hay",
+     "baked": true
     },
     {
      "type": "decor",

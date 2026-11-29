@@ -27,7 +27,7 @@
      "type": "sprite",
      "image": "art/gloomhollow/decor_1.png",
      "x": 397.5,
-     "y": 0.0,
+     "y": 0.5,
      "base_y": 57.6
     },
     {
@@ -97,7 +97,7 @@
      "type": "sprite",
      "image": "art/gloomhollow/decor_7.png",
      "x": 873.5,
-     "y": 214.5,
+     "y": 215.0,
      "base_y": 249.6
     },
     {
