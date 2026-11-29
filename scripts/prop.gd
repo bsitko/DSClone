@@ -10,6 +10,12 @@ var kind := ""
 var sprite: Sprite2D
 var key := ""
 var bob_t := 0.0
+# strolling villagers ("wander": radius in tiles)
+var home := Vector2.ZERO
+var target := Vector2.ZERO
+var wait_t := 0.0
+var walk_t := 0.0
+var face := 0
 
 func setup(w, entity: Dictionary) -> void:
 	world = w
@@ -101,7 +107,51 @@ func _process(delta: float) -> void:
 		var l: PointLight2D = get_node("Light")
 		l.energy = 0.85 + sin(bob_t * 9.0) * 0.06 + sin(bob_t * 23.0) * 0.04
 	if kind == "npc":
-		sprite.position.y = -0.5 if int(bob_t * 2) % 2 == 0 else 0.0
+		if not e.get("look", {}).has("sheet"):
+			sprite.position.y = -0.5 if int(bob_t * 2) % 2 == 0 else 0.0
+		if float(e.get("wander", 0)) > 0.0:
+			_wander(delta)
+
+func _wander(delta: float) -> void:
+	if home == Vector2.ZERO:
+		home = global_position
+		target = home
+		face = int(e.get("face", 0))
+	var p = world.player
+	var busy: bool = Game.in_dialogue or (p and p.global_position.distance_to(global_position) < 34.0)
+	if busy or wait_t > 0.0:
+		wait_t = max(0.0, wait_t - delta)
+		sprite.frame = face * sprite.hframes
+		return
+	var to := target - global_position
+	if to.length() < 2.0:
+		wait_t = randf_range(2.0, 6.0)
+		_pick_target()
+		return
+	var step := to.normalized() * 26.0 * delta
+	global_position += step
+	face = (2 if to.x < 0 else 3) if abs(to.x) > abs(to.y) else (1 if to.y < 0 else 0)
+	walk_t += delta * 6.0
+	sprite.frame = face * sprite.hframes + 1 + int(walk_t) % 2
+
+func _pick_target() -> void:
+	var r := float(e.get("wander", 0)) * 32.0
+	for i in 8:
+		var t := home + Vector2(randf_range(-r, r), randf_range(-r * 0.6, r * 0.6))
+		var q := PhysicsShapeQueryParameters2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(16, 10)
+		q.shape = sh
+		q.collision_mask = 1 | 2
+		q.exclude = [get_rid()]
+		# the whole way must be clear, not just the end
+		q.transform = Transform2D(0.0, global_position)
+		q.motion = t - global_position
+		var res := get_world_2d().direct_space_state.cast_motion(q)
+		if res.size() > 0 and res[0] >= 1.0:
+			target = t
+			return
+	target = global_position
 
 func interact() -> void:
 	if e.get("save", false) and kind != "npc":

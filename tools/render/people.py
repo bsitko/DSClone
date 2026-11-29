@@ -62,9 +62,9 @@ PEOPLE = {
 # Angles in radians. Legs: thigh swing forward (+) / back (-), knee bend. Arms: shoulder swing
 # forward (+), elbow bend, and how far the arm lifts out sideways.
 POSES = [
-    dict(L=(0.03, 0.06), R=(-0.03, 0.06), aL=(0.06, 0.18, 0.08), aR=(0.06, 0.18, 0.08), drop=0.0, lean=0.03),
-    dict(L=(0.42, 0.12), R=(-0.36, 0.5), aL=(-0.4, 0.15, 0.08), aR=(0.42, 0.45, 0.08), drop=0.025, lean=0.07),
-    dict(L=(-0.36, 0.5), R=(0.42, 0.12), aL=(0.42, 0.45, 0.08), aR=(-0.4, 0.15, 0.08), drop=0.025, lean=0.07),
+    dict(L=(0.1, 0.04), R=(-0.12, 0.14), aL=(0.14, 0.6, 0.16), aR=(-0.04, 0.42, 0.13), drop=0.008, lean=0.04),
+    dict(L=(0.42, 0.12), R=(-0.36, 0.5), aL=(-0.42, 0.25, 0.1), aR=(0.45, 0.6, 0.1), drop=0.025, lean=0.07),
+    dict(L=(-0.36, 0.5), R=(0.42, 0.12), aL=(0.45, 0.6, 0.1), aR=(-0.42, 0.25, 0.1), drop=0.025, lean=0.07),
     # cast: left hand thrust forward, palm out
     dict(L=(0.2, 0.08), R=(-0.15, 0.15), aL=(1.35, 0.1, 0.05), aR=(0.1, 0.3, 0.1), drop=0.01, lean=0.08),
     # swing: sword arm extended forward

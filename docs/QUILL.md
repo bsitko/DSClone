@@ -140,4 +140,4 @@ Maps are grids of screens, each 20 tiles wide and 10 tall. Tiles are letters:
 | `#` | stone wall (blocks) | `_` | cave floor |
 | `R` | boulder (blocks) | `F` | wooden floor |
 
-Things on the map go in `entities`: `npc`, `enemy`, `chest`, `sign`, `decor`, `crack` (break it with a weapon), `bush` (burn it with Spark), `dig` (dig with the shovel), `trigger` and `warp`. Add `"secret": true` to count it in the secrets tally. `tools/make_maps.py` builds the three Chapter 1 maps and is a handy starting point.
+Things on the map go in `entities`: `npc`, `enemy`, `chest`, `sign`, `decor`, `crack` (break it with a weapon), `bush` (burn it with Spark), `dig` (dig with the shovel), `trigger` and `warp`. Add `"secret": true` to count it in the secrets tally. Give an `npc` `"wander": 2` to let them stroll up to 2 tiles from where they stand. `tools/make_maps.py` builds the three Chapter 1 maps and is a handy starting point.

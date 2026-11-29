@@ -376,7 +376,8 @@
       "patch": "7a8a6a",
       "belt": "6e5a3a",
       "sheet": "art/tam.png"
-     }
+     },
+     "wander": 3
     },
     {
      "type": "sign",
@@ -514,7 +515,8 @@
       "hat_style": "hood",
       "hat_color": "5e5446",
       "sheet": "art/nell.png"
-     }
+     },
+     "wander": 2
     },
     {
      "type": "npc",
@@ -533,7 +535,8 @@
       "hat_color": "c9a865",
       "scarf": "8c372b",
       "sheet": "art/wat.png"
-     }
+     },
+     "wander": 2
     },
     {
      "type": "decor",

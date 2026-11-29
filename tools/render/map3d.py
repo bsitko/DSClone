@@ -23,6 +23,8 @@ def log(*a):
 
 args = [a for a in sys.argv[1:] if not a.endswith('.py')]
 QUICK = "--quick" in args
+# --region=x0,y0,x1,y1 renders only the ground of that tile box (fast look-dev for grass and dirt)
+REGION = next((tuple(float(v) for v in a.split("=")[1].split(",")) for a in args if a.startswith("--region=")), None)
 args = [a for a in args if not a.startswith("--")]
 PACK, MAP_FILE, MAP_ID = args[:3]
 data = json.load(open(MAP_FILE))
@@ -64,6 +66,21 @@ path = np.clip((blur(mask("=b"), 6) - 0.5 + wob) * 3 + 0.5, 0, 1)
 water = np.clip((blur(mask("~"), 5) - 0.45 + wob * 0.6) * 4 + 0.5, 0, 1)
 bank = np.clip(blur(water, 6) * 2.2, 0, 1) * (1 - water)
 cave = mask("_R#")
+# bare dirt spots: a few soft blobs of worn earth, more of them near paths and doors
+grain = blur(rng.random(path.shape).astype(np.float32), 3) - 0.5
+grain = grain / (np.abs(grain).max() + 1e-6) * 0.5
+def blobs(n, rmin, rmax, seed):
+    r = np.random.default_rng(seed)
+    m = np.zeros_like(path)
+    for _ in range(n):
+        cx, cy, rr = r.uniform(0, W), r.uniform(0, H), r.uniform(rmin, rmax)
+        d = np.hypot((xx - cx) / 1.4, yy - cy) / rr + wob * 1.5 + grain * 0.9
+        m = np.maximum(m, np.clip((1 - d) * 3, 0, 1))
+    return m
+near = np.clip(blur(np.maximum(mask("=bd"), mask("rhw") * 0.5), 20) * 3, 0, 1)
+dirt = np.clip(blobs(int(W * H / 18), 0.3, 0.9, 11) * (0.35 + near) + np.clip(blur(path, 10) * 1.6 - 0.2, 0, 1) * 0.45, 0, 1) * (1 - path) * (1 - mask("~"))
+# where tufts grow thick: patchy, never perfect
+patch = np.clip(0.55 + sum(np.sin(xx * f * 1.3 + rng.uniform(0, 6)) * np.cos(yy * f + rng.uniform(0, 6)) for f in (0.9, 2.3, 4.1, 7.7)) * 0.22, 0, 1)
 
 def to_image(name, m):
     img = bpy.data.images.new(name, m.shape[1], m.shape[0], alpha=False)
@@ -100,11 +117,20 @@ def mix(fac, a, b):
     m = nt.nodes.new("ShaderNodeMix"); m.data_type = 'RGBA'
     nt.links.new(fac, m.inputs["Factor"]); nt.links.new(a, m.inputs[6]); nt.links.new(b, m.inputs[7])
     return m.outputs[2]
-grass_c, _ = ramp(2.5, "#557f2a", "#a3b04c")
+grass_a, _ = ramp(1.2, "#4a6e27", "#788f3c", 4)
+grass_b, gb_f = ramp(6.0, "#5a7d2e", "#8f9a48", 6)
+grass_c = mix(gb_f, grass_a, grass_b)
+dry_c, _ = ramp(4.0, "#8a8a45", "#a89b5c")
+mott = nt.nodes.new("ShaderNodeTexNoise"); mott.inputs["Scale"].default_value = 0.9
+mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = 0.55; mr.inputs["From Max"].default_value = 0.75
+nt.links.new(mott.outputs["Fac"], mr.inputs["Value"])
+grass_c = mix(mr.outputs["Result"], grass_c, dry_c)
+dirt_c, _ = ramp(14, "#76603f", "#a99070", 12)
 sand_c, sand_f = ramp(9, "#b89a70", "#e3cfa4", 10)
 mud_c, _ = ramp(7, "#5a4630", "#8a7050")
 cave_c, _ = ramp(6, "#3a3530", "#6a625a")
-col = mix(img_node(to_image("path", path)), grass_c, sand_c)
+col = mix(img_node(to_image("dirt", dirt)), grass_c, dirt_c)
+col = mix(img_node(to_image("path", path)), col, sand_c)
 col = mix(img_node(to_image("bank", bank)), col, mud_c)
 col = mix(img_node(to_image("cave", cave)), col, cave_c)
 nt.links.new(col, bsdf.inputs["Base Color"])
@@ -123,7 +149,7 @@ nt.links.new(ms.outputs[0], nt.nodes["Material Output"].inputs[0])
 ground.data.materials.append(gm)
 
 # grass tufts everywhere except paths, water, buildings and caves
-blocked = np.maximum.reduce([path, water, bank * 0.7, cave, mask("rhwdF")])
+blocked = np.maximum.reduce([path, water, bank * 0.7, cave, mask("rhwdF"), dirt * 1.3])
 bpy.context.view_layer.objects.active = ground
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=min(240, W * 5)); bpy.ops.object.mode_set(mode='OBJECT')
 vg = ground.vertex_groups.new(name="grass")
@@ -131,32 +157,78 @@ for v in ground.data.vertices:
     gx = v.co.x + ground.location.x
     gy = -(v.co.y + ground.location.y) / K
     ix = int(np.clip(gx * R, 0, W * R - 1)); iy = int(np.clip(gy * R, 0, H * R - 1))
-    vg.add([v.index], float(max(0.0, 1.0 - blocked[iy, ix])), 'REPLACE')
+    vg.add([v.index], float(max(0.0, 1.0 - blocked[iy, ix]) * patch[iy, ix] ** 2.2), 'REPLACE')
 ps = ground.modifiers.new("grass", 'PARTICLE_SYSTEM').particle_system
 st = ps.settings
 st.type = 'HAIR'
-st.count = int(W * H * 90 * (0.3 if QUICK else 1))
-st.hair_length = 0.13
-st.child_type = 'SIMPLE'
-st.rendered_child_count = 5
-st.child_radius = 0.07
-st.clump_factor = 0.7
-st.use_advanced_hair = True
-st.factor_random = 0.08
-st.brownian_factor = 0.03
-st.root_radius = 1.0
-st.tip_radius = 0.0
-st.radius_scale = 0.012
+# tufts: instanced little clumps of upright, splayed blades (dark at the root, sunlit at the tips)
+def tuft(name, seed, n, height, palette):
+    r = random.Random(seed)
+    verts, faces, cols = [], [], []
+    for i in range(n):
+        a = r.uniform(0, math.tau); lean = r.uniform(0.15, 0.6); h = height * r.uniform(0.55, 1.0)
+        w = r.uniform(0.02, 0.035); bx, by = r.gauss(0, 0.05), r.gauss(0, 0.05)
+        dx, dy = math.cos(a), math.sin(a)
+        px, py = -dy * w, dx * w
+        mid = (bx + dx * lean * h * 0.35, by + dy * lean * h * 0.35, h * 0.55)
+        tip = (bx + dx * lean * h, by + dy * lean * h, h)
+        k = len(verts)
+        verts += [(bx - px, by - py, 0), (bx + px, by + py, 0),
+                  (mid[0] + px * 0.7, mid[1] + py * 0.7, mid[2]), (mid[0] - px * 0.7, mid[1] - py * 0.7, mid[2]), tip]
+        faces += [(k, k + 1, k + 2, k + 3), (k + 3, k + 2, k + 4)]
+        c = r.choice(palette)
+        cols += [tuple(v * 0.55 for v in lin(c)), lin(c)]
+    verts = [(z, y, -x) for (x, y, z) in verts]   # hair instances point their X axis along the strand (up)
+    o = mesh_from(name, verts, faces, cols, vcol_mat("tuftmat", rough=0.8, sss=0.0))
+    o.location = (0, 0, -50)
+    return o
+TUFT_GREENS = ["#4f7a26", "#64902e", "#7a9e38", "#8fae46", "#a7b452"]
+TUFT_DRY = ["#9c9a50", "#b4a764", "#7f8c3c"]
+tcol = bpy.data.collections.new("tufts")
+bpy.context.scene.collection.children.link(tcol)
+for i in range(6):
+    t = tuft("tuft%d" % i, 40 + i, random.Random(i).randint(16, 26), 0.3 + 0.06 * (i % 3), TUFT_GREENS if i < 5 else TUFT_DRY)
+    for c in t.users_collection:
+        c.objects.unlink(t)
+    tcol.objects.link(t)
+st.count = int(W * H * 18)
+st.hair_length = 1.0
+st.render_type = 'COLLECTION'
+st.instance_collection = tcol
+st.use_collection_pick_random = True
+st.particle_size = 1.0
+st.size_random = 0.75
+st.use_rotations = False
+st.use_rotation_instance = True
+st.child_type = 'NONE'
 ps.vertex_group_density = "grass"
-ps.vertex_group_length = "grass"
 hm = bpy.data.materials.new("hairgrass"); hm.use_nodes = True
 hb = hm.node_tree.nodes["Principled BSDF"]
 hn = hm.node_tree.nodes.new("ShaderNodeTexNoise"); hn.inputs["Scale"].default_value = 3
 hr = hm.node_tree.nodes.new("ShaderNodeValToRGB")
-hr.color_ramp.elements[0].color = (*lin("#4a7426"), 1); hr.color_ramp.elements[1].color = (*lin("#c2bb62"), 1)
-hm.node_tree.links.new(hn.outputs["Fac"], hr.inputs[0]); hm.node_tree.links.new(hr.outputs[0], hb.inputs["Base Color"])
+hr.color_ramp.elements[0].color = (*lin("#5e8a2c"), 1); hr.color_ramp.elements[1].color = (*lin("#b9bd5e"), 1)
+hm.node_tree.links.new(hn.outputs["Fac"], hr.inputs[0])
+hi = hm.node_tree.nodes.new("ShaderNodeHairInfo")
+hroot = hm.node_tree.nodes.new("ShaderNodeMix"); hroot.data_type = 'RGBA'
+hm.node_tree.links.new(hi.outputs["Intercept"], hroot.inputs["Factor"])
+hroot.inputs[6].default_value = (*lin("#2c4a16"), 1)
+hm.node_tree.links.new(hr.outputs[0], hroot.inputs[7])
+hm.node_tree.links.new(hroot.outputs[2], hb.inputs["Base Color"])
 ground.data.materials.append(hm)
 st.material = 2
+
+if REGION:
+    s.cycles.samples = 24
+    cam = camera(W / 2, H / 2, W, W * PX, H * PX)
+    x0, y0, x1, y1 = REGION
+    s.render.use_border = True; s.render.use_crop_to_border = True
+    s.render.border_min_x, s.render.border_max_x = x0 / W, x1 / W
+    s.render.border_min_y, s.render.border_max_y = 1 - y1 / H, 1 - y0 / H
+    s.render.filepath = os.path.join(TMP, "region.png")
+    log("rendering region")
+    bpy.ops.render.render(write_still=True)
+    log("region done")
+    sys.exit(0)
 
 low = []          # low things baked into the ground picture
 groups = {}       # sprite name -> (objects, base tile y)
