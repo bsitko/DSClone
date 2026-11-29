@@ -15,6 +15,9 @@ var note: Label
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("2b1f1a"))
 	show_title()
+	# "Bramblemoor -- --new-game" skips the title screen (handy for testing builds and mods)
+	if "--new-game" in OS.get_cmdline_user_args():
+		new_game.call_deferred()
 
 func show_title() -> void:
 	if world:

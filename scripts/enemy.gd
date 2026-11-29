@@ -84,6 +84,7 @@ func hit(amount: int, from: Vector2) -> void:
 	hurt_t = 0.25
 	knock = (global_position - from).normalized() * 200.0
 	world.float_text(global_position + Vector2(0, -30), str(dmg), Color("fff1a8"))
+	Audio.play(str(def.get("hurt_sound", "hit")))
 	if hp <= 0:
 		die()
 
@@ -91,6 +92,7 @@ func hit_by_spell(amount: int, _burns: bool, from: Vector2) -> void:
 	hit(amount, from)
 
 func die() -> void:
+	Audio.play(str(def.get("death_sound", "enemy_die")))
 	Game.add_xp(int(def.get("xp", 1)))
 	var gold := int(def.get("gold", 0))
 	if gold > 0:

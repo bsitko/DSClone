@@ -214,5 +214,29 @@
         "ether"
       ]
     }
+  },
+  "sounds": {
+    "break": "audio/break.ogg",
+    "burn": "audio/burn.ogg",
+    "cast_fire": "audio/cast_fire.ogg",
+    "cast_frost": "audio/cast_frost.ogg",
+    "cast_lightning": "audio/cast_lightning.ogg",
+    "cave_drips": "audio/cave_drips.ogg",
+    "chest": "audio/chest.ogg",
+    "coins": "audio/coins.ogg",
+    "death": "audio/death.ogg",
+    "dig": "audio/dig.ogg",
+    "enemy_die": "audio/enemy_die.ogg",
+    "forest_wind": "audio/forest_wind.ogg",
+    "heal": "audio/heal.ogg",
+    "hit": "audio/hit.ogg",
+    "hurt": "audio/hurt.ogg",
+    "level_up": "audio/level_up.ogg",
+    "quest": "audio/quest.ogg",
+    "swing": "audio/swing.ogg",
+    "village_day": "audio/village_day.ogg"
+  },
+  "music": {
+    "village_theme": "audio/village_theme.ogg"
   }
 }

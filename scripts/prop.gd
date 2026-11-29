@@ -173,6 +173,7 @@ func interact() -> void:
 				Game.message.emit("Empty.")
 				return
 			_complete()
+			Audio.play("chest")
 			sprite.texture = Art.make_prop("chest_open")
 		"dig":
 			if is_done():
@@ -182,6 +183,7 @@ func interact() -> void:
 				Game.message.emit(e.get("hint", "The earth here looks freshly turned..."))
 				return
 			_complete()
+			Audio.play("dig")
 			sprite.texture = Art.make_prop("hole")
 		"crack":
 			Game.message.emit(e.get("hint", "This wall looks cracked."))
@@ -194,6 +196,7 @@ func interact() -> void:
 ## Melee swing.
 func hit(_amount: int, _from: Vector2) -> void:
 	if kind == "crack" and not is_done():
+		Audio.play("break")
 		_complete()
 		world.puff(global_position + Vector2(0, -16))
 		queue_free()
@@ -204,6 +207,7 @@ func hit(_amount: int, _from: Vector2) -> void:
 
 func hit_by_spell(_amount: int, burns: bool, _from: Vector2) -> void:
 	if kind == "bush" and burns and not is_done():
+		Audio.play("burn")
 		_complete()
 		world.puff(global_position + Vector2(0, -16), Color("ff9a3c"))
 		queue_free()

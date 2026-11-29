@@ -793,7 +793,9 @@
     "T..................==..................T",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
    ],
-   "backdrop": "art/village/ground.jpg"
+   "backdrop": "art/village/ground.jpg",
+   "music": "village_theme",
+   "ambience": "village_day"
   }
  }
 }

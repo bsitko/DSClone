@@ -114,6 +114,7 @@ func cast() -> void:
 	Game.s.mp = int(Game.s.mp) - int(sp.get("mp", 1))
 	Game.stats_changed.emit()
 	cast_t = 0.4
+	Audio.play(str(sp.get("sound", "cast_" + str(sp.get("fx", "fire")) if sp.get("kind", "bolt") != "heal" else "heal")))
 	if sp.get("kind", "bolt") == "heal":
 		Game.s.hp = min(int(Game.s.max_hp), int(Game.s.hp) + Game.spell_power(sp))
 		Game.stats_changed.emit()
@@ -136,6 +137,7 @@ func take_hit(amount: int, from: Vector2) -> void:
 		return
 	var dmg := Game.hurt(amount)
 	hurt_t = 0.8
+	Audio.play("hurt")
 	knock = (global_position - from).normalized() * 220.0
 	world.float_text(global_position + Vector2(0, -30), str(dmg), Color("ff6b5b"))
 	if int(Game.s.hp) <= 0:

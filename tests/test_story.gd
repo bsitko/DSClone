@@ -107,5 +107,10 @@ func _ready() -> void:
 	var q2 = load("res://scripts/quill.gd").new()
 	var sd: Dictionary = q2.parse("dialogue bed\nsave Sleep until morning?\n", "bed.quill")
 	ok(q2.errors.is_empty() and str(sd).contains("Sleep until morning?"), "Quill save command")
+	# Sounds and music come from the story pack
+	ok(Mods.audio("sounds", "swing") != null and Mods.audio("music", "village_theme") != null, "story pack sounds and music load")
+	var q3 = load("res://scripts/quill.gd").new()
+	var sd3: Dictionary = q3.parse("dialogue bell\nplay sound quest\nplay music village_theme\nstop music\n", "bell.quill")
+	ok(q3.errors.is_empty() and str(sd3).contains("village_theme"), "Quill play/stop commands")
 	print("\n%s: %d failure(s)" % ["PASS" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)

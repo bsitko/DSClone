@@ -60,6 +60,8 @@ Marla: Turnip juice? On the house.
 | `shop <id>` | Open a shop after the conversation |
 | `warp <map> [spawn]` | Move the player to another map |
 | `talk <dialogue id>` | Switch to another conversation |
+| `play sound <name>` / `play music <name>` / `play ambience <name>` | Cue a sound effect, switch the music (it crossfades) or the background loop |
+| `stop music` | Fade the music out |
 | `save [prompt]` | Offer to save the game after the conversation (works under every save rule) |
 
 ## Conditions
@@ -112,6 +114,19 @@ A story pack is a folder with a `mod.json` and any `.quill` and `.json` files, i
   "load_order": 50
 }
 ```
+
+### Sound and music
+
+Packs list their audio by name in JSON, as `.ogg` or `.mp3` files inside the pack folder:
+
+```json
+{
+  "sounds": {"swing": "audio/swing.ogg", "rooster": {"file": "audio/rooster.mp3", "volume": -4}},
+  "music": {"village_theme": "audio/village_theme.ogg"}
+}
+```
+
+A map picks its tune and background loop with `"music"` and `"ambience"`. The game plays these names on its own: `swing`, `hit`, `hurt`, `enemy_die`, `death`, `chest`, `dig`, `break`, `burn`, `coins`, `level_up`, `quest`, `heal`, and `cast_<fx>` for spells (or a spell's own `"sound"`). Enemies can set `"hurt_sound"` and `"death_sound"`. A later pack that uses the same name replaces the sound, so a mod can re-voice the whole game. The main story's sounds are synthesized placeholders from `tools/sound/placeholders.py`.
 
 ### Saving
 

@@ -126,6 +126,8 @@ func _build(map_id: String) -> void:
 		_spawn_entity(e)
 	ground.queue_redraw()
 	cast.queue_redraw()
+	Audio.music(str(map.get("music", "")))
+	Audio.ambient(str(map.get("ambience", "")))
 	Game.fire("enter_map:" + map_id)
 
 func _build_solids() -> void:
@@ -359,6 +361,7 @@ func swing(_src, at: Vector2, damage: int) -> void:
 	arc.set_script(preload("res://scripts/fx.gd"))
 	arc.kind = "swing"
 	entities.add_child(arc)
+	Audio.play("swing")
 	for c in entities.get_children():
 		if c == player or not c.has_method("hit"):
 			continue
@@ -397,4 +400,6 @@ func puff(pos: Vector2, col := Color("e8e0d0")) -> void:
 	entities.add_child(fx)
 
 func player_died() -> void:
+	Audio.play("death")
+	Audio.music("")
 	hud.show_death()

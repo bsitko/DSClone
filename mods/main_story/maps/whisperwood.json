@@ -234,7 +234,8 @@
     "T............................RTT.......T",
     "TTTT.TTT.TTT.TTT.TTT.TTTRRRRRRTT.TTT.TTT",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
-   ]
+   ],
+   "ambience": "forest_wind"
   }
  }
 }

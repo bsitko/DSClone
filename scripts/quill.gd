@@ -277,6 +277,17 @@ func _command(w: Array, n: int):
 			return {"do": "warp", "map": arg.call(1), "spawn": arg.call(2, "start")}
 		"talk":
 			return {"do": "dialogue", "id": arg.call(1)}
+		"play":
+			match arg.call(1):
+				"sound":
+					return {"do": "sound", "sound": arg.call(2)}
+				"music":
+					return {"do": "music", "music": arg.call(2)}
+				"ambience":
+					return {"do": "ambience", "sound": arg.call(2)}
+		"stop":
+			if arg.call(1) == "music":
+				return {"do": "music", "music": ""}
 		"save":
 			if w.size() > 1:
 				return {"do": "save", "prompt": " ".join(w.slice(1))}

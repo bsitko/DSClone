@@ -116,6 +116,7 @@ func add_xp(amount: int) -> void:
 		s.mp = s.max_mp
 		level_up.emit(s.level)
 		message.emit("Level %d! You have stat points to spend (press I)." % s.level)
+		Audio.play("level_up", 0.0, 0.0)
 	stats_changed.emit()
 
 func spend_point(stat: String) -> void:
@@ -255,6 +256,7 @@ func run_action(a: Dictionary) -> void:
 		"give_gold":
 			s.gold = int(s.gold) + int(a.amount)
 			message.emit("Got %d gold." % int(a.amount))
+			Audio.play("coins")
 		"take_gold":
 			s.gold = max(0, int(s.gold) - int(a.amount))
 		"give_xp":
@@ -287,6 +289,7 @@ func run_action(a: Dictionary) -> void:
 				quests[a.quest].done = true
 				var q: Dictionary = Mods.data.quests.get(a.quest, {})
 				message.emit("Quest complete: %s" % q.get("name", a.quest))
+				Audio.play("quest", 0.0, 0.0)
 				run_actions(q.get("rewards", []))
 				quest_updated.emit(a.quest)
 		"heal":
@@ -298,6 +301,12 @@ func run_action(a: Dictionary) -> void:
 			pending_shop = a.shop
 			if not in_dialogue:
 				_flush_pending()
+		"sound":
+			Audio.play(a.get("sound", ""))
+		"music":
+			Audio.music(a.get("music", ""))
+		"ambience":
+			Audio.ambient(a.get("sound", ""))
 		"save":
 			pending_save = a.get("prompt", "Save your progress")
 			if not in_dialogue:
