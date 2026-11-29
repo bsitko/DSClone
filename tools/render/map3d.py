@@ -23,6 +23,22 @@ def log(*a):
 
 args = [a for a in sys.argv[1:] if not a.endswith('.py')]
 QUICK = "--quick" in args
+# grass look (pick with GRASS=name); "meadow" is the default
+GRASS_STYLES = {
+    "current": dict(floor=("#4a6e27", "#788f3c", "#5a7d2e", "#8f9a48"), dry=("#8a8a45", "#a89b5c"),
+                    tufts=["#4f7a26", "#64902e", "#7a9e38", "#8fae46", "#a7b452"], tdry=["#9c9a50", "#b4a764", "#7f8c3c"],
+                    count=18, exp=2.2, size=1.0),
+    "meadow": dict(floor=("#2f4a1a", "#46632a", "#3a5620", "#557033"), dry=("#5c6430", "#6e6a3c"),
+                   tufts=["#3f6620", "#4f7a28", "#5f8a30", "#6f963a", "#86a446"], tdry=["#8c8a48", "#a39a58", "#74803a"],
+                   count=48, exp=0.7, size=1.0),
+    "earthy": dict(floor=("#4a5226", "#626634", "#556030", "#747642"), dry=("#7a7040", "#8f8250"),
+                   tufts=["#556a2a", "#677a32", "#7a873c", "#8e9448", "#a3a058"], tdry=["#a8985a", "#bcaa68", "#8c8446"],
+                   count=36, exp=1.0, size=1.0),
+    "trimmed": dict(floor=("#33521c", "#4a6a28", "#3e5e22", "#567434"), dry=("#5a6a30", "#6a7440"),
+                    tufts=["#46702a", "#558030", "#62903a", "#72a042"], tdry=["#7c8a40", "#8e9650"],
+                    count=90, exp=0.5, size=0.55),
+}
+G = GRASS_STYLES[os.environ.get("GRASS", "meadow")]
 # --region=x0,y0,x1,y1 renders only the ground of that tile box (fast look-dev for grass and dirt)
 REGION = next((tuple(float(v) for v in a.split("=")[1].split(",")) for a in args if a.startswith("--region=")), None)
 args = [a for a in args if not a.startswith("--")]
@@ -117,10 +133,10 @@ def mix(fac, a, b):
     m = nt.nodes.new("ShaderNodeMix"); m.data_type = 'RGBA'
     nt.links.new(fac, m.inputs["Factor"]); nt.links.new(a, m.inputs[6]); nt.links.new(b, m.inputs[7])
     return m.outputs[2]
-grass_a, _ = ramp(1.2, "#4a6e27", "#788f3c", 4)
-grass_b, gb_f = ramp(6.0, "#5a7d2e", "#8f9a48", 6)
+grass_a, _ = ramp(1.2, G["floor"][0], G["floor"][1], 4)
+grass_b, gb_f = ramp(6.0, G["floor"][2], G["floor"][3], 6)
 grass_c = mix(gb_f, grass_a, grass_b)
-dry_c, _ = ramp(4.0, "#8a8a45", "#a89b5c")
+dry_c, _ = ramp(4.0, G["dry"][0], G["dry"][1])
 mott = nt.nodes.new("ShaderNodeTexNoise"); mott.inputs["Scale"].default_value = 0.9
 mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = 0.55; mr.inputs["From Max"].default_value = 0.75
 nt.links.new(mott.outputs["Fac"], mr.inputs["Value"])
@@ -157,7 +173,7 @@ for v in ground.data.vertices:
     gx = v.co.x + ground.location.x
     gy = -(v.co.y + ground.location.y) / K
     ix = int(np.clip(gx * R, 0, W * R - 1)); iy = int(np.clip(gy * R, 0, H * R - 1))
-    vg.add([v.index], float(max(0.0, 1.0 - blocked[iy, ix]) * patch[iy, ix] ** 2.2), 'REPLACE')
+    vg.add([v.index], float(max(0.0, 1.0 - blocked[iy, ix]) * patch[iy, ix] ** G["exp"]), 'REPLACE')
 ps = ground.modifiers.new("grass", 'PARTICLE_SYSTEM').particle_system
 st = ps.settings
 st.type = 'HAIR'
@@ -182,8 +198,8 @@ def tuft(name, seed, n, height, palette):
     o = mesh_from(name, verts, faces, cols, vcol_mat("tuftmat", rough=0.8, sss=0.0))
     o.location = (0, 0, -50)
     return o
-TUFT_GREENS = ["#4f7a26", "#64902e", "#7a9e38", "#8fae46", "#a7b452"]
-TUFT_DRY = ["#9c9a50", "#b4a764", "#7f8c3c"]
+TUFT_GREENS = G["tufts"]
+TUFT_DRY = G["tdry"]
 tcol = bpy.data.collections.new("tufts")
 bpy.context.scene.collection.children.link(tcol)
 for i in range(6):
@@ -191,12 +207,12 @@ for i in range(6):
     for c in t.users_collection:
         c.objects.unlink(t)
     tcol.objects.link(t)
-st.count = int(W * H * 18)
+st.count = int(W * H * G["count"])
+st.particle_size = G["size"]
 st.hair_length = 1.0
 st.render_type = 'COLLECTION'
 st.instance_collection = tcol
 st.use_collection_pick_random = True
-st.particle_size = 1.0
 st.size_random = 0.75
 st.use_rotations = False
 st.use_rotation_instance = True
