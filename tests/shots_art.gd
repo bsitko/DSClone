@@ -26,4 +26,19 @@ func _ready() -> void:
 	main.world.player.global_position = Vector2(14 * 32, 2.2 * 32)
 	main.world.player.facing = 1
 	await snap("art_03_behind_fence")
+	# magic: one of each spell in flight, Wren in her casting pose, and a fire burst
+	var pl = main.world.player
+	pl.facing = 3
+	for i in 3:
+		var id: String = ["spark", "frost", "thunder"][i]
+		Game.spell = id
+		Game.s.mp = 99
+		pl.global_position = Vector2(3 * 32, (6.4 + i * 1.1) * 32)
+		pl.cast()
+		for k in 4:
+			await get_tree().physics_frame
+	var b = load("res://scripts/spell_burst.gd").new()
+	b.global_position = Vector2(12 * 32, 8.6 * 32)
+	main.world.entities.add_child(b)
+	await snap("art_04_magic")
 	get_tree().quit()

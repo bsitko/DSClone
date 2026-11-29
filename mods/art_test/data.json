@@ -9,6 +9,21 @@
     "do": "give_item",
     "item": "satchel",
     "silent": true
+   },
+   {
+    "do": "learn_spell",
+    "spell": "spark",
+    "silent": true
+   },
+   {
+    "do": "learn_spell",
+    "spell": "frost",
+    "silent": true
+   },
+   {
+    "do": "learn_spell",
+    "spell": "thunder",
+    "silent": true
    }
   ]
  },
@@ -33,19 +48,19 @@
     "....................",
     ".f.........f........",
     "....................",
-    "...ffffff...fffffff.",
-    "...ffffff.........f.",
+    "...ffffff.fffffffff.",
+    ".ffffffff.........f.",
     "..................f.",
-    ".......f..f.fffffff.",
-    ".f..................",
-    "...................f",
+    "..f....f..f.fffffff.",
+    "............ff......",
+    "f..................f",
     "...................."
    ],
    "entities": [
     {
      "type": "sprite",
      "image": "art/cottage.png",
-     "x": 78.5,
+     "x": 73.0,
      "y": 0.0,
      "base_y": 153.6
     },
@@ -80,22 +95,22 @@
     {
      "type": "sprite",
      "image": "art/well.png",
-     "x": 296.0,
-     "y": 125.0,
+     "x": 291.5,
+     "y": 112.5,
      "base_y": 220.8
     },
     {
      "type": "sprite",
      "image": "art/tree_a.png",
      "x": 0.0,
-     "y": 104.5,
-     "base_y": 249.6
+     "y": 140.0,
+     "base_y": 278.4
     },
     {
      "type": "sprite",
      "image": "art/tree_b.png",
-     "x": 552.5,
-     "y": 153.5,
+     "x": 553.5,
+     "y": 149.0,
      "base_y": 284.8
     },
     {
@@ -108,7 +123,7 @@
     {
      "type": "sprite",
      "image": "art/tree_d.png",
-     "x": 338.0,
+     "x": 335.5,
      "y": 0.0,
      "base_y": 38.4
     },
@@ -116,8 +131,36 @@
      "type": "sprite",
      "image": "art/mailbox.png",
      "x": 233.0,
-     "y": 157.5,
+     "y": 159.5,
      "base_y": 204.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/barrels.png",
+     "x": 390.5,
+     "y": 201.0,
+     "base_y": 243.2
+    },
+    {
+     "type": "sprite",
+     "image": "art/lumber.png",
+     "x": 23.5,
+     "y": 119.5,
+     "base_y": 163.2
+    },
+    {
+     "type": "sprite",
+     "image": "art/crates.png",
+     "x": 334.0,
+     "y": 87.0,
+     "base_y": 131.2
+    },
+    {
+     "type": "sprite",
+     "image": "art/chopping.png",
+     "x": 60.0,
+     "y": 180.0,
+     "base_y": 201.6
     },
     {
      "type": "npc",
@@ -131,6 +174,36 @@
      }
     }
    ]
+  }
+ },
+ "spells": {
+  "spark": {
+   "name": "Spark",
+   "kind": "bolt",
+   "mp": 2,
+   "power": 4,
+   "burns": true,
+   "color": "ff9a3c",
+   "fx": "fire",
+   "desc": "A little fire bolt."
+  },
+  "frost": {
+   "name": "Frost Shard",
+   "kind": "bolt",
+   "mp": 3,
+   "power": 5,
+   "color": "9fd8ff",
+   "fx": "frost",
+   "desc": "A shard of ice."
+  },
+  "thunder": {
+   "name": "Thunderbolt",
+   "kind": "bolt",
+   "mp": 5,
+   "power": 8,
+   "color": "b9a8ff",
+   "fx": "lightning",
+   "desc": "A crack of lightning."
   }
  }
 }

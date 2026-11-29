@@ -38,6 +38,7 @@ func _ready() -> void:
 		var tex := Mods.texture(Mods.start_mod, Mods.start.player_sheet)
 		if tex:
 			sprite.texture = tex
+			sprite.hframes = int(tex.get_width() / 160)   # 3 walk frames, plus cast and swing if rendered
 			sprite.scale = Vector2(0.5, 0.5)
 			sprite.offset = Vector2(0, -56)
 			sh.visible = false
@@ -60,7 +61,7 @@ func _physics_process(delta: float) -> void:
 	sprite.visible = not (hurt_t > 0 and int(hurt_t * 20) % 2 == 0)
 	if frozen or Game.in_dialogue or world.ui_blocking():
 		velocity = Vector2.ZERO
-		sprite.frame = facing * 3
+		sprite.frame = facing * sprite.hframes
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if attack_t > 0.15:
@@ -77,8 +78,12 @@ func _physics_process(delta: float) -> void:
 	knock = knock.move_toward(Vector2.ZERO, 600 * delta)
 	move_and_slide()
 	var f := 0 if input == Vector2.ZERO else 1 + int(anim_t) % 2
-	sprite.frame = facing * 3 + f
-	if attack_t > 0.0:
+	if sprite.hframes >= 5 and attack_t > 0.05:
+		f = 4
+	elif sprite.hframes >= 4 and cast_t > 0.15:
+		f = 3
+	sprite.frame = facing * sprite.hframes + f
+	if attack_t > 0.0 and sprite.hframes < 5:
 		sprite.position = dir_vec() * 3.0
 	else:
 		sprite.position = Vector2.ZERO
@@ -119,6 +124,7 @@ func cast() -> void:
 	p.damage = Game.spell_power(sp)
 	p.color = Color(sp.get("color", "ff9a3c"))
 	p.burns = sp.get("burns", false)
+	p.style = sp.get("fx", "fire")
 	p.global_position = global_position + dir_vec() * 12.0 + Vector2(0, -10)
 	world.entities.add_child(p)
 

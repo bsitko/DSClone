@@ -33,12 +33,14 @@ func _ready() -> void:
 			sprite.vframes = 4
 			if e.get("look", {}).has("sheet"):
 				sprite.texture = Mods.texture(world.map.get("_mod", ""), e.look.sheet)
+				if sprite.texture:
+					sprite.hframes = int(sprite.texture.get_width() / 160)
 				sprite.scale = Vector2(0.5, 0.5)
 				sprite.offset = Vector2(0, -56)
 			else:
 				sprite.texture = Art.make_character(e.get("look", {}))
 				sprite.offset = Vector2(0, -14)
-			sprite.frame = int(e.get("face", 0)) * 3
+			sprite.frame = int(e.get("face", 0)) * sprite.hframes
 		"dig":
 			sprite.texture = Art.make_prop("hole" if is_done() else "dig")
 			sprite.offset = Vector2(0, -16)
@@ -100,7 +102,7 @@ func interact() -> void:
 		"npc":
 			var to_p: Vector2 = world.player.global_position - global_position
 			var f := (2 if to_p.x < 0 else 3) if abs(to_p.x) > abs(to_p.y) else (1 if to_p.y < 0 else 0)
-			sprite.frame = f * 3
+			sprite.frame = f * sprite.hframes
 			if e.has("talk"):
 				Game.start_dialogue(e.talk, e.get("name", ""))
 		"sign":

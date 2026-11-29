@@ -261,7 +261,8 @@ func run_action(a: Dictionary) -> void:
 			s.points = int(s.points) + int(a.get("amount", 1))
 		"learn_spell":
 			learn_spell(a.spell)
-			message.emit("Learned the spell %s!" % Mods.spell(a.spell).get("name", a.spell))
+			if not a.get("silent", false):
+				message.emit("Learned the spell %s!" % Mods.spell(a.spell).get("name", a.spell))
 		"set_flag":
 			flags[a.flag] = a.get("value", true)
 		"add_counter":

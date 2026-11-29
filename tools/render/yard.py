@@ -23,11 +23,15 @@ beam = tex_mat("beam", "#6e4526", "#3b2312", scale=22, grain='X', bump=0.35)
 thatch = tex_mat("thatch", "#e6b85c", "#7a5420", scale=140, grain='X', bump=1.6, bump_scale=120)
 thatch_dark = tex_mat("thatch_dark", "#c99a48", "#664418", scale=140, grain='X', bump=1.6, bump_scale=120)
 stone = tex_mat("stone", "#a39d92", "#6d675e", scale=5, var=0.7, bump=1.2, bump_scale=6)
-chimney = brick_mat("chimney", "#b5583a", "#8e3f2a", "#d8cbb0", scale=1.0, brick_w=0.32, row_h=0.13, mortar_size=0.015)
+chimney = brick_mat("chimney", "#9c9282", "#7a7064", "#4a443c", scale=1.0, brick_w=0.36, row_h=0.18, mortar_size=0.025, bump=1.2, irregular=0.1)
 found = brick_mat("foundation", "#9c968c", "#7c766c", "#5a554e", scale=1.0, brick_w=0.55, row_h=0.22, mortar_size=0.02, bump=1.0)
 wood = tex_mat("wood", "#9a6a3e", "#5a3a1e", scale=18, grain='X', bump=0.5)
-door_m = tex_mat("door", "#2f7a4e", "#1c4a30", scale=14, grain='Z', bump=0.5)
-shutter = tex_mat("shutter", "#3c6fb0", "#24467a", scale=14, grain='Z', bump=0.4)
+door_m = tex_mat("door", "#8a6440", "#4a321c", scale=14, grain='Z', bump=0.6)
+shutter = tex_mat("shutter", "#6f8396", "#3e4c5a", scale=14, grain='Z', bump=0.5)
+fieldstone = brick_mat("fieldstone", "#a89c88", "#857a6a", "#4e463c", scale=1.0, brick_w=0.42, row_h=0.2,
+                       mortar_size=0.025, bump=1.4, irregular=0.12)
+oak = tex_mat("oak", "#8a6a48", "#4e3a26", scale=16, grain='X', bump=0.6)
+iron = tex_mat("iron", "#3a3633", "#1c1a18", rough=0.5, var=0.4, bump=0.1)
 glass = tex_mat("glass", "#2a3c4a", "#141c24", rough=0.15, var=0.4, bump=0)
 bark = tex_mat("bark", "#7a5233", "#3e2716", scale=12, grain='Z', bump=0.9)
 cabbage = tex_mat("cabbage", "#8cc25a", "#4f8a2e", rough=0.6, scale=9, var=0.7, bump=1.0, bump_scale=10)
@@ -80,13 +84,13 @@ nt.links.new(uv.outputs[0], tex.inputs[0])
 # grass color: two noise layers
 gn = nt.nodes.new("ShaderNodeTexNoise"); gn.inputs["Scale"].default_value = 2.5; gn.inputs["Detail"].default_value = 8
 gr = nt.nodes.new("ShaderNodeValToRGB")
-gr.color_ramp.elements[0].color = (*lin("#4c8a2a"), 1)
-gr.color_ramp.elements[1].color = (*lin("#8cbf45"), 1)
+gr.color_ramp.elements[0].color = (*lin("#557f2a"), 1)
+gr.color_ramp.elements[1].color = (*lin("#a3b04c"), 1)
 nt.links.new(gn.outputs["Fac"], gr.inputs[0])
 dn = nt.nodes.new("ShaderNodeTexNoise"); dn.inputs["Scale"].default_value = 9; dn.inputs["Detail"].default_value = 10
 drr = nt.nodes.new("ShaderNodeValToRGB")
-drr.color_ramp.elements[0].color = (*lin("#9a7048"), 1)
-drr.color_ramp.elements[1].color = (*lin("#d2ab78"), 1)
+drr.color_ramp.elements[0].color = (*lin("#b89a70"), 1)
+drr.color_ramp.elements[1].color = (*lin("#e3cfa4"), 1)
 nt.links.new(dn.outputs["Fac"], drr.inputs[0])
 # ragged edge: path mask + noise
 en = nt.nodes.new("ShaderNodeTexNoise"); en.inputs["Scale"].default_value = 14
@@ -124,8 +128,15 @@ for v in ground.data.vertices:
 ps = ground.modifiers.new("grass", 'PARTICLE_SYSTEM').particle_system
 st = ps.settings
 st.type = 'HAIR'
-st.count = 90000
-st.hair_length = 0.16
+st.count = 36000
+st.hair_length = 0.13
+st.child_type = 'SIMPLE'
+st.rendered_child_count = 5
+st.child_radius = 0.07
+st.clump_factor = 0.7
+st.child_length = 1.0
+st.child_length_threshold = 0.3
+st.child_percent = 1
 st.use_advanced_hair = True
 st.factor_random = 0.08
 st.brownian_factor = 0.03
@@ -138,7 +149,7 @@ hairm = bpy.data.materials.new("hairgrass"); hairm.use_nodes = True
 hb = hairm.node_tree.nodes["Principled BSDF"]
 hn = hairm.node_tree.nodes.new("ShaderNodeTexNoise"); hn.inputs["Scale"].default_value = 3
 hr = hairm.node_tree.nodes.new("ShaderNodeValToRGB")
-hr.color_ramp.elements[0].color = (*lin("#3f7a24"), 1); hr.color_ramp.elements[1].color = (*lin("#9ccc50"), 1)
+hr.color_ramp.elements[0].color = (*lin("#4a7426"), 1); hr.color_ramp.elements[1].color = (*lin("#c2bb62"), 1)
 hairm.node_tree.links.new(hn.outputs["Fac"], hr.inputs[0]); hairm.node_tree.links.new(hr.outputs[0], hb.inputs["Base Color"])
 hb.inputs["Roughness"].default_value = 0.8
 ground.data.materials.append(hairm)
@@ -172,6 +183,16 @@ def thatch_roof(cx, cy, length, half, z0, ridge, courses=7, seed=0):
             d = r.modifiers.new("disp", 'DISPLACE'); d.texture = lump; d.strength = 0.12; d.mid_level = 0.5
             d2 = r.modifiers.new("rag", 'DISPLACE'); d2.texture = rag; d2.strength = 0.08; d2.direction = 'Y'
             out.append(r)
+        # shaggy straw over the courses
+        bpy.ops.mesh.primitive_plane_add(size=1)
+        pl = bpy.context.object
+        pl.scale = (length, slope, 1)
+        bpy.ops.object.transform_apply(scale=True)
+        pl.location = (cx, cy + sgn * half / 2, (z0 + ridge) / 2 + 0.3)
+        pl.rotation_euler = (sgn * -ang, 0, 0)
+        assign(pl, thatch)
+        straw_hair(pl, int(length * slope * 2600), 0.14, comb=(0, sgn * 0.17, 0), lift=0.15)
+        out.append(pl)
     out.append(cyl((cx, cy, ridge + 0.1), 0.1 + 0.03 * courses, length, thatch_dark, rot=(0, math.pi / 2, 0)))
     return out
 
@@ -183,34 +204,30 @@ cx = (x0 + x1) / 2
 cy = -(yb + yf) / 2 * K
 depth = (yf - yb) * K
 fy = -yf * K - 0.02
-parts.append(box((cx, cy, wh / 2 + 0.25), (x1 - x0, depth, wh - 0.5), plaster))
-parts.append(box((cx, cy, 0.25), (x1 - x0 + 0.12, depth + 0.12, 0.5), found))            # stone footing
-for bx in (x0 + 0.08, 4.9, 7.1, x1 - 0.08):
-    parts.append(box((bx, fy, wh / 2 + 0.25), (0.2, 0.1, wh - 0.5), beam))
-for bx in (x0 + 0.08, x1 - 0.08):   # corner posts down the sides too
-    parts.append(box((bx, -yb * K + 0.02, wh / 2 + 0.25), (0.2, 0.1, wh - 0.5), beam))
-parts.append(box((cx, fy, 0.55), (x1 - x0 + 0.1, 0.12, 0.16), beam))
-parts.append(box((cx, fy, wh - 0.08), (x1 - x0 + 0.1, 0.12, 0.18), beam))
-parts.append(box((cx, fy, 1.85), (x1 - x0, 0.1, 0.14), beam))
-for (a_, b_) in ((x0 + 0.1, 4.85), (7.15, x1 - 0.1)):   # diagonal braces
-    L = math.hypot(b_ - a_, 0.85)
-    sgn = -1 if a_ < 5 else 1
-    parts.append(box(((a_ + b_) / 2, fy, 2.35), (L, 0.09, 0.12), beam, rot=(0, sgn * math.atan2(0.85, b_ - a_), 0)))
-# door: painted green planks, iron hinges, round brass knob, little lamp
-parts.append(box((6.0, fy - 0.03, 1.05), (0.95, 0.08, 1.9), door_m))
-for zz in (0.55, 1.6):
-    parts.append(box((6.0, fy - 0.08, zz), (0.85, 0.03, 0.07), tex_mat("iron", "#3a3633", "#1c1a18", rough=0.5, var=0.4, bump=0.1)))
-parts.append(box((6.0, fy - 0.06, 2.05), (1.2, 0.1, 0.16), beam))
-parts.append(ball((6.32, fy - 0.1, 1.0), 0.05, brass, subdiv=2))
-parts.append(box((6.0, fy - 0.35, 0.15), (1.3, 0.6, 0.3), found))                        # step
-for wx in (4.0, 8.0):
-    parts.append(box((wx, fy - 0.02, 1.3), (0.95, 0.05, 0.85), glass))
-    parts.append(box((wx, fy - 0.05, 1.3), (0.07, 0.04, 0.85), beam))
-    parts.append(box((wx, fy - 0.05, 1.3), (0.95, 0.04, 0.07), beam))
+# thick fieldstone walls with slightly rounded, uneven edges
+w_ = box((cx, cy, wh / 2), (x1 - x0, depth, wh), fieldstone)
+bev = w_.modifiers.new("bev", 'BEVEL'); bev.width = 0.12; bev.segments = 3
+parts.append(w_)
+for bx in (x0, x1):   # big corner stones
+    for k in range(6):
+        parts.append(box((bx + (0.05 if bx == x0 else -0.05), fy + 0.18, 0.25 + k * 0.45), (0.5 if k % 2 else 0.35, 0.4, 0.42), found))
+        parts[-1].modifiers.new("bev", 'BEVEL').width = 0.06
+# door: weathered oak planks with iron straps, under a heavy timber lintel
+parts.append(box((6.0, fy + 0.0, 1.0), (1.05, 0.1, 2.0), door_m))
+for zz in (0.45, 1.55):
+    parts.append(box((6.0, fy - 0.06, zz), (0.95, 0.03, 0.08), iron))
+parts.append(ball((6.35, fy - 0.08, 1.0), 0.045, iron, subdiv=2))
+parts.append(box((6.0, fy - 0.06, 2.1), (1.5, 0.22, 0.24), oak))
+parts.append(box((6.0, fy - 0.35, 0.1), (1.3, 0.6, 0.2), found))                         # step
+for wx in (4.1, 7.9):
+    parts.append(box((wx, fy - 0.0, 1.35), (0.7, 0.06, 0.65), glass))                    # small deep window
+    parts.append(box((wx, fy - 0.05, 1.35), (0.06, 0.05, 0.65), oak))
+    parts.append(box((wx, fy - 0.06, 1.75), (0.95, 0.2, 0.16), oak))                     # lintel
+    parts.append(box((wx, fy - 0.1, 0.96), (0.9, 0.25, 0.1), found))                     # sill
     for sx in (-1, 1):   # open shutters
-        parts.append(box((wx + sx * 0.72, fy - 0.06, 1.3), (0.45, 0.06, 0.95), shutter))
-    parts.append(box((wx, fy - 0.2, 0.8), (1.15, 0.4, 0.22), wood))                       # flower box
-    parts += foliage("box%d" % wx, [((wx, fy - 0.2, 0.98), (0.55, 0.18, 0.12))], GREENS, leaf=0.14, density=160,
+        parts.append(box((wx + sx * 0.55, fy - 0.07, 1.35), (0.36, 0.05, 0.7), shutter))
+    parts.append(box((wx, fy - 0.22, 0.85), (0.9, 0.32, 0.2), wood))                       # flower box
+    parts += foliage("box%d" % wx, [((wx, fy - 0.22, 1.0), (0.45, 0.16, 0.12))], GREENS, leaf=0.14, density=160,
                      seed=int(wx), extra=[("#ef6f8e", 0.18), ("#f4d03f", 0.12), ("#fbf7ee", 0.08)])
 # thatched roof: overlapping courses of straw, gable running east-west
 ov = 0.5
@@ -260,7 +277,8 @@ for row in range(4):
     for col in range(8):
         cx_ = gx0 + 0.75 + col * 0.8 + random.uniform(-0.08, 0.08)
         cy_ = gy0 + 0.75 + row * 0.85
-        cabbages.append(ball(W_(cx_, cy_, 0.2), 0.27, cabbage if (row + col) % 3 else cabbage2, scale=(1, 1, 0.7), subdiv=2, displace=0.08, seed=row * 9 + col))
+        cabbages.extend(foliage("cab%d_%d" % (row, col), [(W_(cx_, cy_, 0.2), (0.27, 0.25, 0.2))],
+                                ["#4f8a2e", "#6aa63a", "#8cc25a", "#b2d77a"], leaf=0.17, density=200, seed=row * 9 + col))
 
 # Well: a ring of real stones, posts, a little thatched roof and a bucket on a rope
 wparts = []
@@ -287,7 +305,11 @@ def tree(name, tx, ty, size=1.0, seed=0, extra=None, palette=GREENS):
     rng = random.Random(seed)
     bx, by, _ = W_(tx, ty)
     o = [cyl((bx, by, 1.5 * size), 0.34 * size, 3.0 * size, bark, r2=0.2 * size, verts=12)]
-    o.append(cyl((bx, by, 0.12), 0.5 * size, 0.24, bark, r2=0.34 * size, verts=12))     # root flare
+    for i in range(6):   # roots spreading into the ground
+        a = i / 6 * math.tau + rng.uniform(-0.3, 0.3)
+        L = rng.uniform(0.42, 0.6) * size
+        o.append(limb((bx + math.cos(a) * 0.1 * size, by + math.sin(a) * 0.1 * size, 0.38 * size),
+                      (bx + math.cos(a) * L, by + math.sin(a) * L, -0.04), 0.17 * size, 0.07, bark))
     blobs = [((bx, by, 3.9 * size), (1.55 * size, 1.4 * size, 1.15 * size))]
     for i in range(5):
         a = rng.uniform(0, math.tau) if i else -1.2
@@ -297,24 +319,75 @@ def tree(name, tx, ty, size=1.0, seed=0, extra=None, palette=GREENS):
         o.append(limb((bx, by, 2.4 * size), c, 0.11 * size, 0.05 * size, bark))
     o += foliage(name, blobs, palette, leaf=0.24, density=120, seed=seed, extra=extra)
     return o
-sprites["tree_a"] = (tree("tree_a", 1.3, 7.8, 1.1, 1, extra=[("#d8322a", 0.025)]), 7.8)       # apple tree
+sprites["tree_a"] = (tree("tree_a", 0.9, 8.7, 1.05, 1, extra=[("#d8322a", 0.025)]), 8.7)       # apple tree
 sprites["tree_b"] = (tree("tree_b", 18.9, 8.9, 0.95, 2), 8.9)
 sprites["tree_c"] = (tree("tree_c", 1.0, 1.4, 1.0, 3, extra=[("#f7c6d6", 0.16), ("#fbe9ef", 0.08)]), 1.4)   # blossom
 sprites["tree_d"] = (tree("tree_d", 11.0, 1.2, 0.85, 4, palette=["#2c5a2a", "#3b7432", "#4f8e3a", "#6aa846", "#8cc25a"]), 1.2)
 
-# Post box by the path: red, with a brass slot and a little roof
+# Message post by the path: an oak box on a post with an iron slot and a little shingled roof
 mbx, mby, _ = W_(7.6, 6.3)
-mb = [box((mbx, mby, 0.55), (0.14, 0.14, 1.1), wood),
-      rbox_ := box((mbx, mby, 1.32), (0.55, 0.5, 0.45), red),
-      box((mbx, mby, 1.6), (0.62, 0.58, 0.08), tex_mat("redroof", "#9a2420", "#5e1210", var=0.3, bump=0.05)),
-      box((mbx, mby - 0.26, 1.42), (0.28, 0.02, 0.05), brass),
-      box((mbx + 0.29, mby, 1.4), (0.03, 0.05, 0.3), brass)]
-rbox_.modifiers.new("bev", 'BEVEL').width = 0.04
+mb = [box((mbx, mby, 0.55), (0.14, 0.14, 1.1), oak),
+      box((mbx, mby, 1.3), (0.5, 0.45, 0.42), oak),
+      box((mbx, mby - 0.12, 1.6), (0.62, 0.32, 0.06), wood, rot=(0.45, 0, 0)),
+      box((mbx, mby + 0.12, 1.6), (0.62, 0.32, 0.06), wood, rot=(-0.45, 0, 0)),
+      box((mbx, mby - 0.235, 1.4), (0.26, 0.02, 0.05), iron),
+      cyl((mbx, mby - 0.235, 1.22), 0.06, 0.02, red, rot=(math.pi / 2, 0, 0))]       # red wax royal seal plaque
 sprites["mailbox"] = (mb, 6.4)
+
+
+# Props scattered around so the place feels lived in: barrels, a lumber stack, crates, a chopping block
+def barrel(tx, ty, rot=0.0, seed=0):
+    bx, by, _ = W_(tx, ty)
+    prof = [(0.27, 0.0), (0.31, 0.15), (0.34, 0.4), (0.31, 0.65), (0.27, 0.8)]
+    o = [lathe((bx, by, 0), prof, tex_mat("staves", "#8a6238", "#4e341c", scale=30, grain='X', bump=0.7))]
+    for z, r in ((0.1, 0.3), (0.7, 0.3)):
+        bpy.ops.mesh.primitive_torus_add(location=(bx, by, z), major_radius=r, minor_radius=0.018)
+        o.append(assign(bpy.context.object, iron))
+    o.append(cyl((bx, by, 0.8), 0.26, 0.02, tex_mat("lid", "#6e4e2e", "#3e2a16", scale=20, grain='Y', bump=0.5)))
+    return o
+sprites["barrels"] = (barrel(12.55, 7.3) + barrel(13.05, 7.45) + barrel(12.8, 7.05), 7.6)
+
+def lumber(tx, ty, layers=4):
+    bx, by, _ = W_(tx, ty)
+    o = []
+    rng = random.Random(9)
+    for l in range(layers):
+        for k in range(4 - (l % 2)):
+            if l % 2 == 0:
+                o.append(box((bx + rng.uniform(-0.05, 0.05), by - 0.45 + k * 0.3, 0.09 + l * 0.17), (1.6, 0.26, 0.15), oak))
+            else:
+                o.append(box((bx - 0.6 + k * 0.6, by - 0.3 + rng.uniform(-0.03, 0.03), 0.09 + l * 0.17), (0.24, 1.15, 0.15), oak,
+                             rot=(0, 0, rng.uniform(-0.04, 0.04))))
+            o[-1].modifiers.new("bev", 'BEVEL').width = 0.02
+    return o
+sprites["lumber"] = (lumber(1.6, 4.5), 5.1)
+
+def crate(tx, ty, z=0.0, size=0.6, rot=0.0):
+    bx, by, _ = W_(tx, ty)
+    o = [box((bx, by, z + size / 2), (size, size, size), tex_mat("crate", "#a07a4c", "#5c4224", scale=18, grain='X', bump=0.6),
+             rot=(0, 0, rot))]
+    o[-1].modifiers.new("bev", 'BEVEL').width = 0.03
+    for zz in (z + 0.05, z + size - 0.05):
+        o.append(box((bx, by, zz), (size + 0.03, size + 0.03, 0.08), oak, rot=(0, 0, rot)))
+    return o
+sprites["crates"] = (crate(10.8, 3.7, 0, 0.62, 0.1) + crate(11.35, 3.85, 0, 0.55, -0.15) + crate(11.05, 3.75, 0.62, 0.5, 0.3), 4.1)
+
+def chopping(tx, ty):
+    bx, by, _ = W_(tx, ty)
+    o = [cyl((bx, by, 0.25), 0.3, 0.5, bark, verts=14),
+         cyl((bx, by, 0.505), 0.27, 0.01, tex_mat("endgrain", "#c8a070", "#7a5a34", scale=30, bump=0.3), verts=14)]
+    o.append(limb((bx - 0.05, by - 0.05, 0.5), (bx + 0.25, by - 0.35, 0.95), 0.03, 0.025, oak))     # axe handle
+    o.append(box((bx - 0.02, by - 0.02, 0.53), (0.24, 0.05, 0.12), iron, rot=(0, 0.2, 0.8)))
+    for k in range(5):   # split logs lying around
+        a = k * 1.3
+        o.append(cyl((bx + math.cos(a) * 0.6, by + math.sin(a) * 0.5, 0.1), 0.11, 0.45, tex_mat("log", "#9a7a54", "#5a4228", scale=20, grain='Z', bump=0.5),
+                     rot=(math.pi / 2, 0, a), verts=6))
+    return o
+sprites["chopping"] = (chopping(2.6, 6.2), 6.3)
 
 # Rocks and flowers (low, baked into the ground)
 low = []
-for (rx, ry, rs) in ((2.2, 5.6, 0.4), (15.2, 7.6, 0.3), (10.4, 3.2, 0.22), (0.8, 2.5, 0.5), (19.0, 6.6, 0.35)):
+for (rx, ry, rs) in ((0.6, 5.9, 0.4), (15.2, 7.6, 0.3), (10.4, 3.2, 0.22), (0.8, 2.5, 0.5), (19.0, 6.6, 0.35)):
     low.append(ball(W_(rx, ry, rs * 0.3), rs, stone, scale=(1.2, 1, 0.7), subdiv=2, displace=0.12, seed=int(rx * 10)))
 flower_spots = []
 for i in range(60):

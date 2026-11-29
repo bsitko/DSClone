@@ -232,7 +232,8 @@ def wall_vector(nt):
     return comb.outputs[0]
 
 
-def brick_mat(name, c1, c2, mortar, scale=4.0, brick_w=0.5, row_h=0.25, mortar_size=0.02, bump=0.6, rough=0.9):
+def brick_mat(name, c1, c2, mortar, scale=4.0, brick_w=0.5, row_h=0.25, mortar_size=0.02, bump=0.6, rough=0.9,
+              irregular=0.0):
     m = bpy.data.materials.get(name)
     if m:
         return m
@@ -250,7 +251,16 @@ def brick_mat(name, c1, c2, mortar, scale=4.0, brick_w=0.5, row_h=0.25, mortar_s
     br.inputs["Row Height"].default_value = row_h
     br.inputs["Mortar Size"].default_value = mortar_size
     br.inputs["Mortar Smooth"].default_value = 0.3
-    nt.links.new(wall_vector(nt), br.inputs["Vector"])
+    vec = wall_vector(nt)
+    if irregular:   # wobble the courses so it reads as rough fieldstone, not neat bricks
+        wn = nt.nodes.new("ShaderNodeTexNoise"); wn.inputs["Scale"].default_value = 2.5
+        nt.links.new(vec, wn.inputs["Vector"])
+        sc = nt.nodes.new("ShaderNodeVectorMath"); sc.operation = 'SCALE'; sc.inputs[3].default_value = irregular
+        nt.links.new(wn.outputs["Color"], sc.inputs[0])
+        ad = nt.nodes.new("ShaderNodeVectorMath"); ad.operation = 'ADD'
+        nt.links.new(vec, ad.inputs[0]); nt.links.new(sc.outputs[0], ad.inputs[1])
+        vec = ad.outputs[0]
+    nt.links.new(vec, br.inputs["Vector"])
     noise = nt.nodes.new("ShaderNodeTexNoise"); noise.inputs["Scale"].default_value = 30
     nt.links.new(_coords(nt), noise.inputs["Vector"])
     mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = 'RGBA'; mix.blend_type = 'OVERLAY'
@@ -469,3 +479,53 @@ def limb(p0, p1, r, r2, m, verts=8):
     o.rotation_mode = 'QUATERNION'
     o.rotation_quaternion = mathutils.Vector((0, 0, 1)).rotation_difference(d.normalized())
     return o
+
+
+def lathe(loc, profile, m, verts=20):
+    """A turned shape (barrels, pots): profile is [(radius, z)] from bottom to top."""
+    vs, fs = [], []
+    for (r, z) in profile:
+        for i in range(verts):
+            a = i / verts * math.tau
+            vs.append((loc[0] + math.cos(a) * r, loc[1] + math.sin(a) * r, loc[2] + z))
+    for k in range(len(profile) - 1):
+        for i in range(verts):
+            a, b = k * verts + i, k * verts + (i + 1) % verts
+            fs.append((a, b, b + verts, a + verts))
+    fs.append(tuple(range(verts))[::-1])
+    fs.append(tuple(range((len(profile) - 1) * verts, len(profile) * verts)))
+    o = mesh_from("lathe", vs, fs, None, m)
+    return o
+
+
+def straw_hair(obj, count, length, colors=("#8a6224", "#e6c070"), comb=(0, 0, 0), lift=1.0):
+    """Shaggy straw on a surface (thatch), as many short hairs."""
+    ps = obj.modifiers.new("straw", 'PARTICLE_SYSTEM').particle_system
+    st = ps.settings
+    st.type = 'HAIR'
+    st.count = count
+    st.hair_length = length
+    st.use_advanced_hair = True
+    st.normal_factor = lift * length
+    st.object_align_factor = comb     # comb the straw along the surface (e.g. down the roof)
+    st.factor_random = 0.25 * length
+    st.brownian_factor = 0.05
+    st.root_radius = 1.0
+    st.tip_radius = 0.3
+    st.radius_scale = 0.014
+    m = bpy.data.materials.get("strawhair")
+    if not m:
+        m = bpy.data.materials.new("strawhair"); m.use_nodes = True
+        nt = m.node_tree
+        b = nt.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = 0.8
+        hi = nt.nodes.new("ShaderNodeHairInfo")
+        n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 6
+        mix = nt.nodes.new("ShaderNodeMath"); mix.operation = 'MULTIPLY_ADD'
+        nt.links.new(hi.outputs["Random"], mix.inputs[0]); mix.inputs[1].default_value = 0.5
+        nt.links.new(n.outputs["Fac"], mix.inputs[2])
+        r = nt.nodes.new("ShaderNodeValToRGB")
+        r.color_ramp.elements[0].color = (*lin(colors[0]), 1); r.color_ramp.elements[1].color = (*lin(colors[1]), 1)
+        nt.links.new(mix.outputs[0], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs["Base Color"])
+    obj.data.materials.append(m)
+    st.material = len(obj.data.materials)
+    return obj

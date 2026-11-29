@@ -107,7 +107,8 @@
       "power": 4,
       "burns": true,
       "color": "ff9a3c",
-      "desc": "A little fire bolt. Burns brambles."
+      "desc": "A little fire bolt. Burns brambles.",
+      "fx": "fire"
     },
     "mend": {
       "name": "Mend",
@@ -116,6 +117,24 @@
       "power": 10,
       "color": "8fe07a",
       "desc": "Heals some HP."
+    },
+    "frost": {
+      "name": "Frost Shard",
+      "kind": "bolt",
+      "mp": 3,
+      "power": 5,
+      "color": "9fd8ff",
+      "fx": "frost",
+      "desc": "A shard of ice."
+    },
+    "thunder": {
+      "name": "Thunderbolt",
+      "kind": "bolt",
+      "mp": 5,
+      "power": 8,
+      "color": "b9a8ff",
+      "fx": "lightning",
+      "desc": "A crack of lightning that strikes fast."
     }
   },
   "enemies": {

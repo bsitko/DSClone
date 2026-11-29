@@ -9,6 +9,8 @@ from PIL import Image, ImageFilter
 
 src, name, out = sys.argv[1:4]
 OUTLINE = (38, 24, 16)
+import glob, os
+FRAMES = len(glob.glob(os.path.join(src, "_%s_0_*.png" % name)))
 
 def with_outline(im):
     a = np.asarray(im).astype(np.float32)
@@ -24,11 +26,11 @@ def with_outline(im):
     out[..., 3] = np.maximum(alpha, ring * 255)
     return Image.fromarray(out.clip(0, 255).astype(np.uint8))
 
-frames = [[Image.open("%s/_%s_%d_%d.png" % (src, name, d, f)).convert("RGBA") for f in range(3)] for d in range(4)]
+frames = [[Image.open("%s/_%s_%d_%d.png" % (src, name, d, f)).convert("RGBA") for f in range(FRAMES)] for d in range(4)]
 w, h = frames[0][0].size
-sheet = Image.new("RGBA", (w * 3, h * 4))
+sheet = Image.new("RGBA", (w * FRAMES, h * 4))
 for d in range(4):
-    for f in range(3):
+    for f in range(FRAMES):
         sheet.paste(with_outline(frames[d][f]), (f * w, d * h))
 sheet.save(out)
 print("wrote", out)
