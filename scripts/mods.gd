@@ -3,7 +3,7 @@ extends Node
 ## Built-in packs live in res://mods, player-installed packs in user://mods.
 ## Each pack is a folder with mod.json plus any number of .json data files.
 
-const CATEGORIES := ["items", "spells", "enemies", "quests", "dialogue", "maps", "shops", "map_patches", "events"]
+const CATEGORIES := ["items", "spells", "enemies", "quests", "dialogue", "maps", "shops", "map_patches", "events", "sounds", "music"]
 const Quill := preload("res://scripts/quill.gd")
 const CONFIG_PATH := "user://mods.cfg"
 
@@ -121,6 +121,8 @@ func _load_pack(m: Dictionary) -> void:
 			elif CATEGORIES.has(key):
 				for id in d[key]:
 					var def = d[key][id]
+					if typeof(def) == TYPE_STRING and (key == "sounds" or key == "music"):
+						def = {"file": def}
 					if typeof(def) == TYPE_DICTIONARY:
 						def["_mod"] = m.id
 					data[key][id] = def
@@ -165,6 +167,32 @@ func spell(id: String) -> Dictionary:
 	return data.spells.get(id, {})
 
 ## Loads a picture that ships inside a story pack, e.g. texture("art_test", "art/wren.png").
+var _audio_cache := {}
+
+## A sound or music track by name ("sounds" / "music" in a pack's JSON: name -> file, .ogg or .mp3).
+## Later packs override earlier ones, so a mod can replace any of the main story's sounds.
+func audio(kind: String, id: String) -> AudioStream:
+	var def = data.get(kind, {}).get(id)
+	if typeof(def) != TYPE_DICTIONARY:
+		return null
+	var path: String = get_manifest(def.get("_mod", "")).get("path", "res://mods/" + str(def.get("_mod", ""))) + "/" + str(def.file)
+	if _audio_cache.has(path):
+		return _audio_cache[path]
+	var stream: AudioStream = null
+	if path.get_extension().to_lower() == "ogg":
+		stream = AudioStreamOggVorbis.load_from_file(path)
+		if stream:
+			stream.loop = kind == "music" or def.get("loop", false)
+	elif path.get_extension().to_lower() == "mp3":
+		var mp3 := AudioStreamMP3.new()
+		mp3.data = FileAccess.get_file_as_bytes(path)
+		mp3.loop = kind == "music" or def.get("loop", false)
+		stream = mp3 if mp3.data.size() > 0 else null
+	if stream == null:
+		errors.append("Missing sound: " + path + " (use .ogg or .mp3)")
+	_audio_cache[path] = stream
+	return stream
+
 func texture(mod_id: String, rel: String) -> Texture2D:
 	var path: String = get_manifest(mod_id).get("path", "res://mods/" + mod_id) + "/" + rel
 	if _tex_cache.has(path):

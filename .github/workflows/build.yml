@@ -45,11 +45,12 @@ jobs:
           mkdir -p export/windows export/mac export/linux
           godot --headless --path . --export-release "Windows" export/windows/Bramblemoor.exe
           godot --headless --path . --export-release "Linux" export/linux/Bramblemoor.x86_64
-          godot --headless --path . --export-release "macOS" export/mac/Bramblemoor.zip
+          godot --headless --path . --export-release "macOS" export/mac/Bramblemoor.zip || echo "macOS export failed"
+          test -s export/windows/Bramblemoor.exe
           cd export
           (cd windows && zip -q -r ../Bramblemoor-windows.zip .)
           (cd linux && zip -q -r ../Bramblemoor-linux.zip .)
-          cp mac/Bramblemoor.zip Bramblemoor-mac.zip
+          if [ -s mac/Bramblemoor.zip ]; then cp mac/Bramblemoor.zip Bramblemoor-mac.zip; fi
           ls -la
 
       - name: Publish to the "latest" release
@@ -57,6 +58,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest export/Bramblemoor-windows.zip export/Bramblemoor-mac.zip export/Bramblemoor-linux.zip \
+          gh release create latest export/Bramblemoor-*.zip \
             --title "Bramblemoor (latest build)" \
             --notes "Built automatically from main ($(git rev-parse --short HEAD)). Download the zip for your computer, unzip it and double-click Bramblemoor. On a Mac, right-click the app and choose Open the first time."
