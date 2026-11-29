@@ -17,6 +17,118 @@
    },
    "entities": [
     {
+     "type": "sprite",
+     "image": "art/gloomhollow/walls_0.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 30.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/decor_1.png",
+     "x": 397.5,
+     "y": 0.0,
+     "base_y": 57.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/walls_1.png",
+     "x": 0.0,
+     "y": 12.0,
+     "base_y": 62.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/decor_2.png",
+     "x": 1150.5,
+     "y": 63.0,
+     "base_y": 89.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/walls_2.png",
+     "x": 0.0,
+     "y": 42.5,
+     "base_y": 94.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/walls_3.png",
+     "x": 0.0,
+     "y": 76.0,
+     "base_y": 126.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/walls_4.png",
+     "x": 246.0,
+     "y": 105.0,
+     "base_y": 158.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/decor_5.png",
+     "x": 361.5,
+     "y": 170.5,
+     "base_y": 185.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/walls_5.png",
+     "x": 438.0,
+     "y": 140.0,
+     "base_y": 190.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/decor_6.png",
+     "x": 297.5,
+     "y": 203.0,
+     "base_y": 217.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/walls_6.png",
+     "x": 0.0,
+     "y": 173.0,
+     "base_y": 222.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/decor_7.png",
+     "x": 873.5,
+     "y": 214.5,
+     "base_y": 249.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/walls_7.png",
+     "x": 0.0,
+     "y": 205.5,
+     "base_y": 254.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/decor_8.png",
+     "x": 73.5,
+     "y": 247.5,
+     "base_y": 281.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/walls_8.png",
+     "x": 0.0,
+     "y": 235.0,
+     "base_y": 286.4
+    },
+    {
+     "type": "sprite",
+     "image": "art/gloomhollow/walls_9.png",
+     "x": 0.0,
+     "y": 263.0,
+     "base_y": 318.4
+    },
+    {
      "type": "enemy",
      "enemy": "goblin",
      "x": 6,
@@ -76,104 +188,121 @@
      "art": "barrel",
      "x": 37,
      "y": 2,
-     "text": "Stolen mail, sorted by how tasty it smells."
+     "text": "Stolen ale. The goblins have been at it. So, by the smell, has a goat.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "torch",
      "x": 12,
-     "y": 1
+     "y": 1,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "torch",
      "x": 20,
-     "y": 1
+     "y": 1,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "torch",
      "x": 26,
-     "y": 1
+     "y": 1,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "torch",
      "x": 6,
-     "y": 8
+     "y": 8,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "torch",
      "x": 18,
-     "y": 8
+     "y": 8,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "torch",
      "x": 36,
-     "y": 8
+     "y": 8,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "crystal",
      "x": 2,
-     "y": 8
+     "y": 8,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "crystal",
      "x": 24,
-     "y": 8
+     "y": 8,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "crystal",
      "x": 11,
-     "y": 5
+     "y": 5,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "bones",
      "x": 9,
-     "y": 6
+     "y": 6,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "bones",
      "x": 27,
-     "y": 7
+     "y": 7,
+     "baked": true
     },
     {
      "type": "decor",
-     "art": "mail_sacks",
+     "art": "sacks",
      "x": 36,
      "y": 2,
-     "text": "Stolen mail sacks. Someone has been licking the stamps."
+     "text": "A royal mail sack among the goblin junk, slit open. Empty, apart from a very offended spider.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "crate_stack",
      "x": 38,
-     "y": 7
+     "y": 7,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "campfire",
      "x": 33,
-     "y": 6
+     "y": 6,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "banner",
      "x": 32,
-     "y": 1
+     "y": 1,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "banner",
      "x": 34,
-     "y": 1
+     "y": 1,
+     "baked": true
     },
     {
      "type": "trigger",
@@ -207,7 +336,8 @@
     "#_____________##______________#________#",
     "########################################"
    ],
-   "ambience": "cave_drips"
+   "ambience": "cave_drips",
+   "backdrop": "art/gloomhollow/ground.jpg"
   }
  }
 }

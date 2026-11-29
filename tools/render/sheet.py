@@ -31,6 +31,6 @@ w, h = frames[0][0].size
 sheet = Image.new("RGBA", (w * FRAMES, h * 4))
 for d in range(4):
     for f in range(FRAMES):
-        sheet.paste(with_outline(frames[d][f]), (f * w, d * h))
+        sheet.paste(frames[d][f], (f * w, d * h))
 sheet.save(out)
 print("wrote", out)

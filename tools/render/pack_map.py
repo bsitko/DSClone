@@ -23,11 +23,13 @@ for name, m in sorted(info["meta"].items(), key=lambda kv: kv[1]["base_y"]):
 data = json.load(open(map_file))
 mp = data["maps"][map_id]
 mp["backdrop"] = "art/%s/ground.jpg" % map_id
-ents = [e for e in mp["entities"] if e.get("type") != "sprite"]
+# drop the sprites from an earlier render of this map, keep hand-placed ones (like a body by a cart)
+ents = [e for e in mp["entities"] if not (e.get("type") == "sprite" and str(e.get("image", "")).startswith("art/%s/" % map_id))]
 for i, e in enumerate(ents):
     e.pop("baked", None)
+rendered = [e for e in ents if e.get("type") != "sprite"]   # map3d numbers entities without sprites
 for i in info["baked"]:
-    ents[i]["baked"] = True     # drawn by the render; still collides and can be read
+    rendered[i]["baked"] = True     # drawn by the render; still collides and can be read
 mp["entities"] = sprites + ents
 json.dump(data, open(map_file, "w"), indent=1)
 print("packed", len(sprites), "sprites into", map_file)

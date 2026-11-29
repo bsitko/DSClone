@@ -6,8 +6,8 @@
    "life": "butterflies",
    "spawns": {
     "start": [
-     6,
-     14
+     35,
+     5
     ],
     "east": [
      37,
@@ -287,7 +287,7 @@
     {
      "type": "npc",
      "id": "odo",
-     "name": "Postmaster Odo",
+     "name": "Odo",
      "x": 7,
      "y": 5,
      "talk": "odo",
@@ -326,8 +326,8 @@
      "type": "npc",
      "id": "marla",
      "name": "Marla",
-     "x": 35,
-     "y": 5,
+     "x": 37,
+     "y": 6,
      "talk": "marla",
      "look": {
       "skin": "efc49c",
@@ -365,7 +365,7 @@
      "id": "kid",
      "name": "Tam",
      "x": 16,
-     "y": 11,
+     "y": 16,
      "talk": "tam",
      "look": {
       "skin": "8d5524",
@@ -377,27 +377,27 @@
       "belt": "6e5a3a",
       "sheet": "art/tam.png"
      },
-     "wander": 3
+     "wander": 1
     },
     {
      "type": "sign",
      "x": 3,
      "y": 6,
-     "text": "BRAMBLEMOOR POST. Letters, parcels, and the occasional goat.",
+     "text": "MOSSBURY POST STATION. Royal post only. No loitering, no goats.",
      "baked": true
     },
     {
      "type": "sign",
      "x": 8,
      "y": 14,
-     "text": "Wren's cottage. Please knock. Wren is probably out delivering something.",
+     "text": "Old Nell's. Mind the goat. Mind the roof. Mind the goat on the roof.",
      "baked": true
     },
     {
      "type": "sign",
      "x": 38,
      "y": 14,
-     "text": "East: Whisperwood. Beware of rats, goblins, and the hermit's opinions.",
+     "text": "East: the Whisperwood road. Beware of rats, goblins, and the hermit's opinions.",
      "baked": true
     },
     {
@@ -406,7 +406,8 @@
      "x": 17,
      "y": 9,
      "text": "The village well. A bucket, a rope, and somebody's lost boot.",
-     "baked": true
+     "baked": true,
+     "event": "well"
     },
     {
      "type": "decor",
@@ -428,7 +429,7 @@
      "x": 2,
      "y": 13,
      "secret": true,
-     "hint": "The soil behind the cottage has been dug before... you'd need a shovel.",
+     "hint": "The soil behind Old Nell's has been dug before... you'd need a shovel.",
      "do": [
       {
        "do": "give_item",
@@ -436,13 +437,10 @@
       },
       {
        "do": "message",
-       "text": "Grandpa Fennick's legendary frying pan!"
-      },
-      {
-       "do": "complete_quest",
-       "quest": "shovel"
+       "text": "Grandpa Fennick's legendary frying pan! Press I to swap it in."
       }
-     ]
+     ],
+     "event": "found_pan"
     },
     {
      "type": "bush",
@@ -474,7 +472,9 @@
      "w": 1,
      "h": 2,
      "to": "whisperwood",
-     "spawn": "west"
+     "spawn": "west",
+     "if": "flag pig_in_woods",
+     "blocked": "Hobb has the east road shut. Wren has no business in the woods. Yet."
     },
     {
      "type": "npc",
@@ -500,8 +500,8 @@
      "type": "npc",
      "id": "nell",
      "name": "Old Nell",
-     "x": 16,
-     "y": 10,
+     "x": 9,
+     "y": 15,
      "talk": "nell",
      "look": {
       "skin": "d9b08c",
@@ -516,7 +516,7 @@
       "hat_color": "5e5446",
       "sheet": "art/nell.png"
      },
-     "wander": 2
+     "wander": 1
     },
     {
      "type": "npc",
@@ -543,7 +543,6 @@
      "art": "mailbox",
      "x": 10,
      "y": 5,
-     "save": true,
      "text": "One of the Queen's post boxes. Someone has posted a turnip.",
      "baked": true
     },
@@ -552,7 +551,7 @@
      "art": "cart",
      "x": 13,
      "y": 5,
-     "text": "The mail cart. One wheel squeaks in the key of G.",
+     "text": "The post station's cart. One wheel squeaks in the key of G.",
      "baked": true
     },
     {
@@ -567,7 +566,8 @@
      "art": "crate_stack",
      "x": 2,
      "y": 5,
-     "baked": true
+     "baked": true,
+     "event": "charcoal_pile"
     },
     {
      "type": "decor",
@@ -575,7 +575,8 @@
      "x": 16,
      "y": 3,
      "text": "Fresh turnips, slightly less fresh turnips, and one suspicious cabbage.",
-     "baked": true
+     "baked": true,
+     "event": "stall"
     },
     {
      "type": "decor",
@@ -661,7 +662,7 @@
      "art": "laundry",
      "x": 12,
      "y": 12,
-     "text": "Wren's washing. The socks are not a matching set.",
+     "text": "Old Nell's washing. Something has been chewing the socks. Something with horns.",
      "baked": true
     },
     {
@@ -676,14 +677,17 @@
      "art": "bench",
      "x": 12,
      "y": 14,
-     "baked": true
+     "baked": true,
+     "save": true,
+     "text": "A bench with a view of the pond. Good for sitting and thinking about nothing."
     },
     {
      "type": "decor",
      "art": "hay",
      "x": 24,
      "y": 11,
-     "baked": true
+     "baked": true,
+     "event": "hay"
     },
     {
      "type": "decor",
@@ -697,7 +701,7 @@
      "art": "scarecrow",
      "x": 23,
      "y": 13,
-     "text": "The scarecrow is wearing Farmer Wat's second-best hat.",
+     "text": "The scarecrow wears Farmer Wat's second-best hat. Its face says it has watched the pig escape before.",
      "baked": true
     },
     {
@@ -769,6 +773,146 @@
      "x": 36,
      "y": 14,
      "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "id": "pond_edge",
+     "x": 13,
+     "y": 14,
+     "event": "frog",
+     "if": "quest frog active"
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "id": "goat_spot",
+     "x": 5,
+     "y": 14,
+     "w": 2,
+     "event": "goat",
+     "if": "quest goat active"
+    },
+    {
+     "type": "npc",
+     "id": "goat",
+     "name": "Butterball",
+     "x": 6,
+     "y": 11,
+     "z": 2,
+     "face": 0,
+     "event": "goat_roof",
+     "if": "not flag goat_down",
+     "look": {
+      "sheet": "art/goat.png"
+     }
+    },
+    {
+     "type": "npc",
+     "id": "goat_down",
+     "name": "Butterball",
+     "x": 3,
+     "y": 16,
+     "wander": 2,
+     "event": "goat_pet",
+     "if": "flag goat_down",
+     "look": {
+      "sheet": "art/goat.png"
+     }
+    },
+    {
+     "type": "npc",
+     "id": "pig",
+     "name": "Gertrude",
+     "x": 22,
+     "y": 14,
+     "event": "pig_poke",
+     "if": "quest pig active and not flag pig_in_woods",
+     "look": {
+      "sheet": "art/pig.png"
+     },
+     "flee": [
+      [
+       16,
+       12
+      ],
+      [
+       12,
+       10
+      ],
+      [
+       3,
+       10
+      ],
+      [
+       4,
+       17
+      ],
+      [
+       8,
+       18
+      ],
+      [
+       16,
+       18
+      ],
+      [
+       21,
+       16
+      ],
+      [
+       30,
+       16
+      ],
+      [
+       39,
+       15
+      ]
+     ],
+     "flee_event": "pig",
+     "flee_range": 52
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "id": "cellar_rat0",
+     "x": 33,
+     "y": 1,
+     "if": "quest tab stage 1",
+     "on_death": [
+      {
+       "do": "add_counter",
+       "counter": "cellar_rats"
+      }
+     ]
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "id": "cellar_rat1",
+     "x": 36,
+     "y": 1,
+     "if": "quest tab stage 1",
+     "on_death": [
+      {
+       "do": "add_counter",
+       "counter": "cellar_rats"
+      }
+     ]
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "id": "cellar_rat2",
+     "x": 38,
+     "y": 3,
+     "if": "quest tab stage 1",
+     "on_death": [
+      {
+       "do": "add_counter",
+       "counter": "cellar_rats"
+      }
+     ]
     }
    ],
    "tiles": [

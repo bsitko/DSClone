@@ -16,6 +16,18 @@ var target := Vector2.ZERO
 var wait_t := 0.0
 var walk_t := 0.0
 var face := 0
+# runaway animals ("flee": [[x, y], ...] in tiles): bolt to the next spot whenever you get close
+var flee_i := 0
+var fleeing := false
+
+## Columns in a rendered sheet: stand, walk frames, then cast and swing for people.
+## 9 = people (6-step walk), 7 = animals (6-step trot), 3-5 = older 2-step sheets.
+static func walk_count(hframes: int) -> int:
+	if hframes >= 9:
+		return hframes - 3
+	if hframes == 7:
+		return 6
+	return 2
 
 func setup(w, entity: Dictionary) -> void:
 	world = w
@@ -27,6 +39,8 @@ func is_done() -> bool:
 	return Game.broken.has(key)
 
 func _ready() -> void:
+	if e.has("z"):
+		z_index = int(e.z)   # e.g. a goat up on a roof, drawn over the house
 	collision_layer = 1
 	collision_mask = 0
 	var shape := CollisionShape2D.new()
@@ -67,6 +81,11 @@ func _ready() -> void:
 			shape.position = Vector2(0, -8)
 			sprite.texture = Art.make_prop("chest_open" if is_done() else "chest")
 			sprite.offset = Vector2(0, -16)
+		_ when e.get("art", "") == "none":
+			# an invisible spot you can look at or use (a pond's edge, a hay pile in the backdrop)
+			rect.size = Vector2(float(e.get("w", 1)) * 28.0, float(e.get("h", 1)) * 20.0)
+			shape.position = Vector2(0, -6)
+			collision_layer = 0 if e.get("walk", true) else 1
 		_:
 			var art_name: String = e.get("art", kind)
 			var tex = DecorArt.make(art_name, int(e.get("variant", 0)))
@@ -109,7 +128,9 @@ func _process(delta: float) -> void:
 	if kind == "npc":
 		if not e.get("look", {}).has("sheet"):
 			sprite.position.y = -0.5 if int(bob_t * 2) % 2 == 0 else 0.0
-		if float(e.get("wander", 0)) > 0.0:
+		if e.has("flee"):
+			_flee(delta)
+		elif float(e.get("wander", 0)) > 0.0:
 			_wander(delta)
 
 func _wander(delta: float) -> void:
@@ -131,8 +152,51 @@ func _wander(delta: float) -> void:
 	var step := to.normalized() * 26.0 * delta
 	global_position += step
 	face = (2 if to.x < 0 else 3) if abs(to.x) > abs(to.y) else (1 if to.y < 0 else 0)
-	walk_t += delta * 6.0
-	sprite.frame = face * sprite.hframes + 1 + int(walk_t) % 2
+	var wn: int = walk_count(sprite.hframes)
+	walk_t += delta * (9.0 if wn > 2 else 6.0)
+	sprite.frame = face * sprite.hframes + 1 + int(walk_t) % wn
+
+func _flee_counter() -> String:
+	return str(e.get("flee_counter", str(e.get("id", "critter")) + "_run"))
+
+func _flee_spot(i: int) -> Vector2:
+	if i == 0:
+		return home
+	var t: Array = e.flee[i - 1]
+	return Vector2((float(t[0]) + 0.5) * 32.0, (float(t[1]) + 1.0) * 32.0 - 8.0)
+
+func _flee(delta: float) -> void:
+	if home == Vector2.ZERO:
+		home = global_position
+		flee_i = min(int(Game.counters.get(_flee_counter(), 0)), e.flee.size())
+		global_position = _flee_spot(flee_i)
+		target = global_position
+	var p = world.player
+	if not fleeing:
+		if p and flee_i < e.flee.size() and not Game.in_dialogue and p.global_position.distance_to(global_position) < float(e.get("flee_range", 44)):
+			flee_i += 1
+			Game.counters[_flee_counter()] = flee_i
+			target = _flee_spot(flee_i)
+			fleeing = true
+			Audio.play(str(e.get("flee_sound", "")))
+		else:
+			# idle: face the player when close, otherwise snuffle about
+			if p and p.global_position.distance_to(global_position) < 90.0:
+				var to_p: Vector2 = p.global_position - global_position
+				face = (2 if to_p.x < 0 else 3) if abs(to_p.x) > abs(to_p.y) else (1 if to_p.y < 0 else 0)
+			sprite.frame = face * sprite.hframes
+			return
+	var to := target - global_position
+	if to.length() < 3.0:
+		global_position = target
+		fleeing = false
+		if e.has("flee_event"):
+			Game.fire("%s_%d" % [e.flee_event, flee_i])
+		return
+	global_position += to.normalized() * min(to.length(), float(e.get("flee_speed", 120)) * delta)
+	face = (2 if to.x < 0 else 3) if abs(to.x) > abs(to.y) else (1 if to.y < 0 else 0)
+	walk_t += delta * 14.0
+	sprite.frame = face * sprite.hframes + 1 + int(walk_t) % walk_count(sprite.hframes)
 
 func _pick_target() -> void:
 	var r := float(e.get("wander", 0)) * 32.0
@@ -164,8 +228,12 @@ func interact() -> void:
 			var to_p: Vector2 = world.player.global_position - global_position
 			var f := (2 if to_p.x < 0 else 3) if abs(to_p.x) > abs(to_p.y) else (1 if to_p.y < 0 else 0)
 			sprite.frame = f * sprite.hframes
+			if fleeing:
+				return
 			if e.has("talk"):
 				Game.start_dialogue(e.talk, e.get("name", ""))
+			elif e.has("event"):
+				Game.fire(e.event)
 		"sign":
 			Game._run_script({"nodes": {"start": [{"t": "line", "who": "", "text": e.get("text", "...")}]}}, "")
 		"chest":
@@ -190,7 +258,11 @@ func interact() -> void:
 		"bush":
 			Game.message.emit(e.get("hint", "A thick, dry bramble. It looks like it would burn."))
 		_:
-			if e.has("text"):
+			if e.has("talk"):
+				Game.start_dialogue(e.talk, e.get("name", ""))
+			elif e.has("event") and not e.has("do"):
+				Game.fire(e.event)
+			elif e.has("text"):
 				Game._run_script({"nodes": {"start": [{"t": "line", "who": "", "text": e.text}]}}, "")
 
 ## Melee swing.

@@ -44,6 +44,7 @@ var sliding := false
 var slide_tween: Tween
 var triggers: Array = []   # [{rect, e, inside}]
 var warps: Array = []
+var flagged: Array = []    # [{e, node}] entities with an "if" condition, re-checked as the story moves
 
 func _ready() -> void:
 	atlas = Art.make_atlas()
@@ -115,6 +116,7 @@ func _build(map_id: String) -> void:
 			c.queue_free()
 	triggers.clear()
 	warps.clear()
+	flagged.clear()
 	occupied.clear()
 	for e in map.get("entities", []):
 		if e.has("x"):
@@ -246,9 +248,17 @@ func _cast_oval(c: Vector2, r: Vector2) -> void:
 func _tile_pos(e: Dictionary) -> Vector2:
 	return Vector2((float(e.get("x", 0)) + 0.5) * T, (float(e.get("y", 0)) + 1.0) * T)
 
-func _spawn_entity(e: Dictionary) -> void:
-	if e.has("if") and not Game.check(_cond(e["if"])):
-		return
+func _spawn_entity(e: Dictionary) -> Node:
+	var kind: String = e.get("type", "")
+	if e.has("if") and not kind in ["warp", "trigger"]:
+		var f := {"e": e, "node": null, "c": _cond(e["if"])}
+		flagged.append(f)
+		if Game.check(f.c):
+			f.node = _spawn_entity_now(e)
+		return f.node
+	return _spawn_entity_now(e)
+
+func _spawn_entity_now(e: Dictionary) -> Node:
 	var kind: String = e.get("type", "")
 	match kind:
 		"enemy":
@@ -258,6 +268,7 @@ func _spawn_entity(e: Dictionary) -> void:
 			en.setup(self, e.get("enemy", "rat"), e)
 			en.position = _tile_pos(e) - Vector2(0, 8)
 			entities.add_child(en)
+			return en
 		"sprite":
 			var tex := Mods.texture(map.get("_mod", ""), e.image)
 			if tex:
@@ -270,6 +281,7 @@ func _spawn_entity(e: Dictionary) -> void:
 				holder.position = Vector2(float(e.x), float(e.base_y))
 				holder.add_child(sp)
 				entities.add_child(holder)
+				return holder
 		"warp", "trigger":
 			var r := Rect2(float(e.get("x", 0)) * T, float(e.get("y", 0)) * T, float(e.get("w", 1)) * T, float(e.get("h", 1)) * T)
 			(warps if kind == "warp" else triggers).append({"rect": r, "e": e, "inside": true})
@@ -278,6 +290,8 @@ func _spawn_entity(e: Dictionary) -> void:
 			p.setup(self, e)
 			p.position = _tile_pos(e) - Vector2(0, 0 if kind in ["crack", "bush"] else 8)
 			entities.add_child(p)
+			return p
+	return null
 
 ## Entity conditions can be written as Quill text ("quest parcel active") or as JSON.
 func _cond(c):
@@ -286,9 +300,22 @@ func _cond(c):
 		return q._cond(c, 0)
 	return c
 
-## Re-check which conditional NPCs should exist (after story changes).
+## Re-check which conditional characters and things should exist (after story changes), so a
+## goat can come down off a roof or goblins can appear without reloading the map.
 func _refresh_flagged() -> void:
-	pass
+	for f in flagged:
+		var ok := Game.check(f.c)
+		var alive: bool = f.node != null and is_instance_valid(f.node) and not f.node.is_queued_for_deletion()
+		if ok and not alive and not (f.e.get("type", "") == "enemy" and f.e.has("id") and Game.broken.has(Game.map_id + ":" + str(f.e.id))):
+			f.node = _spawn_entity_now(f.e)
+			if f.node and world_ready():
+				puff(f.node.global_position + Vector2(0, -10))
+		elif not ok and alive:
+			f.node.queue_free()
+			f.node = null
+
+func world_ready() -> bool:
+	return player != null and not sliding
 
 func _physics_process(_delta: float) -> void:
 	if player == null or map.is_empty():
@@ -297,6 +324,11 @@ func _physics_process(_delta: float) -> void:
 	var p: Vector2 = player.global_position
 	for w in warps:
 		if w.rect.has_point(p):
+			if w.e.has("if") and not Game.check(_cond(w.e["if"])):
+				if not w.inside and w.e.has("blocked"):
+					Game.message.emit(w.e.blocked)
+				w.inside = true
+				continue
 			if not w.inside and not sliding:
 				w.inside = true
 				call_deferred("load_map", w.e.to, w.e.get("spawn", "start"))

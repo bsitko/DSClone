@@ -443,6 +443,117 @@ def chest(tx, ty):
     return [bevel(box((bx, by, 0.25), (0.7, 0.45, 0.5), M("oak"))), box((bx, by - 0.23, 0.35), (0.72, 0.02, 0.06), M("iron"))]
 
 
+def cauldron(tx, ty):
+    bx, by, _ = W_(tx, ty)
+    o = []
+    for k in range(3):   # tripod of sticks over a fire ring
+        a = k * math.tau / 3 + 0.3
+        o.append(limb((bx + math.cos(a) * 0.45, by + math.sin(a) * 0.4, 0.0), (bx, by, 1.05), 0.03, 0.025, M("bark")))
+    o.append(ball((bx, by, 0.42), 0.3, M("iron"), scale=(1, 1, 0.85), subdiv=3))
+    o.append(cyl((bx, by, 0.62), 0.24, 0.03, tex_mat("soup", "#5a6a2a", "#2e3a14", rough=0.3, scale=12, var=0.6, bump=0.2), verts=16))
+    for k in range(7):
+        a = k * math.tau / 7
+        o.append(ball((bx + math.cos(a) * 0.42, by + math.sin(a) * 0.36, 0.06), 0.09, M("stone"), subdiv=1, displace=0.03, seed=k))
+    return o
+
+
+def log_(tx, ty):
+    bx, by, _ = W_(tx, ty)
+    o = [cyl((bx, by, 0.2), 0.2, 1.5, M("bark"), rot=(0, math.pi / 2, 0.15), verts=14)]
+    for sx in (-1, 1):
+        o.append(cyl((bx + sx * 0.75, by + sx * 0.11, 0.2), 0.18, 0.02, tex_mat("endgrain", "#c8a070", "#7a5a34", scale=30, bump=0.3),
+                     rot=(0, math.pi / 2, 0.15), verts=14))
+    o += mushrooms(tx + 0.25, ty + 0.15, few=True)
+    return o
+
+
+def mushrooms(tx, ty, few=False):
+    bx, by, _ = W_(tx, ty)
+    cap = tex_mat("mushcap", "#b8562e", "#6e2e16", rough=0.5, scale=8, var=0.4, bump=0.2)
+    stem = tex_mat("mushstem", "#efe4cc", "#c8b896", rough=0.7, var=0.2, bump=0.1)
+    o = []
+    rnd = random.Random(int(tx * 13 + ty))
+    for k in range(2 if few else 5):
+        x, y, h = bx + rnd.uniform(-0.25, 0.25), by + rnd.uniform(-0.15, 0.15), rnd.uniform(0.08, 0.18)
+        o.append(cyl((x, y, h / 2), 0.025, h, stem, verts=8))
+        o.append(ball((x, y, h), rnd.uniform(0.05, 0.09), cap, scale=(1, 1, 0.55), subdiv=2))
+    return o
+
+
+def cart_wrecked(tx, ty):
+    """The royal post cart, tipped on its side across the road, one wheel off, its door kicked in."""
+    bx, by, _ = W_(tx, ty)
+    blue = tex_mat("royal_blue", "#2f4a7a", "#1a2a48", rough=0.6, scale=10, var=0.4, bump=0.3, grain='X')
+    o = []
+    # the box on its side: floor stands up as a wall facing us
+    o.append(bevel(box((bx, by + 0.1, 0.55), (1.7, 0.12, 1.1), blue)))
+    o.append(bevel(box((bx, by - 0.45, 0.06), (1.7, 1.0, 0.12), blue)))
+    o.append(box((bx + 0.86, by - 0.2, 0.4), (0.06, 0.6, 0.8), M("wood")))
+    o.append(cyl((bx - 0.2, by + 0.05, 0.55), 0.18, 0.03, M("brass"), rot=(math.pi / 2, 0, 0), verts=20))   # the crown medallion
+    # one wheel still on, flat to the sky; one wheel rolled off into the grass
+    bpy.ops.mesh.primitive_torus_add(location=(bx + 0.3, by + 0.25, 1.15), major_radius=0.45, minor_radius=0.03)
+    o.append(assign(bpy.context.object, M("iron")))
+    o.append(cyl((bx + 0.3, by + 0.25, 1.15), 0.45, 0.06, M("oak"), verts=16))
+    bpy.ops.mesh.primitive_torus_add(location=(bx + 1.5, by - 0.9, 0.05), major_radius=0.45, minor_radius=0.03)
+    o.append(assign(bpy.context.object, M("iron")))
+    o.append(cyl((bx + 1.5, by - 0.9, 0.05), 0.45, 0.06, M("oak"), verts=16))
+    o.append(limb((bx - 0.85, by - 0.2, 0.15), (bx - 1.9, by - 0.6, 0.05), 0.04, 0.035, M("oak")))   # broken shaft
+    for k in range(4):   # strewn letters
+        o.append(box((bx - 0.6 + k * 0.45, by - 1.0 - (k % 2) * 0.3, 0.01), (0.22, 0.16, 0.005), M("cloth"), rot=(0, 0, k * 0.7)))
+    return o
+
+
+def sacks(tx, ty):
+    bx, by, _ = W_(tx, ty)
+    o = []
+    for k, (dx, dy, r) in enumerate(((-0.25, 0, 0.3), (0.25, 0.05, 0.27), (0.0, -0.3, 0.24))):
+        o.append(ball((bx + dx, by + dy, r * 0.8), r, M("cloth"), scale=(1, 0.9, 1.1), subdiv=3, displace=0.04, seed=k))
+        o.append(cyl((bx + dx, by + dy, r * 1.7), r * 0.35, 0.12, M("cloth"), verts=10))
+    return o
+
+
+def torch(tx, ty):
+    bx, by, _ = W_(tx, ty)
+    return [limb((bx, by, 0.0), (bx, by, 1.1), 0.04, 0.035, M("bark")),
+            cyl((bx, by, 1.12), 0.07, 0.12, M("rope"), verts=10),
+            ball((bx, by, 1.25), 0.08, M("flame"), scale=(1, 1, 1.8), subdiv=2)]
+
+
+def campfire(tx, ty):
+    bx, by, _ = W_(tx, ty)
+    o = []
+    for k in range(8):
+        a = k * math.tau / 8
+        o.append(ball((bx + math.cos(a) * 0.4, by + math.sin(a) * 0.34, 0.06), 0.1, M("stone"), subdiv=1, displace=0.03, seed=k))
+    for k in range(4):
+        a = k * math.tau / 4 + 0.4
+        o.append(limb((bx + math.cos(a) * 0.3, by + math.sin(a) * 0.25, 0.05), (bx, by, 0.3), 0.04, 0.03, M("bark")))
+    o.append(ball((bx, by, 0.2), 0.14, M("flame"), scale=(1, 1, 1.6), subdiv=2))
+    return o
+
+
+def bones(tx, ty):
+    bx, by, _ = W_(tx, ty)
+    bone = tex_mat("bone", "#e8dfc8", "#b0a283", rough=0.6, var=0.3, bump=0.2)
+    o = [ball((bx, by, 0.1), 0.12, bone, scale=(1, 1.1, 0.9), subdiv=2)]
+    for k in range(3):
+        a = k * 1.3
+        o.append(limb((bx + 0.2 + math.cos(a) * 0.1, by + math.sin(a) * 0.2, 0.03),
+                      (bx + 0.2 + math.cos(a) * 0.45, by + math.sin(a) * 0.3, 0.03), 0.025, 0.025, bone))
+    return o
+
+
+def crystal(tx, ty):
+    bx, by, _ = W_(tx, ty)
+    cm = _emit("crystal", "#8fc7e8", 1.2)
+    o = []
+    for k, (dx, h, lean) in enumerate(((0, 0.6, 0), (0.15, 0.4, 0.4), (-0.14, 0.35, -0.45))):
+        c = cyl((bx + dx, by, h / 2), 0.08, h, cm, r2=0.0, verts=6)
+        c.rotation_euler = (0, lean, 0)
+        o.append(c)
+    return o
+
+
 DECOR = {
     "well": well, "barrel": barrel, "crate": crate, "lantern": lantern_post, "cart": cart, "stall": stall,
     "bench": bench, "table": table, "anvil": anvil, "hay": hay, "pumpkins": pumpkins, "scarecrow": scarecrow,
@@ -453,4 +564,7 @@ DECOR = {
     "flower_box": lambda x, y: flower_box(x, y, seed=int(x * 7 + y)),
     "sunflower": lambda x, y: sunflower(x, y, seed=int(x * 7 + y)),
     "sign": signpost,
+    "cauldron": cauldron, "log": log_, "mushrooms": mushrooms, "rock": lambda x, y: rock(x, y, 0.4, seed=int(x * 5 + y)),
+    "cart_wrecked": cart_wrecked, "sacks": sacks, "mail_sacks": sacks, "torch": torch, "campfire": campfire,
+    "bones": bones, "crystal": crystal,
 }

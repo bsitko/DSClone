@@ -1,242 +1,566 @@
-# Return to Sender, Chapter 1: Morning Rounds
+# Return to Sender, Chapter 1: Mossbury
 # Written in Quill, Bramblemoor's story language. See docs/QUILL.md.
+#
+# A slow week of odd jobs. Wren is broke, hungover and bitter, and better than he lets on.
+# Nothing about the crown turns up until the very last scene.
+# Kindness is counted quietly (add kindness) and the village remembers.
 
 # ------------------------------------------------------------ quests
 
-quest rounds "Morning Rounds"
-    stage 0 "Deliver letters to Brannoc at the smithy and Granny Fennick by the east road."
-    reward give xp 15
-    reward give gold 10
-
-quest parcel "Return to Sender"
-    stage 0 "Ask Old Mugwort in Whisperwood (east of town) about the goblins."
-    stage 1 "Get the Queen's parcel back from the goblins in Gloomhollow Cave."
-    stage 2 "Bring the parcel back to Postmaster Odo."
-    reward give xp 40
-    reward give gold 30
-
-quest rats "Turnip Trouble"
-    stage 0 "Chase off 4 hedge rats in Whisperwood for Marla at the tavern."
-    reward give xp 12
-    reward give item potion 2
-
-quest shovel "Something Buried"
-    stage 0 "Dig behind your own cottage with Granny's shovel (stand on the soil, press E)."
+quest tab "The Tab"
+    stage 0 "Marla wants the room paid for. Haul three buckets from the village well (press E at the well)."
+    stage 1 "Rats are coming up out of Marla's cellar. Chase them off behind the tavern (Space to swing)."
+    stage 2 "Tell Marla the cellar is clear."
     reward give xp 10
 
-# ------------------------------------------------------------ the opening
+quest charcoal "Coal for the Forge"
+    stage 0 "Haul three sacks of charcoal from the crates by the post station to Brannoc's forge."
+    stage 1 "Brannoc's apprentice has gone missing. Again. Find him."
+    stage 2 "Tell Brannoc where his apprentice was."
+    reward give xp 10
+
+quest shovel "Granny's Shovel"
+    stage 0 "Granny Fennick has lost her shovel. Ask around. Kids know everything."
+    stage 1 "Bring the shovel back to Granny Fennick."
+    reward give xp 8
+
+quest frog "Tam's Bet"
+    stage 0 "Tam bets you can't catch the frog in the pond. Press E at the water's edge, south of the bench."
+    reward give xp 5
+
+quest goat "Goat on the Roof"
+    stage 0 "Old Nell's goat Butterball is on her roof again. Get it down. Goats like cabbage, they say."
+    reward give xp 8
+
+quest pig "Two Coppers"
+    stage 0 "Catch Farmer Wat's runaway pig, Gertrude. Get close and she bolts, so keep after her."
+    stage 1 "Gertrude has bolted into Whisperwood. Follow her down the east road."
+    stage 2 "Look around the wrecked cart."
+    reward give xp 25
+
+# ------------------------------------------------------------ the morning after
 
 on start
-    > Mossbury. A sleepy village at the edge of the kingdom of Bramblemoor.
-    > Wren Pickett, junior mail carrier, is late for work. Again.
-    Wren: The post office is just north. Odo is going to make the face.
-
-# ------------------------------------------------------------ Postmaster Odo
-
-dialogue odo "Postmaster Odo"
-== start
-if quest parcel done -> after
-if has parcel -> return
-if quest parcel active -> remind
-if quest rounds done -> parcel_news
-if quest rounds active -> rounds_remind
-Odo: Wren! You're late. You're always late. It's practically tradition.
-Odo: Two letters today. One for Brannoc at the smithy, one for Granny Fennick by the east road.
-give item letter_smith
-give item letter_granny
-start quest rounds
-Odo: And don't read them. Postal Code, section one: we do not read the mail.
-* Not even a little?
-    Odo: Not even the juicy ones.
-* On my way!
-
-== rounds_remind
-Odo: Brannoc's smithy is up the road to the east. Granny Fennick lives by the east road. Shoo.
-
-== parcel_news
-Odo: Ah, Wren. Bad news. The mail cart was robbed on the Whisperwood road last night.
-Odo: Goblins. They took one parcel. Just one. The one addressed to... the Queen.
-Odo: If the castle finds out, I'll be sorting royal socks until I die.
-* I'll get it back.
-    -> accept
-* Why me?
-    Odo: You're the only mail carrier we have. Also the only one who answers to "hey, you."
-    -> accept
-
-== accept
-Odo: Splendid! Old Mugwort the hermit lives in Whisperwood, east of town. He sees everything. Mostly birds, but everything.
-give item letter_hermit
-start quest parcel
-Odo: Oh, and he has mail. First letter in thirty years. Be gentle with him.
-
-== remind
-Odo: Any sign of the parcel? Whisperwood is east. Goblins are usually wherever the shouting is.
-
-== return
-Odo: Is that... THE PARCEL? Wren, you magnificent courier!
-Odo: It's humming. Why is it humming? Did you open it?
-* No! Postal Code, section one.
-    Odo: That's my carrier.
-    set honest
-* Maybe a tiny peek...
-    Odo: WREN!
-    > You peeked. Inside was a bottled thunderstorm. It winked at you.
-    set peeked
-take item parcel
-complete quest parcel
-Odo: I'll send it to the castle with the royal courier. The Queen may even want to meet you.
-Odo: Which is either a great honor or a very fancy way to get arrested.
-notify Chapter 1 complete! Chapter 2 is waiting to be written.
-
-== after
-if flag peeked
-    Odo: The castle wrote back. The letter just says WHO OPENED IT. I said nothing. You owe me.
-else
-    Odo: The castle sent a thank-you note. To me! I'm framing it.
-
-# ------------------------------------------------------------ Brannoc the smith
-
-dialogue brannoc "Brannoc"
-== start
-if has letter_smith -> letter
-Brannoc: Need something hit with a hammer? Or bought?
-* Show me your wares.
-    shop smithy
-* Just saying hi.
-    Brannoc: Hi. Mind the anvil.
-
-== letter
-Brannoc: A letter? For me? Nobody writes to me.
-take item letter_smith
-Brannoc: ...It's a bill. From myself. I forgot I owed me money.
-Brannoc: Here, a coin for your trouble. Come back when you want a real sword instead of a bag of envelopes.
-give gold 5
-add letters
-if letters >= 2
-    complete quest rounds
-
-# ------------------------------------------------------------ Granny Fennick
-
-dialogue fennick "Granny Fennick"
-== start
-if has letter_granny -> letter
-if quest shovel active -> hint
-Granny: Lovely day for it, dear. For what, I couldn't say.
-
-== letter
-Granny: A letter! From my sister in the city. She hates it there. Wonderful.
-take item letter_granny
-Granny: You remind me of my late husband. Terrible cook. Wonderful frying pan.
-Granny: He buried it behind your cottage, you know. Said a pan that good shouldn't fall into the wrong hands.
-Granny: Take my shovel and dig it up. I insist.
-give item shovel
-start quest shovel
-add letters
-if letters >= 2
-    complete quest rounds
-
-== hint
-Granny: Behind your cottage, dear. Where the soil looks fussed with.
+    > Mossbury. A nothing village at the edge of the kingdom of Bramblemoor.
+    > Wren Pickett wakes in the attic of the Tipsy Turnip with a head like a kicked bucket.
+    > The other half of the bed is empty. So is his purse.
+    Wren: She said her name was Rosie. Or Posy. Something with an "osie".
+    Wren: Lovely girl. Took my last three coppers and, somehow, one boot.
+    > He finds the boot in the chamber pot. It's going to be that kind of day.
+    Marla: WREN PICKETT! Get down here! That room isn't paying for itself!
+    notify Walk with WASD or the arrow keys. Press E to talk to people and look at things.
 
 # ------------------------------------------------------------ Marla at the tavern
 
 dialogue marla "Marla"
 == start
-if quest rats done -> done
-if quest rats active -> check
-Marla: Welcome to the Tipsy Turnip! We're closed. Rats.
-Marla: Hedge rats from Whisperwood keep raiding my turnip barrels. Thin them out and I'll make it worth your while.
-* I'll deal with them.
-    start quest rats
-    Marla: Four ought to send a message. Rats understand numbers. Small ones.
-* Rats? No thanks.
-    Marla: Suit yourself. More turnips for them.
+if quest tab done -> done
+if quest tab stage 2 -> paid
+if quest tab active -> remind
+Marla: There he is. The Prince of Mossbury. Your highness owes me for the room, six ales, and a window.
+* What window?
+    Marla: The one you sang through. Not out of. Through.
+* Put it on the tab?
+    Marla: Wren, love, you ARE the tab.
+Marla: Here's how it goes. You work it off. Water first. Three buckets from the well for the trough and the kitchen.
+start quest tab
+Marla: And Wren? Your "lady friend" left a message. She said thanks for the coppers.
+Wren: Generous of her to tell me.
+notify Press Q to see your quests, and I for your things.
 
-== check
-if kill.rat >= 4
-    Marla: You did it! The barrels are safe. Here, for your trouble.
-    complete quest rats
+== remind
+if quest tab stage 0
+    Marla: The well's in the middle of the village, where the roads cross. Three buckets. I'm counting.
 else
-    Marla: Still squeaking out there. Four rats, love. Whisperwood, along the east road.
+    Marla: Rats! Out the back! Big as cats, and twice as rude. Go on, swing that sword of yours.
+
+== paid
+Marla: Cellar's quiet. Water's in. I'd call that a tab paid.
+complete quest tab
+add jobs
+Marla: Here. Two coppers for the rats. Don't spend them on a woman with an "osie".
+* Take the coppers.
+    give gold 2
+    Wren: I'll spend them on a woman with a different name. Variety.
+    Marla: Out.
+* Keep them. You've been short since Hal died.
+    add kindness
+    set kind_marla
+    Marla: ...Don't you go soft on me, Wren Pickett. It's unsettling.
+    Marla: The attic's yours till the end of the week. No charge. And no singing.
+Marla: Folk around here always need a hand. Brannoc, Granny Fennick, Old Nell. Go be useful.
 
 == done
-Marla: Turnip juice? On the house. Don't ask what's in it. It's turnips.
+if flag kind_marla
+    Marla: Still don't know what's got into you. Don't let it out, whatever it is.
+else
+    Marla: Turnip ale? Paid for this time? Look at you. Practically a lord.
 
-# ------------------------------------------------------------ Tam, who knows things
+on well
+    if quest tab stage 0
+        add buckets
+        if buckets >= 3
+            > Third bucket. Your arms have filed a complaint.
+            Wren: That's the lot. Who needs that much water? Nobody in this village washes.
+            Marla: (from the tavern) WREN! The cellar! There are RATS coming up out of the cellar!
+            quest tab stage 1
+            notify Press Space to swing your sword. Rats bite back, so keep moving.
+        else
+            > You haul a bucket of water to the tavern. It sloshes mostly into your boots.
+    else
+        > The village well. A bucket, a rope, and somebody's lost boot. Not yours, for once.
+
+on kill rat
+    if quest tab stage 1 and cellar_rats >= 3
+        Wren: And STAY out. Go live in the hedge like normal rats.
+        quest tab stage 2
+
+# ------------------------------------------------------------ Brannoc the smith
+
+dialogue brannoc "Brannoc"
+== start
+if quest charcoal done -> done
+if quest charcoal stage 2 -> found
+if quest charcoal stage 1 -> missing
+if has charcoal -> sack
+if quest charcoal active -> remind
+Brannoc: Pickett. You look like something the dog brought back up.
+* Got any work?
+    Brannoc: I've got charcoal. It's in crates by the post station, because the burner can't count to "forge".
+    Brannoc: Three sacks. Carry them over and I'll pay you in coin, not advice.
+    start quest charcoal
+* Could you make me a better sword?
+    Brannoc: With what money? Swords are found, lad. On dead men and in old barrows. Not in your purse.
+
+== remind
+Brannoc: Crates by the post station. West end of the square. Three sacks.
+
+== sack
+take item charcoal
+add coal
+if coal >= 3
+    Brannoc: That's three. Good. Now if only my apprentice had your back for lifting.
+    Brannoc: Pip. Skinny lad, gormless face. Haven't seen him since breakfast. Find him for me?
+    quest charcoal stage 1
+else
+    Brannoc: In the bin. Keep them coming.
+
+== missing
+Brannoc: Pip. Find him. He's either asleep or in love, and either way he's useless.
+
+== found
+if flag covered_pip
+    Brannoc: Fetching water for the trough, was he? Since breakfast? Hm.
+    Brannoc: ...You're a terrible liar, Pickett. I like that in a man. Here.
+else
+    Brannoc: Asleep in Wat's hay. Of course he was. I'll wake him with the bellows.
+complete quest charcoal
+add jobs
+give gold 3
+
+== done
+Brannoc: Need something hit with a hammer? I'll be here. Hitting things.
+* Show me what you've got.
+    shop smithy
+* Just passing.
+    Brannoc: Mind the anvil. Everybody walks into the anvil.
+
+on charcoal_pile
+    if quest charcoal stage 0 and not has charcoal
+        > You heave a sack of charcoal onto your shoulder. Your shirt was nearly clean. Was.
+        give item charcoal
+    else if has charcoal
+        Wren: One sack at a time. I'm a man, not a mule. Close, but no.
+    else
+        > Crates of charcoal, waiting for the forge.
+
+on hay
+    if quest charcoal stage 1
+        > A pair of boots sticks out of Farmer Wat's hay. The hay is snoring.
+        Pip: Mmf. Five more minutes, Mum.
+        Wren: Brannoc's been looking for you since breakfast, you lump.
+        Pip: Oh no. Oh NO. Please don't tell him. He'll make me hold the hot end again.
+        * Tell him you were fetching water. Now run.
+            add kindness
+            set covered_pip
+            Pip: You're a saint, Wren!
+            Wren: I'm a lot of things. Get going before I change my mind.
+        * Brannoc! He's in the hay!
+            Pip: TRAITOR!
+            Wren: Nothing personal. Coin is coin.
+        quest charcoal stage 2
+    else
+        > Farmer Wat's hay. It smells of summer and, faintly, of pig.
+
+# ------------------------------------------------------------ Granny Fennick
+
+dialogue fennick "Granny Fennick"
+== start
+if quest shovel done -> done
+if has shovel -> shovel
+if quest shovel active -> remind
+Granny: Wren, dear. You look thin. And grey. And a little green. Are you eating?
+Wren: Mostly drinking, Granny.
+Granny: Well, while you're here: somebody's walked off with my shovel. Can't do my turnips without it.
+start quest shovel
+Granny: Ask the little ones. Children see everything, and steal the rest.
+
+== remind
+Granny: My shovel, dear. Ask young Tam. That boy has the look of a shovel thief.
+
+== shovel
+Granny: My shovel! Where was it?
+Wren: Tam was using it to dig for frogs.
+Granny: Frogs don't live in the ground, dear.
+Wren: I told him that. He said that's exactly what a frog would say.
+complete quest shovel
+add jobs
+Granny: You know what, you keep it. My husband, rest him, buried his good frying pan behind Old Nell's cottage.
+Granny: Said a pan that good shouldn't fall into the wrong hands. He and Nell were... close. Before me. Mostly before me.
+Granny: Dig it up. A man needs a good pan. Or a good club. It's both.
+* Stay and have a cup of tea with her.
+    add kindness
+    set tea_with_granny
+    > You stay. The tea is weak and the stories are long, and you don't mind as much as you thought you would.
+    Granny: Your mother used to sit right there, you know. Before the farm. Before all that business.
+    Wren: Yeah. Well.
+* Thanks, Granny. Places to be.
+    Granny: Off you go, then. Places. At your age I had places too.
+
+== done
+Granny: Did you find the pan? Don't tell Nell. She'll want it back.
+
+on found_pan
+    Wren: A frying pan. Buried. By a man who had a thing with Old Nell. Mossbury, you're a wonder.
+
+# ------------------------------------------------------------ Tam and the frog
 
 dialogue tam "Tam"
 == start
-Tam: Wren! Did you know some walls have cracks? If you whack them, there's stuff behind!
-Tam: And brambles burn. My mum says don't burn things. But brambles burn.
-* How do you know all this?
-    Tam: I'm seven. I know everything.
-
-# ------------------------------------------------------------ Old Mugwort
-
-dialogue mugwort "Old Mugwort"
-== start
-if has letter_hermit -> letter
-if quest parcel stage 1 -> remind
-Mugwort: Hm? A visitor. The trees said you were coming. They also said you step on mushrooms.
-
-== letter
-Mugwort: Is that... mail? For ME? Thirty years in these woods and finally!
-take item letter_hermit
-Mugwort: ...It's a notice that my hermit license has expired.
-Mugwort: Well. You're a polite young courier. Let me teach you something useful.
-learn spell spark
-Mugwort: That's Spark. Press K to cast it. Good for goblins and dry brambles. Not for mushrooms.
-Mugwort: Goblins? They nest in Gloomhollow Cave, just east of here. Their leader calls himself Sir Grabsalot.
-Mugwort: He collects anything shiny, warm, or addressed to royalty.
-quest parcel stage 1
+if quest frog done -> done
+if quest frog active -> remind
+if quest shovel active
+    Tam: That's not Granny's shovel. I found it. In Granny's shed. Which is not the same as stealing.
+    Wren: It's exactly the same as stealing.
+    Tam: Bet you can't catch the frog in the pond. If you do, you can have the shovel.
+    Tam: If you don't, you have to say "I'm a big wet frog" in front of Marla.
+    start quest frog
+else
+    Tam: Wren! Did you know some walls have cracks? If you whack them, there's stuff behind!
+    Tam: And brambles burn. Mum says don't burn things. But they burn.
 
 == remind
-Mugwort: Gloomhollow is east. It's dark in there. Bring courage. And a sword, if courage is out of stock.
+Tam: The frog's by the edge, near the bench. He's called Sir Hops. He's never been caught. Ever.
 
-# ------------------------------------------------------------ Gloomhollow
+== done
+Tam: Sir Hops says hello. He doesn't. Frogs can't talk. But he would.
 
-on boss_intro
-    Sir Grabsalot: WHO DARES ENTER THE HALL OF GRABSALOT?
-    * A mail carrier.
-        Sir Grabsalot: A MAIL CARRIER! Natural enemy of the goblin! You take our lovely parcels AWAY.
-    * Nobody. Carry on.
-        Sir Grabsalot: Nice try!
-    Sir Grabsalot: The humming box is MINE! Have at you!
+on frog
+    add frog_tries
+    if frog_tries >= 3
+        > Third try. You stop chasing. You sit at the edge of the pond and wait.
+        > After a while, Sir Hops hops right onto your boot.
+        Wren: Patience. Who knew.
+        Tam: You caught him! Nobody ever catches him!
+        * Give Tam the frog. And the bet.
+            add kindness
+            set gave_frog
+            Tam: I can keep him? Really? Here, take the stupid shovel!
+        * Bet's a bet. Hand over the shovel, short stuff.
+            Tam: Fine. FINE. Here.
+            Wren: And Sir Hops goes back in the pond. He's had a long day.
+        give item shovel
+        complete quest frog
+        quest shovel stage 1
+    else if frog_tries >= 2
+        > You creep up, slow as you like. You crouch. You pounce.
+        > You come up with a fistful of pondweed and a very surprised newt.
+        Tam: That's a NEWT!
+        Wren: I KNOW it's a newt.
+    else
+        > You lunge. The frog does not.
+        > You are now in the pond. The frog is now on the bank, watching you.
+        Wren: Not a word, frog.
 
-on kill knight
-    > Sir Grabsalot drops a warm, humming parcel stamped DO NOT OPEN.
-    give item parcel
-    quest parcel stage 2
-    Wren: Return to sender. Well, to Odo. Close enough.
-
-# ------------------------------------------------------------ more Mossbury folk
-
-dialogue hobb "Hobb"
-== start
-Hobb: Halt! State your business on the east road.
-* Delivering the mail.
-    Hobb: Carry on, then. Mind the rats. And the goblins. And the hermit's opinions.
-* Is that shield made of a door?
-    Hobb: It was a door. Now it's a shield. The tavern is very drafty.
+# ------------------------------------------------------------ Old Nell and the goat
 
 dialogue nell "Old Nell"
 == start
-if flag fed_nell -> thanks
-Nell: Spare a coin for an old woman, little courier? I used to be a queen, you know.
-* [gold >= 2] Give her 2 gold.
-    take gold 2
-    set fed_nell
-    Nell: Bless you. A tip in return: Brambles burn, and cracked stones break. The kingdom is full of hidden things.
-* Were you really a queen?
-    Nell: Of the Mossbury Turnip Festival, three years running. It counts.
+if quest goat done -> done
+if quest goat active -> remind
+Nell: Wren Pickett. You'll do. Look up.
+> On the roof of Nell's cottage stands a goat. It looks down at you like it owns the place. It might.
+Nell: Butterball. Up there every week. I can't climb at my age and nobody else will.
+* I'll get your goat down.
+    Nell: Good lad. Mind the thatch.
+* What's in it for me?
+    Nell: A copper and the satisfaction of a job well done.
+    Wren: Just the copper's fine.
+start quest goat
 
-== thanks
-Nell: Off you go, dear. Mind the cracks. Some of them are doors.
+== remind
+Nell: He's still up there. Goats love cabbage. The stall in the square sells cabbages. Well. A cabbage.
+
+== done
+if flag kind_nell
+    Nell: You're your mother's son, Wren. She'd never take a coin off me either.
+else
+    Nell: Butterball's been good as gold. Mostly. He ate a sock.
+
+on goat_roof
+    > Butterball the goat looks down at you from the roof. He chews something. It's a sock.
+
+on goat
+    if has cabbage
+        > You hold up the cabbage. Butterball's ears go straight up.
+        > He trots down the thatch, along the woodpile, and eats the cabbage out of your hand. And a bit of your sleeve.
+        take item cabbage
+        set goat_down
+        Nell: Ha! There's my boy! Here, Wren. A copper, as promised.
+        * Keep your copper, Nell.
+            add kindness
+            set kind_nell
+            Nell: Get away. Really? ...Well. Thank you, love.
+        * Thanks, Nell.
+            give gold 1
+        complete quest goat
+        add jobs
+    else if not flag tried_climb
+        set tried_climb
+        > You climb onto the woodpile, then the water butt, then the edge of the thatch.
+        > The goat looks at you. You look at the goat. The thatch gives way.
+        > You land in Nell's washing.
+        Nell: Not the good sheets!
+        Wren: Right. New plan. A plan with no falling.
+    else
+        Wren: Not climbing again. Need something a goat wants more than standing on a roof.
+
+on goat_pet
+    > Butterball butts your knee, friendly as you like, and checks your pockets for cabbage.
+
+on stall
+    if quest goat active and not has cabbage and not flag goat_down
+        > Fresh turnips, slightly less fresh turnips, and one suspicious cabbage. The jar says "1 copper, honest folk".
+        * [gold >= 1] Put a copper in the jar.
+            take gold 1
+            give item cabbage
+            Wren: Honest folk. Look at me.
+        * Pinch the cabbage.
+            give item cabbage
+            set stole_cabbage
+            Wren: The cabbage is for a goat in need. That's practically charity.
+        * Leave it.
+            Wren: Later.
+    else
+        > Fresh turnips, slightly less fresh turnips, and a gap where the suspicious cabbage was.
+
+# ------------------------------------------------------------ Hobb the watchman
+
+dialogue hobb "Hobb"
+== start
+if flag pig_in_woods -> pig
+if flag stole_cabbage and not flag hobb_cabbage
+    set hobb_cabbage
+    Hobb: Pickett. A cabbage has gone missing from the stall.
+    Wren: Has it? Terrible. Times like these.
+    Hobb: There's cabbage on your sleeve.
+    Wren: ...It's goat.
+    Hobb: I'm watching you.
+    end
+if jobs >= 3
+    Hobb: You've been working, Pickett. Hauling and fetching. I don't like it.
+    Wren: Me working?
+    Hobb: You being suspicious in a new way. Road east is shut, by the way. Goblin trouble.
+else
+    Hobb: Halt. State your business.
+    * I'm just walking.
+        Hobb: That's what a man who's up to something would say.
+    * Is that shield made of a door?
+        Hobb: It was a door. Now it's a shield. The tavern's drafty since somebody sang through the window.
+        Wren: Shocking.
+    Hobb: Road east is shut. Goblin trouble in the woods. Watch's orders, which is me.
+
+== pig
+Hobb: Pickett. Was that a pig?
+Wren: Yes.
+Hobb: Was it yours?
+Wren: It's Wat's. Two coppers if I catch her. Get out of my way.
+Hobb: I'm the watch. I watch. Mind the goblins.
+
+# ------------------------------------------------------------ Odo at the post station
+
+dialogue odo "Odo"
+== start
+if flag cart_found -> after
+Odo: Royal post only, Pickett. No loitering. No goats.
+* What's got you so twitchy?
+    Odo: A royal courier rode through yesterday at a gallop. Didn't stop for water. Didn't stop for anything.
+    Odo: Took the Whisperwood road east with a satchel he wouldn't let a soul near. Not even me. Me!
+    Wren: Maybe he didn't like your face.
+    Odo: Nobody likes my face. That's not the point. The point is the post has rules.
+* Got any letters for me?
+    Odo: You'd need somebody who could stand you and could write. Rare combination.
+    Wren: Rosie could write. She left me a note on my purse. It said "ta".
+
+== after
+Odo: You found the courier? Dead? On the Whisperwood road?
+Odo: Gods. And the satchel? The letter? You HAVE it? Don't open it. Don't even look at it.
+
+# ------------------------------------------------------------ Farmer Wat and the pig
 
 dialogue wat "Farmer Wat"
 == start
-Wat: Pumpkins, turnips, and one very angry goose. That's my life's work.
+if flag pig_in_woods -> gone
+if quest pig active -> chase
+if quest tab done and jobs >= 3 -> job
+Wat: Pumpkins, turnips and one very clever pig. That's my life's work.
+* Got any work going?
+    Wat: Maybe. You've a name for starting jobs, Pickett. I want a man who finishes them.
+    Wat: Square it with Marla, help a few folk out, and come back.
 * Nice hat.
-    Wat: The scarecrow has my good one. He earned it.
-* Seen anything odd lately?
-    Wat: Goblins carrying a box that hums. Went east. Didn't stop for a chat.
+    Wat: The scarecrow's got my good one. He earned it.
+
+== job
+Wat: Pickett. Word is you've been useful. Never thought I'd say it.
+Wat: My pig's out. Gertrude. Third time this week. She's in the pumpkins, laughing at me.
+Wat: Two coppers to catch her and bring her home.
+* Two coppers? For a pig?
+    Wat: She's only a little pig.
+    Wren: Then why can't you catch her?
+    Wat: ...She's a very fast little pig.
+* Done. How hard can it be?
+    Wat: Famous last words, that.
+start quest pig
+Wat: Get close and she'll bolt. Keep after her. She tires. Eventually. Supposedly.
+
+== chase
+Wat: Still loose, is she? Keep after her!
+
+== gone
+Wat: Into the WOODS? With the goblins? Oh, Gertrude. Bring her back, Pickett. Three coppers!
+
+on pig_poke
+    > The pig regards you with deep and personal contempt.
+
+on pig_2
+    Wren: Here, piggy. Nice piggy. Come to Wren.
+
+on pig_3
+    Wren: Don't you make me run. I've not run since the Harvest Ale.
+
+on pig_5
+    > Gertrude takes the long way round the pond. You take the short way. Through it.
+    Wren: I've been dumped by better than you, pig.
+
+on pig_6
+    Tam: GO ON, WREN! Nobody ever catches Gertrude either!
+
+on pig_7
+    Wren: Right. That's it. I'm thinking bacon. I'm thinking about bacon OUT LOUD.
+
+on pig_8
+    Hobb: Halt! Is that pig authorized?
+    Wren: GRAB HER!
+    Hobb: Can't. On duty.
+
+on pig_9
+    > Gertrude ducks under Hobb's legs, crashes through the hedge, and is gone down the east road into Whisperwood.
+    Wren: Two coppers. Two. Coppers.
+    Wren: ...Fine. Fine! Wat's not losing his pig to the goblins on my watch.
+    set pig_in_woods
+    quest pig stage 1
+
+# ------------------------------------------------------------ Whisperwood
+
+dialogue mugwort "Old Mugwort"
+== start
+if flag cart_found -> after
+if flag pig_in_woods and not knows spark -> pig
+Mugwort: Hm? A visitor. The trees said you were coming. They also said you step on mushrooms.
+
+== pig
+Mugwort: A pig went past. Very fast. Very pink. She did not stop to talk. They never do.
+Mugwort: You'll want to be careful down the road. Something bad happened down there in the night. The crows are pleased.
+Mugwort: Here. You look like a man about to need fire.
+learn spell spark
+Mugwort: That's Spark. Press K to throw it. Good for goblins and dry brambles. Not for mushrooms.
+
+== after
+Mugwort: So. A dead man in the Queen's colors, and a letter nobody's supposed to see.
+Mugwort: Thirty years I've lived in these woods to stay out of the business of kings, and now it's walked up my road.
+Mugwort: Be careful who you tell, Wren Pickett. Letters like that get people killed. You've seen that already.
+
+on pig_woods_1
+    Wren: Gertrude! GERTRUDE! I know you can hear me!
+
+on pig_woods_3
+    > Gertrude crashes through a holly hedge. You crash through after her. Then you stop.
+    > A cart lies on its side across the road. Royal blue, with the Queen's crown painted on the door.
+    > Goblins are tearing through the mail sacks. One of them is wearing a letter as a hat.
+    > And beside the cart lies a man in the Queen's colors who is not going to get up again.
+    Goblin: MORE SHINY! Oi. Who's that?
+    Wren: Nobody. Just here for the pig.
+    Goblin: GET HIM!
+    set cart_found
+    quest pig stage 2
+    stop music
+    notify Press Space to swing, and K to throw Spark if you've learned it.
+
+on kill goblin
+    if flag cart_found and cart_goblins >= 3 and not flag goblins_gone
+        set goblins_gone
+        Wren: Ha. HA. I won. I actually won a fight. Somebody write that down.
+        Wren: ...Somebody being me. Gods, my hands are shaking.
+
+on courier
+    if not flag cart_found
+        > A man in royal colors lies in the road.
+    else if not flag goblins_gone
+        Wren: Bit busy with the goblins!
+    else if flag has_letter
+        > The courier lies where he fell. You've closed his eyes. It's the least you could do, and it's not much.
+    else
+        > The courier is young. Younger than you. There's a crossbow bolt in his back.
+        Wren: Goblins don't use crossbows. Goblins use rocks. And teeth.
+        > His hand is still closed tight around a leather satchel. Inside is one letter, heavy paper, sealed in red wax with a crown.
+        > You can read a little. Your mother taught you, before the farm went. You make out maybe one word in three.
+        > "Her Majesty". "Duke". "Alliance". And a name: "Isolde".
+        give item sealed_letter
+        set has_letter
+        * Close his eyes.
+            add kindness
+            > You close his eyes and drag him off the road, out of the mud. Somebody ought to.
+        * Take his boots. He won't miss them.
+            > They don't fit. Of course they don't fit.
+        Wren: Right. A dead royal courier, a letter with the Queen's seal, and goblins who knew which cart to rob.
+        Wren: And me, standing in the middle of it, holding the letter. Brilliant. Classic Pickett.
+        > Somewhere behind you, Gertrude the pig is eating the courier's bread.
+        Wren: And I STILL haven't been paid for the pig.
+        complete quest pig
+        set chapter1_done
+        notify Chapter 1 complete. Chapter 2, The Road, is being written.
+        save Rest a moment and save? (Chapter 1 complete)
+
+on pig_found
+    if flag has_letter
+        Wren: Come on, Gertrude. You're going home. Then I'm going to have a very long drink and think about this letter.
+    else
+        > Gertrude is eating something out of the wreck. You decide not to look too closely at what.
+
+# ------------------------------------------------------------ Gloomhollow (after Chapter 1: where the goblins went)
+
+on boss_intro
+    Grubnak: WHO COME IN GRUBNAK HALL?
+    * The man who lost you your shiny.
+        Grubnak: YOU! The box was OURS. The man in the black coat PROMISE us shiny for it!
+    * Nobody. Wrong cave.
+        Grubnak: Nice try, pink one.
+    Wren: Black coat? Who's the man in the black coat?
+    Grubnak: Nobody tell YOU nothing! GET HIM!
+
+on kill knight
+    > Grubnak drops a scrap of good paper, folded small, with a neat hand on it.
+    give item torn_note
+    Wren: "Half now. Half when the letter is in my hand. Leave nobody talking. R."
+    Wren: Somebody paid goblins to rob the Queen's post. And somebody else made sure the courier didn't talk.
+    Wren: I really, really should have stayed in bed.

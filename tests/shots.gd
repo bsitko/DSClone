@@ -17,30 +17,43 @@ func _ready() -> void:
 	main = load("res://scripts/main.gd").new()
 	add_child(main)
 	await snap("01_title")
-	Mods.enabled = {"main_story": true, "lost_sock": true}
+	Mods.enabled = {"main_story": true, "lost_sock": false}
 	main.new_game()
 	await snap("02_opening")
 	Game.end_dialogue()
-	await snap("03_cottages")
-	main.world.player.global_position = Vector2(8 * 32, 6.5 * 32)
-	await snap("04_post_office")
-	Game.start_dialogue("odo")
-	for i in 3:
+	await snap("03_tavern")
+	Game.start_dialogue("marla")
+	for i in 2:
 		Game.dialogue_advance(-1)
 	main.world.hud.dlg_text.visible_characters = -1
-	await snap("05_dialogue_choice")
+	await snap("04_marla")
 	Game.end_dialogue()
-	main.world.player.global_position = Vector2(30 * 32, 6.5 * 32)
-	await snap("06_market_row")
-	main.world.player.global_position = Vector2(30 * 32, 16.5 * 32)
-	await snap("06b_east_road")
+	# walking: catch a mid-stride frame
+	main.world.player.global_position = Vector2(26 * 32, 7.8 * 32)
+	Input.action_press("move_left")
+	for i in 9:
+		await get_tree().physics_frame
+	await snap("05_walking")
+	Input.action_release("move_left")
+	Game.quests["goat"] = {"stage": 0, "done": false}
+	main.world.player.global_position = Vector2(7 * 32, 15.5 * 32)
+	await snap("06_goat_on_roof")
+	Game.quests["pig"] = {"stage": 0, "done": false}
+	Game.stats_changed.emit()
+	main.world.player.global_position = Vector2(26 * 32, 15.5 * 32)
+	await snap("07_pig")
+	Game.flags["pig_in_woods"] = true
 	main.world.load_map("whisperwood", "west")
-	await snap("07_whisperwood")
+	await snap("08_whisperwood")
+	Game.flags["cart_found"] = true
+	Game.stats_changed.emit()
+	main.world.player.global_position = Vector2(29 * 32, 5 * 32)
+	await snap("09_the_cart")
 	main.world.load_map("gloomhollow", "west")
 	main.world.player.global_position = Vector2(34 * 32, 5 * 32)
-	await snap("08_goblin_hall")
+	await snap("10_goblin_hall")
 	Game.learn_spell("spark")
 	Game.give_item("rusty_sword")
 	main.world.hud.open_menu("inventory")
-	await snap("09_inventory")
+	await snap("11_inventory")
 	get_tree().quit()

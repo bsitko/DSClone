@@ -2,32 +2,32 @@
   "start": {
     "map": "village",
     "spawn": "start",
-    "gold": 5,
+    "gold": 0,
     "do": [
       {
         "do": "give_item",
-        "item": "satchel",
+        "item": "fathers_sword",
         "silent": true
       },
       {
         "do": "give_item",
         "item": "potion",
-        "count": 2,
+        "count": 1,
         "silent": true
       }
     ],
     "saving": "spots",
-    "save_prompt": "Post a letter home? (saves your progress)",
-    "save_hint": "You can't save here. Post a letter home at one of the Queen's post boxes, or sleep in a bed.",
+    "save_prompt": "Sit a spell and rest? (saves your progress)",
+    "save_hint": "You can't save here. Sit on a bench or sleep in a bed to save.",
     "player_sheet": "art/wren.png"
   },
   "items": {
     "satchel": {
-      "name": "Mail Satchel",
+      "name": "Battered Satchel",
       "type": "weapon",
       "damage": 1,
       "price": 1,
-      "desc": "Heavy with letters. Surprisingly effective."
+      "desc": "Holds everything Wren owns, with room to spare."
     },
     "rusty_sword": {
       "name": "Rusty Sword",
@@ -77,30 +77,47 @@
         }
       ]
     },
-    "letter_smith": {
-      "name": "Letter for Brannoc",
-      "type": "key",
-      "desc": "Smells of coal. Probably a bill."
-    },
-    "letter_granny": {
-      "name": "Letter for Granny Fennick",
-      "type": "key",
-      "desc": "Perfumed. Lots of hearts on the envelope."
-    },
-    "letter_hermit": {
-      "name": "Letter for Old Mugwort",
-      "type": "key",
-      "desc": "Addressed to 'The Hermit, The Woods, Probably'."
-    },
     "shovel": {
       "name": "Granny's Shovel",
       "type": "key",
-      "desc": "Press E on suspicious soil to dig."
+      "desc": "Press E on loose soil to dig. Granny says keep it, so it's yours now."
     },
-    "parcel": {
-      "name": "The Queen's Parcel",
+    "fathers_sword": {
+      "name": "Father's Old Sword",
+      "type": "weapon",
+      "damage": 3,
+      "price": 0,
+      "desc": "The last thing left from the Pickett farm. Notched, rusty, and still his."
+    },
+    "charcoal": {
+      "name": "Sack of Charcoal",
       "type": "key",
-      "desc": "It hums. It is slightly warm. It says DO NOT OPEN."
+      "desc": "Heavy, black, and getting all over your shirt. For Brannoc's forge."
+    },
+    "bucket": {
+      "name": "Bucket of Water",
+      "type": "key",
+      "desc": "Marla's bucket, full from the well. Mostly full. It sloshes."
+    },
+    "cabbage": {
+      "name": "Suspicious Cabbage",
+      "type": "key",
+      "desc": "From the market stall. Goats love it. Nobody else should."
+    },
+    "sealed_letter": {
+      "name": "Sealed Letter",
+      "type": "key",
+      "desc": "Heavy paper and a red wax seal with a crown pressed in it. Wren can make out maybe one word in three. One of them is 'Queen'."
+    },
+    "goblin_note": {
+      "name": "Goblin Note",
+      "type": "key",
+      "desc": "Dead Letter. Scrawled in charcoal: GIV US 10 SHINY OR WE EET THE BOX. Someone has corrected the spelling of SHINY."
+    },
+    "torn_note": {
+      "name": "Torn Note",
+      "type": "key",
+      "desc": "Dead Letter. Good paper, neat hand: 'Half now. Half when the letter is in my hand. Leave nobody talking. R.'"
     }
   },
   "spells": {
@@ -143,15 +160,16 @@
   },
   "enemies": {
     "rat": {
-      "name": "Hedge Rat",
+      "name": "Cellar Rat",
       "hp": 5,
       "damage": 3,
       "defense": 0,
       "speed": 48,
       "xp": 4,
-      "gold": 1,
+      "gold": 0,
       "sight": 110,
       "look": {
+        "sheet": "art/rat.png",
         "shape": "critter",
         "body": "8d8580",
         "tail": "e3a0a0"
@@ -174,11 +192,12 @@
         "ears": true,
         "rags": true,
         "patch": "5a6a3a",
-        "belt": "3b2a20"
+        "belt": "3b2a20",
+        "sheet": "art/goblin.png"
       }
     },
     "goblin_knight": {
-      "name": "Sir Grabsalot",
+      "name": "Grubnak",
       "hp": 55,
       "damage": 7,
       "defense": 2,
@@ -201,7 +220,8 @@
         "shield_mark": "8c2f27",
         "cloak": "5a2a26",
         "rags": true,
-        "patch": "6e4a34"
+        "patch": "6e4a34",
+        "sheet": "art/goblin_knight.png"
       }
     }
   },
@@ -209,7 +229,6 @@
     "smithy": {
       "name": "Brannoc's Smithy",
       "items": [
-        "rusty_sword",
         "potion",
         "ether"
       ]

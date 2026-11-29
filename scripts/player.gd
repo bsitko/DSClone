@@ -71,17 +71,18 @@ func _physics_process(delta: float) -> void:
 			facing = 2 if input.x < 0 else 3
 		else:
 			facing = 1 if input.y < 0 else 0
-		anim_t += delta * 8.0
+		anim_t += delta * (11.0 if walk_frames() > 2 else 8.0)
 	else:
 		anim_t = 0.0
 	velocity = input.normalized() * SPEED + knock
 	knock = knock.move_toward(Vector2.ZERO, 600 * delta)
 	move_and_slide()
-	var f := 0 if input == Vector2.ZERO else 1 + int(anim_t) % 2
+	var wn := walk_frames()
+	var f := 0 if input == Vector2.ZERO else 1 + int(anim_t) % wn
 	if sprite.hframes >= 5 and attack_t > 0.05:
-		f = 4
+		f = wn + 2
 	elif sprite.hframes >= 4 and cast_t > 0.15:
-		f = 3
+		f = wn + 1
 	sprite.frame = facing * sprite.hframes + f
 	if attack_t > 0.0 and sprite.hframes < 5:
 		sprite.position = dir_vec() * 3.0
@@ -142,3 +143,9 @@ func take_hit(amount: int, from: Vector2) -> void:
 	world.float_text(global_position + Vector2(0, -30), str(dmg), Color("ff6b5b"))
 	if int(Game.s.hp) <= 0:
 		world.player_died()
+
+
+# Sheet layout: stand, N walk frames, then cast and swing if rendered.
+# 9 columns = 6-frame walk; older 3/4/5-column sheets have a 2-step walk.
+func walk_frames() -> int:
+	return sprite.hframes - 3 if sprite.hframes >= 9 else 2

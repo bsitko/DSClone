@@ -41,21 +41,88 @@ func _ready() -> void:
 	ok(main.world != null and main.world.player != null, "world and player spawn")
 	ok(Game.in_dialogue, "opening narration plays")
 	talk_through()
-	ok(main.world.screen == Vector2i(0, 1), "player starts on the cottages screen")
-	# Morning rounds
-	talk("odo")
-	ok(Game.quests.has("rounds") and Game.inventory.has("letter_smith"), "Odo gives the letters")
+	ok(main.world.screen == Vector2i(1, 0), "player wakes outside the tavern")
+	# The tab: water, then cellar rats
+	talk("marla")
+	ok(Game.quests.has("tab"), "Marla puts Wren to work")
+	for i in 3:
+		Game.fire("well")
+		talk_through()
+	ok(int(Game.quests.tab.stage) == 1, "three buckets, then rats")
+	await get_tree().physics_frame
+	var rats: Array = main.world.entities.get_children().filter(func(c): return c.get("type_id") == "rat")
+	ok(rats.size() == 3, "cellar rats appear without reloading the map (%d)" % rats.size())
+	for r in rats:
+		r.hit(999, r.global_position)
+		talk_through()
+	ok(int(Game.quests.tab.stage) == 2, "rats cleared")
+	talk("marla", 1)
+	ok(Game.quests.tab.done and Game.flags.get("kind_marla", false), "tab paid, kindness remembered")
+	# Brannoc: charcoal and the sleeping apprentice
 	talk("brannoc")
+	for i in 3:
+		Game.fire("charcoal_pile")
+		talk_through()
+		talk("brannoc")
+	ok(int(Game.quests.charcoal.stage) == 1, "three sacks hauled")
+	Game.fire("hay")
+	talk_through()
+	talk("brannoc")
+	ok(Game.quests.charcoal.done and Game.flags.get("covered_pip", false), "found Pip and covered for him")
+	# Granny's shovel and Tam's frog
 	talk("fennick")
-	ok(Game.quests.rounds.done, "Morning Rounds completes after both letters")
-	ok(Game.inventory.has("shovel"), "Granny gives the shovel")
-	ok(int(Game.s.gold) == 20, "gold from rewards (5 start + 5 + 10) = %d" % Game.s.gold)
-	# Parcel quest
-	talk("odo", 1)
-	ok(Game.quests.has("parcel") and Game.inventory.has("letter_hermit"), "parcel quest starts via the 'Why me?' branch")
+	talk("tam")
+	ok(Game.quests.has("frog"), "Tam's bet")
+	for i in 3:
+		Game.fire("frog")
+		talk_through()
+	ok(Game.quests.frog.done and Game.inventory.has("shovel"), "patience catches the frog, Tam hands over the shovel")
+	talk("fennick")
+	ok(Game.quests.shovel.done, "shovel returned")
+	# Old Nell's goat
+	talk("nell")
+	Game.fire("goat")
+	talk_through()
+	ok(Game.flags.get("tried_climb", false), "climbing the thatch goes badly")
+	Game.s.gold = 5
+	Game.fire("stall")
+	talk_through()
+	Game.fire("goat")
+	talk_through()
+	ok(Game.quests.goat.done and Game.flags.get("goat_down", false), "cabbage brings the goat down")
+	await get_tree().physics_frame
+	ok(main.world.entities.get_children().any(func(c): return c.get("e") is Dictionary and c.e.get("id") == "goat_down"), "goat appears on the ground")
+	# Farmer Wat's pig
+	talk("wat")
+	ok(Game.quests.has("pig"), "Wat offers the pig job after enough odd jobs")
+	await get_tree().physics_frame
+	var pig = null
+	for c in main.world.entities.get_children():
+		if c.get("e") is Dictionary and c.e.get("id") == "pig":
+			pig = c
+	ok(pig != null and pig.e.has("flee"), "Gertrude is loose")
+	for i in 9:
+		Game.fire("pig_%d" % (i + 1))
+		talk_through()
+	ok(Game.flags.get("pig_in_woods", false) and int(Game.quests.pig.stage) == 1, "the pig bolts into Whisperwood")
+	# Whisperwood: the cart
+	main.world.load_map("whisperwood", "west")
+	await get_tree().physics_frame
 	talk("mugwort")
-	ok(Game.spells.has("spark") and int(Game.quests.parcel.stage) == 1, "Mugwort teaches Spark and advances the quest")
-	# Travel to the cave and beat the boss
+	ok(Game.spells.has("spark"), "Mugwort gives Wren fire")
+	Game.fire("pig_woods_3")
+	talk_through()
+	await get_tree().physics_frame
+	var gobs: Array = main.world.entities.get_children().filter(func(c): return c.get("type_id") == "goblin")
+	ok(gobs.size() == 3, "goblins at the cart (%d)" % gobs.size())
+	for g in gobs:
+		g.hit(999, g.global_position)
+		talk_through()
+	Game.fire("courier")
+	talk_through()
+	ok(Game.inventory.has("sealed_letter") and Game.quests.pig.done and Game.flags.get("chapter1_done", false), "the letter, end of Chapter 1")
+	ok(int(Game.counters.get("kindness", 0)) >= 5, "kindness counted (%d)" % int(Game.counters.get("kindness", 0)))
+	# After the chapter: Gloomhollow and the boss
 	main.world.load_map("gloomhollow", "west")
 	await get_tree().physics_frame
 	ok(Game.map_id == "gloomhollow" and main.world.map.get("dark", false), "warp into the dark cave")
@@ -68,24 +135,20 @@ func _ready() -> void:
 	talk_through()
 	knight.hit(999, knight.global_position)
 	talk_through()
-	ok(Game.inventory.has("parcel") and int(Game.quests.parcel.stage) == 2, "boss drops the parcel")
+	ok(Game.inventory.has("torn_note"), "boss drops the torn note")
 	ok(int(Game.s.level) >= 2, "leveled up (level %d)" % Game.s.level)
-	# Secrets: break the cracked wall into the hidden room
 	var crack = null
 	for c in main.world.entities.get_children():
 		if c.get("kind") == "crack":
 			crack = c
 	crack.hit(1, Vector2.ZERO)
 	ok(Game.secrets.has("gloomhollow:hidden_room"), "cracked wall is a secret")
-	# Return
-	talk("odo", 1)
-	ok(Game.quests.parcel.done and Game.flags.get("peeked", false), "parcel returned, peek choice remembered")
 	# Save / load round trip
 	Game.save_game(3, Vector2(100, 100))
 	var lvl := int(Game.s.level)
 	Game.new_game()
 	ok(Game.load_game(3), "load slot 3")
-	ok(int(Game.s.level) == lvl and Game.quests.parcel.done and Game.secrets.size() == 1, "state survives save/load")
+	ok(int(Game.s.level) == lvl and Game.quests.pig.done and Game.secrets.size() == 1, "state survives save/load")
 	# Mod quest
 	Game.new_game()
 	talk("pell")

@@ -138,7 +138,7 @@ Each story pack decides how saving works with `"saving"` in its `start` section:
 | `"spots"` | Save only at save spots or when a script runs `save` |
 | `"both"` | Free saving, and save spots too |
 
-Any `decor`, `sign` or `chest` becomes a save spot with `"save": true` (and an optional `"save_prompt"`). For a character, put `save` in their dialogue instead. `"save_prompt"` and `"save_hint"` in `start` set the wording for the save menu and for F5 when it isn't allowed. Return to Sender uses `"spots"`: Wren saves by posting a letter home at the Queen's post boxes, or by sleeping in a bed.
+Any `decor`, `sign` or `chest` becomes a save spot with `"save": true` (and an optional `"save_prompt"`). For a character, put `save` in their dialogue instead. `"save_prompt"` and `"save_hint"` in `start` set the wording for the save menu and for F5 when it isn't allowed. Return to Sender uses `"spots"`: Wren saves by sitting a spell on a bench, or by sleeping in a bed.
 
 JSON files hold the things that are lists of numbers rather than story: `items`, `spells`, `enemies`, `shops`, `maps`, plus `map_patches` to add characters or chests to another pack's maps. `mods/lost_sock` is a complete small example that adds a knight, a sock and a quest to the main story without touching it.
 
@@ -155,4 +155,16 @@ Maps are grids of screens, each 20 tiles wide and 10 tall. Tiles are letters:
 | `#` | stone wall (blocks) | `_` | cave floor |
 | `R` | boulder (blocks) | `F` | wooden floor |
 
-Things on the map go in `entities`: `npc`, `enemy`, `chest`, `sign`, `decor`, `crack` (break it with a weapon), `bush` (burn it with Spark), `dig` (dig with the shovel), `trigger` and `warp`. Add `"secret": true` to count it in the secrets tally. Give an `npc` `"wander": 2` to let them stroll up to 2 tiles from where they stand. `tools/make_maps.py` builds the three Chapter 1 maps and is a handy starting point.
+Things on the map go in `entities`: `npc`, `enemy`, `chest`, `sign`, `decor`, `crack` (break it with a weapon), `bush` (burn it with Spark), `dig` (dig with the shovel), `trigger` and `warp`. Add `"secret": true` to count it in the secrets tally. Give an `npc` `"wander": 2` to let them stroll up to 2 tiles from where they stand.
+
+A few more things entities can do:
+
+| Field | Does |
+| --- | --- |
+| `"if": "quest tab stage 1"` | Only there while the condition is true. It is checked again as the story moves, so rats can pour out of a cellar or a goat can come down off a roof without leaving the map. On a `warp`, the way is shut until it's true, and `"blocked"` is the message shown. |
+| `"event": "well"` | Pressing E on it runs `on well` in your story (for an `npc`, when it has no `talk`) |
+| `"art": "none"` | An invisible spot you can press E on, like the edge of a pond. `"w"` makes it wider |
+| `"flee": [[16, 12], [12, 10]]` | A runaway animal: whenever you get close it bolts to the next spot, and `"flee_event": "pig"` runs `on pig_1`, `on pig_2`... as it reaches each one |
+| `"z": 2` | Draw it above the houses (a goat on a roof) |
+| `"look": {"sheet": "art/pig.png"}` | A pre-rendered character sheet, for an `npc` or in an enemy's definition |
+| `"on_death": [...]` | Actions when this enemy dies, e.g. `{"do": "add_counter", "counter": "cellar_rats"}` | `tools/make_maps.py` builds the three Chapter 1 maps and is a handy starting point.

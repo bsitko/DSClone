@@ -1,5 +1,5 @@
-"""Renders character frames: 4 directions (down, up, left, right) x 5 frames
-(stand, step, step, cast, swing), 160 x 160 px each (2x).
+"""Renders character frames: 4 directions (down, up, left, right) x 9 frames
+(stand, 6-step walk, cast, swing), 160 x 160 px each (2x). Pack them with sheet.py.
 
 Bodies are one continuous shape grown from a posed skeleton (Blender's Skin modifier), so knees,
 elbows and shoulders bend naturally; clothes are separate layers over it. Each frame the skeleton
@@ -21,14 +21,14 @@ SCALE = 0.86   # about a tile and a half tall in game, realistic proportions
 FEET = 24            # px between frame bottom and the feet
 # Characters are seen from lower than the ground (30 degrees down instead of 45) so faces read.
 CHAR_THETA = math.radians(60)
-FRAMES = 5
+FRAMES = 9  # stand, 6 walk, cast, swing (must match len(POSES))
 
 PEOPLE = {
-    # Wren Pickett, courier of the Queen's post: woad-blue wool tunic, russet hood, hose, leather satchel, short sword
+    # Wren Pickett, odd-jobs man of Mossbury: faded woad tunic, russet hood, patched hose, battered satchel, old short sword
     "wren": dict(skin="#dcae8c", hair="#5a3a22", eyes="#2a2018",
-                 coat="#46617d", trim="#33475c", shirt="#e6dcc6", legs="#5b4a36", boots="#3f2a1a",
-                 belt="#3a2616", hood="#9c4a2c", satchel="#7a5432", badge=True,
-                 tails=0.34, height=1.0, girth=1.0, hairdo="short", letter=True, sword=True),
+                 coat="#4f6474", trim="#3a4a56", shirt="#ddd2ba", legs="#5b4a36", boots="#3f2a1a",
+                 belt="#3a2616", hood="#9c4a2c", satchel="#6e5034",
+                 tails=0.34, height=1.0, girth=1.0, hairdo="short", sword=True),
     # Odo, the old postmaster: stout, long russet gown, felt cap, grey beard, reading spectacles, keys at the belt
     "odo": dict(skin="#d9a487", hair="#cfc8bc", eyes="#2a2420",
                 coat="#6b3b2a", trim="#4e2a1e", shirt="#e6dcc6", legs="#4a3d35", boots="#33241a",
@@ -56,15 +56,46 @@ PEOPLE = {
     "hobb": dict(skin="#e0b089", hair="#6b4a2e", eyes="#2a2018", coat="#a89a7a", trim="#7a6e54", shirt="#d8ccb0",
                  legs="#4a4038", boots="#33241a", belt="#3a2616", tabard="#8c372b", helmet=True, sword=True,
                  tails=0.32, height=1.0, girth=1.05, hairdo="short"),
+    # Old Mugwort, the hermit of Whisperwood: long grey hair and beard, faded purple robe to the ankles, felt cap
+    "mugwort": dict(skin="#dcb48c", hair="#e0ddd5", eyes="#2a2420", beard="#e4e0d8", coat="#4b3f62", trim="#352c46",
+                    shirt="#d8ccb0", legs="#3e3448", boots="#33241a", belt="#8a6a42", felt="#3e3450",
+                    tails=0.92, height=0.94, girth=1.0, hairdo="long"),
+    # the royal courier, lying dead by the cart: the Queen's blue and gold, riding boots, an empty scabbard
+    "courier": dict(skin="#c9a284", hair="#3a2a1c", eyes="#2a2018", coat="#2f4a7a", trim="#c9a040", shirt="#e6dcc6",
+                    legs="#3a3430", boots="#2a1c12", belt="#3a2616", tabard="#2f4a7a",
+                    tails=0.4, height=1.0, girth=1.0, hairdo="short", lying=True),
+    # goblins: small, wiry, grey-green, ragged hide jerkins, long pointed ears
+    "goblin": dict(skin="#7f8a5c", hair="#2a2a1e", eyes="#c9a02a", coat="#6a5a44", trim="#4a3e2e", shirt="#7a6e58",
+                   legs="#4a4034", boots="#3a2c1e", belt="#2e2216", hood="#4e4a36", ears=True, sword=True,
+                   tails=0.22, height=0.74, girth=0.9, hairdo="bald"),
+    "goblin_knight": dict(skin="#6e7a50", hair="#2a2a1e", eyes="#d8a020", coat="#5a5e62", trim="#3a3e42", shirt="#6a6250",
+                          legs="#3e3a34", boots="#2e2418", belt="#2e2216", tabard="#5a2a22", helmet=True, ears=True, sword=True,
+                          tails=0.3, height=0.86, girth=1.1, hairdo="bald"),
 }
 
 # ---------------------------------------------------------------- poses
 # Angles in radians. Legs: thigh swing forward (+) / back (-), knee bend. Arms: shoulder swing
 # forward (+), elbow bend, and how far the arm lifts out sideways.
-POSES = [
-    dict(L=(0.1, 0.04), R=(-0.12, 0.14), aL=(0.14, 0.6, 0.16), aR=(-0.04, 0.42, 0.13), drop=0.008, lean=0.04),
-    dict(L=(0.42, 0.12), R=(-0.36, 0.5), aL=(-0.42, 0.25, 0.1), aR=(0.45, 0.6, 0.1), drop=0.025, lean=0.07),
-    dict(L=(-0.36, 0.5), R=(0.42, 0.12), aL=(0.45, 0.6, 0.1), aR=(-0.42, 0.25, 0.1), drop=0.025, lean=0.07),
+def walk_pose(t):
+    """One moment of the walk cycle, t in [0, 1): left leg forward at 0, right leg forward at 0.5."""
+    th = t * math.tau
+    def leg(ph):
+        swing = 0.42 * math.sin(th + ph)
+        moving_forward = math.cos(th + ph)          # > 0 while the leg swings through
+        knee = 0.1 + 0.55 * max(0.0, moving_forward)
+        return (swing, knee)
+    def arm(ph):
+        swing = -0.38 * math.sin(th + ph)           # arms swing against the legs
+        return (swing, 0.28 + 0.3 * max(0.0, swing / 0.38), 0.1)
+    return dict(L=leg(0.0), R=leg(math.pi), aL=arm(0.0), aR=arm(math.pi),
+                drop=0.012 + 0.022 * abs(math.sin(th)), lean=0.07)
+
+
+WALK = 6    # walk frames per direction
+# Sheet columns: stand, WALK walk frames, cast, swing
+POSES = [dict(L=(0.1, 0.04), R=(-0.12, 0.14), aL=(0.14, 0.6, 0.16), aR=(-0.04, 0.42, 0.13), drop=0.008, lean=0.04)]
+POSES += [walk_pose(i / WALK) for i in range(WALK)]
+POSES += [
     # cast: left hand thrust forward, palm out
     dict(L=(0.2, 0.08), R=(-0.15, 0.15), aL=(1.35, 0.1, 0.05), aR=(0.1, 0.3, 0.1), drop=0.01, lean=0.08),
     # swing: sword arm extended forward
@@ -228,6 +259,12 @@ def build(p, pose, uid):
         objs.append(rbox((sx * 0.062, fy - 0.002, fz + 0.06), (0.07, 0.02, 0.018), tex_mat("brow" + uid, brow, var=0.1, bump=0),
                          rot=(0, sx * -0.18, 0), level=1))
     objs.append(ball((0, fy - 0.02, fz - 0.03), 0.03, skin, scale=(0.85, 1.0, 1.2), subdiv=2))     # nose
+    if p.get("ears"):    # goblin ears: long, swept back and out, and a hooked nose
+        for sx in (-1, 1):
+            o = ball((sx * R * 1.35, head.y + 0.03, fz + 0.03), 0.075, skin, scale=(1.6, 0.35, 0.5), subdiv=2)
+            o.rotation_euler = (0, sx * -0.35, sx * -0.3)
+            objs.append(o)
+        objs.append(ball((0, fy - 0.045, fz - 0.045), 0.03, skin, scale=(0.7, 1.3, 0.9), subdiv=2))
     objs.append(rbox((0, fy + 0.0, fz - 0.095), (0.055, 0.015, 0.013), mouth, level=1))
     hz = fz
     if p["hairdo"] == "short":
@@ -366,6 +403,23 @@ for name, p in PEOPLE.items():
     bpy.ops.object.empty_add(location=(0, 0, 0))
     root = bpy.context.object
     uid = name
+    assert len(POSES) == FRAMES
+    if p.get("lying"):
+        # one still frame: on his back across the frame, head to the left
+        objs = build(p, POSES[0], uid)
+        for o in objs:
+            o.parent = root
+        root.scale = (SCALE, SCALE, SCALE)
+        root.rotation_euler = (-math.pi / 2, 0, math.pi / 2 + 0.12)   # on his back, then head to the left
+        root.location = (0.62, 0.0, 0.1)
+        s.render.filepath = os.path.join(OUT, "%s_lying.png" % name)
+        bpy.ops.render.render(write_still=True)
+        for o in objs:
+            bpy.data.objects.remove(o, do_unlink=True)
+        root.location = (0, 0, 0)
+        root.rotation_euler = (0, 0, 0)
+        print("rendered", name)
+        continue
     for f in range(FRAMES):
         objs = build(p, POSES[f], uid)
         for o in objs:

@@ -76,6 +76,18 @@ func show_title() -> void:
 	_rebuild()
 
 func _title_backdrop() -> ImageTexture:
+	# the pre-rendered village (the pond and Old Nell's cottage), softly darkened behind the menu
+	var village: Texture2D = Mods.texture("main_story", "art/village/ground.jpg")
+	if village:
+		var full := village.get_image()
+		var crop := full.get_region(Rect2i(0, min(560, max(0, full.get_height() - 720)), min(1280, full.get_width()), 720))
+		crop.resize(640, 360, Image.INTERPOLATE_LANCZOS)
+		crop.convert(Image.FORMAT_RGBA8)
+		for y in 360:
+			for x in 640:
+				var c := crop.get_pixel(x, y)
+				crop.set_pixel(x, y, c.darkened(0.25))
+		return ImageTexture.create_from_image(crop)
 	var atlas: ImageTexture = Art.make_atlas()
 	var src := atlas.get_image()
 	var img := Image.create(640, 360, false, Image.FORMAT_RGBA8)
@@ -104,7 +116,7 @@ func _rebuild() -> void:
 		rows.append(["Continue" if latest > 0 else "Continue (no save yet)", _continue_pressed.bind(latest)])
 		rows.append(["Story Packs (mods)", _set_mode.bind("packs")])
 		rows.append(["Quit", func(): get_tree().quit()])
-		note.text = "Arrows/WASD move   Space swing   K magic   E talk/open   I inventory   Q quests   Esc menu   F5/F9 quick save/load"
+		note.text = "Arrows/WASD move   Space swing   K magic   E talk/open   I inventory   Q quests   Esc menu"
 	else:
 		for m in Mods.available:
 			var on: bool = Mods.enabled.get(m.id, false)

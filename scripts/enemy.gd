@@ -1,4 +1,5 @@
 extends CharacterBody2D
+const Prop := preload("res://scripts/prop.gd")
 ## A monster defined in a story pack's enemies data. Only acts on the screen the player is on.
 
 const Art := preload("res://scripts/art.gd")
@@ -39,12 +40,20 @@ func _ready() -> void:
 	add_child(sh)
 	sprite = Sprite2D.new()
 	var look: Dictionary = def.get("look", {})
-	sprite.texture = Art.make_critter(look) if look.get("shape", "") == "critter" else Art.make_character(look)
 	sprite.hframes = 3
 	sprite.vframes = 4
-	sprite.offset = Vector2(0, -14)
+	var sheet: Texture2D = Mods.texture(str(def.get("_mod", "")), look.sheet) if look.has("sheet") else null
+	if sheet:
+		# pre-rendered sheet: 160 px frames drawn at half size, feet 24 px above the frame bottom
+		sprite.texture = sheet
+		sprite.hframes = int(sheet.get_width() / 160)
+		sprite.scale = Vector2(0.5, 0.5) * float(look.get("scale", 1.0))
+		sprite.offset = Vector2(0, -56)
+	else:
+		sprite.texture = Art.make_critter(look) if look.get("shape", "") == "critter" else Art.make_character(look)
+		sprite.offset = Vector2(0, -14)
 	if big:
-		sprite.scale = Vector2(1.4, 1.4)
+		sprite.scale *= 1.3
 	add_child(sprite)
 	home = global_position
 
@@ -72,8 +81,11 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if move.length() > 1:
 		facing = (2 if move.x < 0 else 3) if abs(move.x) > abs(move.y) else (1 if move.y < 0 else 0)
-		anim_t += delta * 7
-	sprite.frame = facing * 3 + (1 + int(anim_t) % 2 if move.length() > 1 else 0)
+		anim_t += delta * (11.0 if walk_n() > 2 else 7.0)
+	var f := (1 + int(anim_t) % walk_n()) if move.length() > 1 else 0
+	if sprite.hframes >= 9 and touch_cd > 0.35:
+		f = sprite.hframes - 1   # swing frame right after landing a blow
+	sprite.frame = facing * sprite.hframes + f
 	if to_p.length() < 16 and touch_cd <= 0:
 		touch_cd = 0.6
 		p.take_hit(int(def.get("damage", 2)), global_position)
@@ -108,3 +120,6 @@ func die() -> void:
 	Game.stats_changed.emit()
 	world.puff(global_position)
 	queue_free()
+
+func walk_n() -> int:
+	return Prop.walk_count(sprite.hframes)

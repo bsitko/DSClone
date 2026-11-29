@@ -168,7 +168,7 @@ if G.get("grain"):
 dirt_c, _ = ramp(14, "#76603f", "#a99070", 12)
 sand_c, sand_f = ramp(9, "#b89a70", "#e3cfa4", 10)
 mud_c, _ = ramp(7, "#5a4630", "#8a7050")
-cave_c, _ = ramp(6, "#3a3530", "#6a625a")
+cave_c, _ = ramp(3, "#2e2a26", "#6e665c", 10)
 col = mix(img_node(to_image("dirt", dirt)), grass_c, dirt_c)
 col = mix(img_node(to_image("path", path)), col, sand_c)
 col = mix(img_node(to_image("bank", bank)), col, mud_c)
@@ -321,6 +321,15 @@ for y in range(H):
             add("trees_%d" % y, objs, y + 0.75 + jy)
         elif c == "R":
             add("rocks_%d" % y, kit.rock(x + 0.5, y + 0.6, 0.45, seed=x * 7 + y), y + 0.9)
+        elif c == "#":
+            # cave wall: jagged, overlapping dark boulders, so the rock reads as one broken face
+            rm = tex_mat("caverock", "#7a7268", "#3a352f", rough=0.9, scale=4, var=0.8, bump=1.6, bump_scale=8)
+            r = []
+            for k in range(3):
+                cx, cy = x + 0.2 + k * 0.3 + prng.uniform(-0.1, 0.1), y + 0.5 + prng.uniform(-0.25, 0.25)
+                r.append(ball(kit.W_(cx, cy, 0)[:2] + (prng.uniform(0.2, 0.45),), prng.uniform(0.38, 0.55), rm,
+                              scale=(1.1, 1.0, prng.uniform(1.2, 1.8)), subdiv=3, displace=0.3, seed=x * 13 + y * 5 + k))
+            add("walls_%d" % y, r, y + 0.95)
         elif c == "p":
             low.extend(kit.bush("bed%d_%d" % (x, y), x + 0.5, y + 0.5, 0.55, seed=x + y * 40,
                                 flowers=[(kit.FLOWERS[(x + y) % 6], 0.3)]))

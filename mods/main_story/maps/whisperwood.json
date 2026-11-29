@@ -56,6 +56,125 @@
    },
    "entities": [
     {
+     "type": "sprite",
+     "image": "art/whisperwood/trees_0.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 20.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/trees_1.png",
+     "x": 19.5,
+     "y": 0.0,
+     "base_y": 56.3
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/trees_2.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 86.3
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/decor_2.png",
+     "x": 246.5,
+     "y": 74.0,
+     "base_y": 89.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/trees_3.png",
+     "x": 0.0,
+     "y": 2.0,
+     "base_y": 119.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/decor_3.png",
+     "x": 66.0,
+     "y": 68.0,
+     "base_y": 121.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/house0.png",
+     "x": 331.0,
+     "y": 0.0,
+     "base_y": 124.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/decor_4.png",
+     "x": 1043.0,
+     "y": 108.0,
+     "base_y": 153.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/decor_6.png",
+     "x": 608.0,
+     "y": 201.5,
+     "base_y": 217.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/trees_6.png",
+     "x": 0.0,
+     "y": 95.5,
+     "base_y": 219.3
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/rocks_6.png",
+     "x": 766.0,
+     "y": 194.0,
+     "base_y": 220.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/trees_7.png",
+     "x": 0.0,
+     "y": 127.0,
+     "base_y": 245.3
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/decor_7.png",
+     "x": 71.5,
+     "y": 225.5,
+     "base_y": 249.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/rocks_7.png",
+     "x": 926.0,
+     "y": 226.0,
+     "base_y": 252.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/trees_8.png",
+     "x": 0.0,
+     "y": 152.5,
+     "base_y": 280.1
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/rocks_8.png",
+     "x": 765.5,
+     "y": 258.0,
+     "base_y": 284.8
+    },
+    {
+     "type": "sprite",
+     "image": "art/whisperwood/trees_9.png",
+     "x": 8.0,
+     "y": 194.0,
+     "base_y": 311.8
+    },
+    {
      "type": "npc",
      "id": "mugwort",
      "name": "Old Mugwort",
@@ -63,34 +182,22 @@
      "y": 4,
      "talk": "mugwort",
      "look": {
-      "skin": "dcb48c",
-      "hair": "e0ddd5",
-      "hair_style": "long",
-      "beard": "e0ddd5",
-      "outfit": "robe",
-      "shirt": "4b3f72",
-      "hat_style": "tall",
-      "hat_color": "4b3f72",
-      "belt": "8a6a42"
-     }
+      "sheet": "art/mugwort.png"
+     },
+     "wander": 1
     },
     {
      "type": "sign",
      "x": 2,
      "y": 3,
-     "text": "Whisperwood. The trees are listening. Mind your manners."
+     "text": "Whisperwood. The trees are listening. Mind your manners.",
+     "baked": true
     },
     {
      "type": "enemy",
      "enemy": "rat",
      "x": 8,
      "y": 6
-    },
-    {
-     "type": "enemy",
-     "enemy": "rat",
-     "x": 18,
-     "y": 3
     },
     {
      "type": "enemy",
@@ -99,89 +206,75 @@
      "y": 6
     },
     {
-     "type": "enemy",
-     "enemy": "rat",
-     "x": 33,
-     "y": 3
-    },
-    {
-     "type": "enemy",
-     "enemy": "goblin",
-     "x": 36,
-     "y": 6
-    },
-    {
      "type": "decor",
      "art": "cauldron",
      "x": 16,
      "y": 3,
-     "text": "Mugwort's soup. It is looking back at you."
+     "text": "Mugwort's soup. It is looking back at you.",
+     "baked": true
     },
     {
      "type": "decor",
      "art": "lantern",
      "x": 10,
-     "y": 3
+     "y": 3,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "stump",
      "x": 4,
-     "y": 3
+     "y": 3,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "log",
      "x": 8,
-     "y": 2
+     "y": 2,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "stump",
      "x": 28,
-     "y": 3
-    },
-    {
-     "type": "decor",
-     "art": "log",
-     "x": 33,
-     "y": 2
+     "y": 3,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "rock",
      "x": 19,
-     "y": 6
+     "y": 6,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "bush_small",
      "x": 33,
-     "y": 7
+     "y": 7,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "bush_small",
      "x": 12,
-     "y": 7
+     "y": 7,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "mushrooms",
      "x": 2,
-     "y": 7
+     "y": 7,
+     "baked": true
     },
     {
      "type": "decor",
      "art": "mushrooms",
      "x": 20,
-     "y": 7
-    },
-    {
-     "type": "decor",
-     "art": "mushrooms",
-     "x": 34,
-     "y": 3
+     "y": 7,
+     "baked": true
     },
     {
      "type": "crack",
@@ -220,7 +313,125 @@
      "w": 1,
      "h": 2,
      "to": "gloomhollow",
-     "spawn": "west"
+     "spawn": "west",
+     "if": "flag chapter1_done",
+     "blocked": "Goblin tracks lead east into the dark. Not today. Not without breakfast."
+    },
+    {
+     "type": "npc",
+     "id": "pig_woods",
+     "name": "Gertrude",
+     "x": 2,
+     "y": 5,
+     "event": "pig_poke",
+     "if": "flag pig_in_woods and not flag cart_found",
+     "look": {
+      "sheet": "art/pig.png"
+     },
+     "flee": [
+      [
+       9,
+       5
+      ],
+      [
+       20,
+       5
+      ],
+      [
+       28,
+       5
+      ]
+     ],
+     "flee_event": "pig_woods",
+     "flee_counter": "pig_woods_run",
+     "flee_range": 52
+    },
+    {
+     "type": "npc",
+     "id": "pig_cart",
+     "name": "Gertrude",
+     "x": 36,
+     "y": 5,
+     "face": 2,
+     "event": "pig_found",
+     "if": "flag cart_found",
+     "look": {
+      "sheet": "art/pig.png"
+     }
+    },
+    {
+     "type": "decor",
+     "art": "cart_wrecked",
+     "x": 34,
+     "y": 4,
+     "text": "A royal post cart, tipped on its side. The Queen's crown is painted on the door, and somebody has kicked it in.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "sacks",
+     "x": 37,
+     "y": 3,
+     "text": "Mail sacks, slit open and pawed through. Whatever they were after, it wasn't the gossip.",
+     "baked": true
+    },
+    {
+     "type": "sprite",
+     "image": "art/courier_lying.png",
+     "x": 1004,
+     "y": 60,
+     "base_y": 125
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "id": "courier_body",
+     "x": 32,
+     "y": 3,
+     "w": 2,
+     "event": "courier"
+    },
+    {
+     "type": "enemy",
+     "enemy": "goblin",
+     "id": "cart_goblin0",
+     "x": 32,
+     "y": 3,
+     "if": "flag cart_found",
+     "on_death": [
+      {
+       "do": "add_counter",
+       "counter": "cart_goblins"
+      }
+     ]
+    },
+    {
+     "type": "enemy",
+     "enemy": "goblin",
+     "id": "cart_goblin1",
+     "x": 37,
+     "y": 5,
+     "if": "flag cart_found",
+     "on_death": [
+      {
+       "do": "add_counter",
+       "counter": "cart_goblins"
+      }
+     ]
+    },
+    {
+     "type": "enemy",
+     "enemy": "goblin",
+     "id": "cart_goblin2",
+     "x": 30,
+     "y": 4,
+     "if": "flag cart_found",
+     "on_death": [
+      {
+       "do": "add_counter",
+       "counter": "cart_goblins"
+      }
+     ]
     }
    ],
    "tiles": [
@@ -230,12 +441,13 @@
     "T..........hwdwh.......................T",
     "========================================",
     "========================================",
-    "T.....TT................RRRRRRTT.......T",
-    "T............................RTT.......T",
+    "T.....TT................RRRRRR.........T",
+    "T............................R.........T",
     "TTTT.TTT.TTT.TTT.TTT.TTTRRRRRRTT.TTT.TTT",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
    ],
-   "ambience": "forest_wind"
+   "ambience": "forest_wind",
+   "backdrop": "art/whisperwood/ground.jpg"
   }
  }
 }

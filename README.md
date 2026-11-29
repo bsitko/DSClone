@@ -1,6 +1,6 @@
 # Bramblemoor
 
-An original, old-school top-down action RPG in a cozy medieval fantasy kingdom, built in Godot 4. You play Wren Pickett, junior mail carrier of Mossbury, who is about to discover that the Queen's parcel is missing.
+An original, old-school top-down action RPG in a cozy medieval fantasy kingdom, built in Godot 4. You play Wren Pickett, a broke, hungover odd-jobs man in the village of Mossbury, whose hunt for a runaway pig is about to end at a dead royal courier and a letter that decides who wears the crown.
 
 Everything a story needs (quests, conversations, cutscenes, secrets) is written in **Quill**, a simple story language, and loaded from story packs. The main campaign is itself a story pack, so anyone can write new adventures the same way. See [docs/QUILL.md](docs/QUILL.md).
 
@@ -27,7 +27,7 @@ Everything a story needs (quests, conversations, cutscenes, secrets) is written 
 
 ## What's in this first playable
 
-- Chapter 1 of *Return to Sender*: 3 maps (Mossbury village, Whisperwood, Gloomhollow Cave), 8 screens, 7 characters, 4 quests, a boss.
+- Chapter 1 of *Return to Sender*: a slow week of odd jobs in Mossbury (a tavern tab, charcoal for the smith, a frog bet, a goat on a roof), then Farmer Wat's runaway pig leads into Whisperwood and the wrecked royal cart. Gloomhollow Cave and its goblin boss open up afterwards.
 - Screen-by-screen world: walk off the edge and the camera slides to the next screen. Every screen can run its own script.
 - Real-time combat, hand-spent stats (Strength, Defense, Magic), leveling, items, 3 weapons, 2 spells, a shop.
 - 4 secrets: a buried frying pan, a bramble-hidden chest, a cracked rock glade, and a hidden goblin hoard.
