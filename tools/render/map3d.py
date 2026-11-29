@@ -34,11 +34,15 @@ GRASS_STYLES = {
     "earthy": dict(floor=("#4a5226", "#626634", "#556030", "#747642"), dry=("#7a7040", "#8f8250"),
                    tufts=["#556a2a", "#677a32", "#7a873c", "#8e9448", "#a3a058"], tdry=["#a8985a", "#bcaa68", "#8c8446"],
                    count=36, exp=1.0, size=1.0),
+    # Bill's pick of direction: one muted, darker green with fine grain and only a few tufts
+    "classic": dict(floor=("#2f6420", "#4a8030", "#376e24", "#4f8a34"), dry=("#4a7a2c", "#5a8634"),
+                    tufts=["#2a5a1c", "#346a22", "#3f782a", "#4c8632"], tdry=["#5a8a34", "#669238"],
+                    count=16, exp=3.0, size=0.8, grain=0.4, base=0.25, edge=1.0),
     "trimmed": dict(floor=("#33521c", "#4a6a28", "#3e5e22", "#567434"), dry=("#5a6a30", "#6a7440"),
                     tufts=["#46702a", "#558030", "#62903a", "#72a042"], tdry=["#7c8a40", "#8e9650"],
                     count=90, exp=0.5, size=0.55),
 }
-G = GRASS_STYLES[os.environ.get("GRASS", "meadow")]
+G = GRASS_STYLES[os.environ.get("GRASS", "classic")]
 # --region=x0,y0,x1,y1 renders only the ground of that tile box (fast look-dev for grass and dirt)
 REGION = next((tuple(float(v) for v in a.split("=")[1].split(",")) for a in args if a.startswith("--region=")), None)
 args = [a for a in args if not a.startswith("--")]
@@ -95,6 +99,14 @@ def blobs(n, rmin, rmax, seed):
     return m
 near = np.clip(blur(np.maximum(mask("=bd"), mask("rhw") * 0.5), 20) * 3, 0, 1)
 dirt = np.clip(blobs(int(W * H / 18), 0.3, 0.9, 11) * (0.35 + near) + np.clip(blur(path, 10) * 1.6 - 0.2, 0, 1) * 0.45, 0, 1) * (1 - path) * (1 - mask("~"))
+# tufts gather where mowers and feet don't reach: tree roots, flower beds, fences, walls, props
+feat = mask("Tpf") + mask("rhw") * 0.6
+for _e in mp.get("entities", []):
+    if _e.get("type") in ("decor", "sign", "npc") and "x" in _e:
+        ex, ey = int(_e["x"]), int(_e["y"])
+        if 0 <= ex < W and 0 <= ey < H:
+            feat[ey * R:(ey + 1) * R, ex * R:(ex + 1) * R] = np.maximum(feat[ey * R:(ey + 1) * R, ex * R:(ex + 1) * R], 0.7)
+near_feat = np.clip(blur(np.clip(feat, 0, 1), 10) * 2.2, 0, 1)
 # where tufts grow thick: patchy, never perfect
 patch = np.clip(0.55 + sum(np.sin(xx * f * 1.3 + rng.uniform(0, 6)) * np.cos(yy * f + rng.uniform(0, 6)) for f in (0.9, 2.3, 4.1, 7.7)) * 0.22, 0, 1)
 
@@ -141,6 +153,18 @@ mott = nt.nodes.new("ShaderNodeTexNoise"); mott.inputs["Scale"].default_value = 
 mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = 0.55; mr.inputs["From Max"].default_value = 0.75
 nt.links.new(mott.outputs["Fac"], mr.inputs["Value"])
 grass_c = mix(mr.outputs["Result"], grass_c, dry_c)
+if G.get("grain"):
+    # fine speckle and mowing-like streaks, like a photo of turf
+    gn = nt.nodes.new("ShaderNodeTexNoise"); gn.inputs["Scale"].default_value = 700; gn.inputs["Detail"].default_value = 4; gn.inputs["Roughness"].default_value = 0.7
+    gr = nt.nodes.new("ShaderNodeValToRGB")
+    gr.color_ramp.elements[0].color = (*lin("#26521a"), 1); gr.color_ramp.elements[1].color = (*lin("#5c9238"), 1)
+    gr.color_ramp.elements[0].position = 0.42; gr.color_ramp.elements[1].position = 0.58
+    nt.links.new(gn.outputs["Fac"], gr.inputs[0])
+    gm_ = nt.nodes.new("ShaderNodeMix"); gm_.data_type = 'RGBA'; gm_.inputs["Factor"].default_value = G["grain"]
+    nt.links.new(grass_c, gm_.inputs[6]); nt.links.new(gr.outputs[0], gm_.inputs[7])
+    grass_c = gm_.outputs[2]
+    gb2 = nt.nodes.new("ShaderNodeBump"); gb2.inputs["Strength"].default_value = 0.35
+    nt.links.new(gn.outputs["Fac"], gb2.inputs["Height"])
 dirt_c, _ = ramp(14, "#76603f", "#a99070", 12)
 sand_c, sand_f = ramp(9, "#b89a70", "#e3cfa4", 10)
 mud_c, _ = ramp(7, "#5a4630", "#8a7050")
@@ -152,6 +176,8 @@ col = mix(img_node(to_image("cave", cave)), col, cave_c)
 nt.links.new(col, bsdf.inputs["Base Color"])
 bn = nt.nodes.new("ShaderNodeBump"); bn.inputs["Strength"].default_value = 0.5
 nt.links.new(sand_f, bn.inputs["Height"]); nt.links.new(bn.outputs["Normal"], bsdf.inputs["Normal"])
+if G.get("grain"):
+    nt.links.new(gb2.outputs["Normal"], bn.inputs["Normal"])
 # water: glossy dark green-blue where the water mask is
 wb = nt.nodes.new("ShaderNodeBsdfPrincipled")
 wb.inputs["Base Color"].default_value = (*lin("#2e5a5a"), 1); wb.inputs["Roughness"].default_value = 0.08
@@ -173,7 +199,7 @@ for v in ground.data.vertices:
     gx = v.co.x + ground.location.x
     gy = -(v.co.y + ground.location.y) / K
     ix = int(np.clip(gx * R, 0, W * R - 1)); iy = int(np.clip(gy * R, 0, H * R - 1))
-    vg.add([v.index], float(max(0.0, 1.0 - blocked[iy, ix]) * patch[iy, ix] ** G["exp"]), 'REPLACE')
+    vg.add([v.index], float(max(0.0, 1.0 - blocked[iy, ix]) * min(1.0, G.get("base", 1.0) * patch[iy, ix] ** G["exp"] + G.get("edge", 0.0) * near_feat[iy, ix])), 'REPLACE')
 ps = ground.modifiers.new("grass", 'PARTICLE_SYSTEM').particle_system
 st = ps.settings
 st.type = 'HAIR'
