@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from crisp import sharpen
 
 pack, map_file, map_id = sys.argv[1:4]
-tmp = os.path.join("/tmp", "map3d_" + map_id)
+tmp = os.path.join(__import__("tempfile").gettempdir(), "map3d_" + map_id)
 info = json.load(open(os.path.join(tmp, "meta.json")))
 art = os.path.join(pack, "art", map_id)
 os.makedirs(art, exist_ok=True)

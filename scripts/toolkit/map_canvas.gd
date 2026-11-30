@@ -1,0 +1,536 @@
+extends Control
+## The map view of the toolkit: draws a map (its baked picture, or plain tiles while it is a draft),
+## its people and things, and handles the mouse tools. Coordinates: 32 game pixels per tile.
+
+const Art := preload("res://scripts/art.gd")
+const DecorArt := preload("res://scripts/decor_art.gd")
+const Palette := preload("res://scripts/palette.gd")
+const T := 32.0
+const DRAFT_TILE := {"X": "#", "o": "F", "s": "F"}
+
+signal picked(index: int)          # an entity was selected (-1: none)
+signal changed(bake: bool)         # the map was edited (bake: the picture needs redoing)
+signal hovered(tile: Vector2i)
+signal tool_used(tool: String, a: Vector2i, b: Vector2i)   # for tools the editor finishes (door, spawn, zone)
+
+var ed                     # the map editor (for undo snapshots)
+var map: Dictionary = {}
+var mod_id := ""
+var tiles: Array = []
+var size_t := Vector2i.ZERO
+var zoom := 1.0
+var pan := Vector2(20, 20)
+var atlas: Texture2D
+var backdrop: Texture2D
+var show_render := true
+var show_grid := true
+var show_letters := false
+var selected := -1
+var hover := Vector2i(-1, -1)
+
+var tool := "select"       # select | paint | rect | place | house | door | spawn | zone
+var paint_char := "."
+var brush := 1
+var place_entity: Dictionary = {}
+var zone_kind := "warp"
+
+var _drag_from := Vector2i(-1, -1)
+var _dragging := false
+var _panning := false
+var _moved := false
+var _grab_offset := Vector2i.ZERO
+var _tex_cache := {}
+
+func _ready() -> void:
+	clip_contents = true
+	focus_mode = Control.FOCUS_CLICK
+	atlas = Art.make_atlas()
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
+
+func set_map(m: Dictionary, pack_id: String) -> void:
+	map = m
+	mod_id = pack_id
+	selected = -1
+	_tex_cache.clear()
+	refresh()
+
+func refresh() -> void:
+	tiles = map.get("tiles", [])
+	size_t = Vector2i(tiles[0].length() if tiles.size() > 0 else 0, tiles.size())
+	backdrop = null
+	if map.has("backdrop"):
+		backdrop = _tex(str(map.backdrop))
+	queue_redraw()
+
+func fit() -> void:
+	if size_t.x == 0:
+		return
+	var z: float = min((size.x - 40) / (size_t.x * T), (size.y - 40) / (size_t.y * T))
+	zoom = clampf(z, 0.25, 3.0)
+	pan = (size - Vector2(size_t) * T * zoom) / 2.0
+	queue_redraw()
+
+func is_draft() -> bool:
+	return map.get("draft", false) or backdrop == null
+
+func rendered() -> bool:
+	return show_render and backdrop != null and not map.get("draft", false)
+
+func _tex(rel: String) -> Texture2D:
+	if _tex_cache.has(rel):
+		return _tex_cache[rel]
+	var t: Texture2D = Mods.texture(mod_id, rel) if rel != "" else null
+	_tex_cache[rel] = t
+	return t
+
+func clear_cache() -> void:
+	_tex_cache.clear()
+
+# ---------------------------------------------------------------- coordinates
+
+func to_map(p: Vector2) -> Vector2:
+	return (p - pan) / zoom
+
+func tile_at(p: Vector2) -> Vector2i:
+	var m := to_map(p) / T
+	return Vector2i(floori(m.x), floori(m.y))
+
+func in_map(t: Vector2i) -> bool:
+	return t.x >= 0 and t.y >= 0 and t.x < size_t.x and t.y < size_t.y
+
+# ---------------------------------------------------------------- drawing
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color("1d1714"))
+	if map.is_empty():
+		return
+	draw_set_transform(pan, 0.0, Vector2(zoom, zoom))
+	var full := Rect2(Vector2.ZERO, Vector2(size_t) * T)
+	if rendered():
+		draw_texture_rect(backdrop, Rect2(Vector2.ZERO, backdrop.get_size() / 2.0), false)
+	else:
+		_draw_tiles()
+	if show_letters or not rendered():
+		_draw_letters()
+	_draw_entities()
+	if show_grid:
+		_draw_grid()
+	_draw_screens()
+	_draw_markers()
+	_draw_tool_preview()
+	draw_rect(full, Color(0, 0, 0, 0.6), false, 2.0 / zoom)
+	draw_set_transform(Vector2.ZERO)
+
+func _draw_tiles() -> void:
+	var indoors: bool = map.has("interior")
+	for y in size_t.y:
+		var row: String = tiles[y]
+		for x in size_t.x:
+			var ch := row[x]
+			var k := Art.kind_index("F" if indoors and ch == "." else DRAFT_TILE.get(ch, ch))
+			if Palette.tile_piece(ch, x, y) != "":
+				k = Art.kind_index(".")   # the tree or rock is drawn on top, in order with everything else
+			var v := ((x * 73856093) ^ (y * 19349663)) & 0xffff
+			var variant := 3 if v % 9 == 0 else v % 3
+			draw_texture_rect_region(atlas, Rect2(x * T, y * T, T, T), Rect2(variant * T, k * T, T, T))
+			if ch == "X":
+				draw_rect(Rect2(x * T, y * T, T, T), Color(0.18, 0.13, 0.1, 0.75))
+			elif ch == "o":
+				draw_rect(Rect2(x * T + 2, y * T + 2, T - 4, T - 4), Color(0.35, 0.22, 0.12, 0.35))
+			elif ch == "s":
+				for i in 4:
+					draw_line(Vector2(x * T + 3, y * T + 4 + i * 8), Vector2(x * T + T - 3, y * T + 4 + i * 8), Color(0.3, 0.2, 0.1, 0.7), 2)
+
+const LETTER_TINT := {"T": "2f7a2f", "~": "2f82ab", "=": "b08a55", "r": "b8503d", "h": "cfc0a0", "w": "f3d88a",
+	"d": "8d5c34", "f": "a07045", "R": "948c85", "#": "6c655f", "X": "4a3f38", "o": "a07045", "s": "c48d5c", "p": "ef7b6a", "b": "8d5c34"}
+
+func _draw_letters() -> void:
+	# a light wash so the tile layout reads even over the baked picture
+	if not rendered():
+		return
+	for y in size_t.y:
+		var row: String = tiles[y]
+		for x in size_t.x:
+			var ch := row[x]
+			if LETTER_TINT.has(ch):
+				draw_rect(Rect2(x * T + 1, y * T + 1, T - 2, T - 2), Color(LETTER_TINT[ch], 0.35))
+				draw_string(get_theme_default_font(), Vector2(x * T + 11, y * T + 21), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.8))
+
+func _draw_grid() -> void:
+	var c := Color(1, 1, 1, 0.07 if zoom < 0.7 else 0.12)
+	for x in size_t.x + 1:
+		draw_line(Vector2(x * T, 0), Vector2(x * T, size_t.y * T), c, 1.0 / zoom)
+	for y in size_t.y + 1:
+		draw_line(Vector2(0, y * T), Vector2(size_t.x * T, y * T), c, 1.0 / zoom)
+
+func _draw_screens() -> void:
+	var font := get_theme_default_font()
+	var names: Dictionary = map.get("screens", {})
+	for sy in ceili(size_t.y / 10.0):
+		for sx in ceili(size_t.x / 20.0):
+			var r := Rect2(sx * 20 * T, sy * 10 * T, 20 * T, 10 * T)
+			draw_rect(r, Color(1, 0.85, 0.4, 0.55), false, 2.0 / zoom)
+			var n: String = names.get("%d,%d" % [sx, sy], "")
+			if n != "":
+				var fs := int(clamp(12.0 / zoom, 10, 40))
+				draw_string(font, r.position + Vector2(6, 6 + fs), n, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.9, 0.6, 0.9))
+
+func _entity_order() -> Array:
+	var order: Array = []
+	var ents: Array = map.get("entities", [])
+	for i in ents.size():
+		var e: Dictionary = ents[i]
+		var by: float
+		if e.get("type", "") == "sprite":
+			by = float(e.get("base_y", 0))
+		else:
+			by = (float(e.get("y", 0)) + float(e.get("h", 1))) * T
+		order.append([by, i])
+	order.sort_custom(func(a, b): return a[0] < b[0])
+	return order
+
+func _draw_entities() -> void:
+	var ents: Array = map.get("entities", [])
+	var render := rendered()
+	var order := _entity_order()
+	if not render:
+		for y in size_t.y:
+			var row: String = tiles[y]
+			for x in size_t.x:
+				var piece := Palette.tile_piece(row[x], x, y)
+				if piece != "":
+					order.append([(y + 0.75) * T, -1, piece, x, y])
+		order.sort_custom(func(a, b): return a[0] < b[0])
+	for o in order:
+		if o[1] == -1:
+			var tex := Palette.texture(o[2])
+			if tex:
+				draw_texture_rect(tex, Palette.rect(o[2], o[3], o[4]), false)
+			continue
+		var i: int = o[1]
+		var e: Dictionary = ents[i]
+		var kind: String = e.get("type", "")
+		if kind == "sprite":
+			if render and str(e.get("image", "")).begins_with("art/"):
+				var tex := _tex(str(e.image))
+				if tex:
+					draw_texture_rect(tex, Rect2(float(e.x), float(e.y), tex.get_width() / 2.0, tex.get_height() / 2.0), false)
+			continue
+		if kind in ["warp", "trigger"]:
+			continue   # drawn as markers
+		if render and e.get("baked", false):
+			continue   # it's in the picture
+		draw_entity(self, e, mod_id, _tex)
+	if selected >= 0 and selected < ents.size():
+		var r := entity_rect(ents[selected])
+		draw_rect(r.grow(2), Color("ffd54a"), false, 2.0 / zoom)
+
+## Draws one entity the way the game shows it (shared with the palette thumbnails).
+static func draw_entity(ci: CanvasItem, e: Dictionary, mod_id: String, tex_fn: Callable) -> void:
+	var kind: String = e.get("type", "")
+	var x := float(e.get("x", 0))
+	var y := float(e.get("y", 0))
+	var foot := Vector2((x + 0.5) * T, (y + 1.0) * T - 8.0)
+	match kind:
+		"npc":
+			var look: Dictionary = e.get("look", {})
+			if look.has("sheet"):
+				var sheet: Texture2D = tex_fn.call(str(look.sheet))
+				if sheet:
+					var face := int(e.get("face", 0))
+					ci.draw_texture_rect_region(sheet, Rect2(foot.x - 40, foot.y - 28 - 40, 80, 80), Rect2(0, face * 160, 160, 160))
+					return
+			var tex := Art.make_character(look)
+			ci.draw_texture_rect_region(tex, Rect2(foot.x - 12, foot.y - 14 - 16, 24, 32), Rect2(0, int(e.get("face", 0)) * 32, 24, 32))
+		"enemy":
+			var def: Dictionary = Mods.data.get("enemies", {}).get(str(e.get("enemy", "rat")), {})
+			var look: Dictionary = def.get("look", {})
+			if look.has("sheet"):
+				var sheet: Texture2D = Mods.texture(str(def.get("_mod", mod_id)), str(look.sheet))
+				if sheet:
+					ci.draw_texture_rect_region(sheet, Rect2(foot.x - 40, foot.y - 28 - 40, 80, 80), Rect2(0, 0, 160, 160))
+					return
+			ci.draw_circle(foot + Vector2(0, -8), 9, Color("8c372b"))
+		"chest", "dig", "crack", "bush":
+			var name: String = kind
+			if kind == "crack" and e.get("style", "") == "cave":
+				name = "crack_cave"
+			var tex := Art.make_prop(name)
+			if tex:
+				ci.draw_texture_rect(tex, Rect2(foot.x - 16, foot.y - 32 + (8 if kind in ["crack", "bush"] else 0), 32, 32), false)
+		_:
+			var art: String = e.get("art", "sign" if kind == "sign" else kind)
+			if art == "none":
+				var w := float(e.get("w", 1))
+				var r := Rect2(x * T + 2, y * T + 2, w * T - 4, float(e.get("h", 1)) * T - 4)
+				ci.draw_rect(r, Color(0.6, 0.8, 1.0, 0.18))
+				ci.draw_rect(r, Color(0.6, 0.8, 1.0, 0.8), false, 1.5)
+				ci.draw_string(ci.get_theme_default_font(), r.position + Vector2(3, 13), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.8, 0.9, 1.0))
+				return
+			if Palette.has(art) and Palette.texture(art) != null:
+				ci.draw_texture_rect(Palette.texture(art), Palette.rect(art, x, y), false)
+				return
+			var tex = DecorArt.make(art, int(e.get("variant", 0)))
+			if tex == null:
+				tex = Art.make_prop(art)
+			if tex:
+				var sz: Vector2 = tex.get_size()
+				ci.draw_texture_rect(tex, Rect2(foot.x - sz.x / 2.0, foot.y - sz.y, sz.x, sz.y), false)
+
+## The box an entity covers, for picking and the selection outline.
+func entity_rect(e: Dictionary) -> Rect2:
+	var x := float(e.get("x", 0))
+	var y := float(e.get("y", 0))
+	var kind: String = e.get("type", "")
+	var w := float(e.get("w", 1))
+	var h := float(e.get("h", 1))
+	if kind == "decor" and Palette.has(str(e.get("art", ""))):
+		var m := Palette.info(str(e.art))
+		w = float(e.get("w", m.get("w", 1)))
+		h = float(e.get("h", m.get("h", 1)))
+	if kind in ["npc", "enemy"]:
+		return Rect2(x * T, (y - 1) * T, T, 2 * T)
+	return Rect2(x * T, y * T, w * T, h * T)
+
+func _draw_markers() -> void:
+	var font := get_theme_default_font()
+	var ents: Array = map.get("entities", [])
+	for i in ents.size():
+		var e: Dictionary = ents[i]
+		var kind: String = e.get("type", "")
+		if not kind in ["warp", "trigger"]:
+			continue
+		var r := Rect2(float(e.get("x", 0)) * T, float(e.get("y", 0)) * T, float(e.get("w", 1)) * T, float(e.get("h", 1)) * T)
+		var col := Color("5ab4ff") if kind == "warp" else Color("ffb84a")
+		draw_rect(r, Color(col, 0.22))
+		draw_rect(r, col, false, (3.0 if i == selected else 1.5) / zoom)
+		var label := ("→ " + str(e.get("to", "?"))) if kind == "warp" else ("⚑ " + str(e.get("event", e.get("id", "trigger"))))
+		var fs := int(clamp(11.0 / zoom, 9, 30))
+		draw_string(font, r.position + Vector2(2, -3), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	for sname in map.get("spawns", {}):
+		var p: Array = map.spawns[sname]
+		var c := Vector2((float(p[0]) + 0.5) * T, (float(p[1]) + 0.5) * T)
+		draw_circle(c, 6, Color("7dff8a"))
+		draw_circle(c, 3, Color("1d4a22"))
+		var fs := int(clamp(10.0 / zoom, 9, 28))
+		draw_string(font, c + Vector2(8, 4), sname, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("b9ffbf"))
+
+func _draw_tool_preview() -> void:
+	if not in_map(hover) and not _dragging:
+		return
+	var c := Color(1, 1, 1, 0.8)
+	match tool:
+		"paint":
+			var r := _brush_rect(hover)
+			draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), c, false, 2.0 / zoom)
+		"rect", "zone", "house":
+			if _dragging:
+				var r := _span(_drag_from, hover)
+				if tool == "house":
+					r.size = Vector2i(max(3, r.size.x), max(3, r.size.y))
+				draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), Color(1, 1, 1, 0.15))
+				draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), c, false, 2.0 / zoom)
+			elif tool == "house" and Palette.texture("house"):
+				draw_texture_rect(Palette.texture("house"), Palette.rect("house", hover.x, hover.y), false, Color(1, 1, 1, 0.6))
+				draw_rect(Rect2(Vector2(hover) * T, Vector2(6, 3) * T), c, false, 2.0 / zoom)
+			else:
+				draw_rect(Rect2(Vector2(hover) * T, Vector2(T, T)), c, false, 2.0 / zoom)
+		"place":
+			if not place_entity.is_empty():
+				var e := place_entity.duplicate(true)
+				e.x = hover.x
+				e.y = hover.y
+				draw_entity(self, e, mod_id, _tex)
+				draw_rect(entity_rect(e), Color(1, 1, 1, 0.7), false, 1.5 / zoom)
+		"door", "spawn":
+			draw_rect(Rect2(Vector2(hover) * T, Vector2(T, T)), Color("7dff8a"), false, 2.0 / zoom)
+
+func _brush_rect(t: Vector2i) -> Rect2i:
+	var o := (brush - 1) / 2
+	return Rect2i(t - Vector2i(o, o), Vector2i(brush, brush))
+
+func _span(a: Vector2i, b: Vector2i) -> Rect2i:
+	var p := Vector2i(min(a.x, b.x), min(a.y, b.y))
+	return Rect2i(p, (Vector2i(max(a.x, b.x), max(a.y, b.y)) - p) + Vector2i.ONE)
+
+# ---------------------------------------------------------------- input
+
+func _gui_input(ev: InputEvent) -> void:
+	if map.is_empty():
+		return
+	if ev is InputEventMouseButton:
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if mb.pressed:
+				var before := to_map(mb.position)
+				zoom = clampf(zoom * (1.15 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.15), 0.2, 4.0)
+				pan = mb.position - before * zoom
+				queue_redraw()
+			accept_event()
+			return
+		if mb.button_index == MOUSE_BUTTON_MIDDLE or mb.button_index == MOUSE_BUTTON_RIGHT:
+			_panning = mb.pressed
+			if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed and tool != "select":
+				_panning = false
+				ed.cancel_tool()
+			accept_event()
+			return
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			grab_focus()
+			var t := tile_at(mb.position)
+			if mb.pressed:
+				_press(t, mb.shift_pressed)
+			else:
+				_release(t)
+			accept_event()
+	elif ev is InputEventMouseMotion:
+		var mm := ev as InputEventMouseMotion
+		if _panning:
+			pan += mm.relative
+			queue_redraw()
+			return
+		var t := tile_at(mm.position)
+		if t != hover:
+			hover = t
+			hovered.emit(t)
+			if _dragging:
+				_drag(t)
+			queue_redraw()
+
+func _press(t: Vector2i, shift: bool) -> void:
+	_drag_from = t
+	_dragging = true
+	_moved = false
+	match tool:
+		"select":
+			var i := pick(t)
+			if i != selected:
+				selected = i
+				picked.emit(i)
+			if i >= 0:
+				var e: Dictionary = map.entities[i]
+				_grab_offset = t - Vector2i(int(e.get("x", 0)), int(e.get("y", 0)))
+				ed.snapshot()
+			queue_redraw()
+		"paint":
+			if not in_map(t):
+				return
+			ed.snapshot()
+			_paint(t)
+		"place":
+			_dragging = false
+			if in_map(t) and not place_entity.is_empty():
+				ed.snapshot()
+				var e := place_entity.duplicate(true)
+				e.x = t.x
+				e.y = t.y
+				ed.unique_id(e)
+				map.entities.append(e)
+				selected = map.entities.size() - 1
+				picked.emit(selected)
+				changed.emit(_bakes(e))
+				if not shift and e.get("type") in ["npc", "chest", "sign", "dig", "enemy"]:
+					ed.set_tool("select")
+				queue_redraw()
+		"door", "spawn":
+			_dragging = false
+			if in_map(t):
+				tool_used.emit(tool, t, t)
+
+func _drag(t: Vector2i) -> void:
+	_moved = true
+	match tool:
+		"select":
+			if selected >= 0 and in_map(t):
+				var e: Dictionary = map.entities[selected]
+				var p := t - _grab_offset
+				if int(e.get("x", 0)) != p.x or int(e.get("y", 0)) != p.y:
+					e.x = p.x
+					e.y = p.y
+					changed.emit(_bakes(e))
+		"paint":
+			if in_map(t):
+				_paint(t)
+
+func _release(t: Vector2i) -> void:
+	if not _dragging:
+		return
+	_dragging = false
+	match tool:
+		"select":
+			if not _moved:
+				ed.drop_snapshot()
+		"rect":
+			var r := _span(_drag_from, t)
+			ed.snapshot()
+			for y in range(r.position.y, r.end.y):
+				for x in range(r.position.x, r.end.x):
+					_set_tile(Vector2i(x, y), paint_char)
+			changed.emit(true)
+		"house":
+			var r := _span(_drag_from, t)
+			if not _moved:
+				r = Rect2i(_drag_from, Vector2i(6, 3))
+			r.size = Vector2i(max(3, r.size.x), max(3, r.size.y))
+			ed.snapshot()
+			stamp_house(r)
+			changed.emit(true)
+		"zone":
+			tool_used.emit("zone", _span(_drag_from, t).position, _span(_drag_from, t).end - Vector2i.ONE)
+	queue_redraw()
+
+func _paint(t: Vector2i) -> void:
+	var r := _brush_rect(t)
+	var any := false
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			any = _set_tile(Vector2i(x, y), paint_char) or any
+	if any:
+		changed.emit(true)
+		queue_redraw()
+
+func _set_tile(t: Vector2i, ch: String) -> bool:
+	if not in_map(t):
+		return false
+	var row: String = tiles[t.y]
+	if row[t.x] == ch:
+		return false
+	row[t.x] = ch
+	tiles[t.y] = row
+	return true
+
+## A cottage: roof rows, then the front wall with windows and a door in the middle.
+func stamp_house(r: Rect2i) -> void:
+	var front := r.end.y - 1
+	var door := r.position.x + r.size.x / 2
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var ch := "r"
+			if y == front:
+				ch = "h"
+				if x == door:
+					ch = "d"
+				elif x > r.position.x and x < r.end.x - 1 and abs(x - door) % 2 == 0:
+					ch = "w"
+			_set_tile(Vector2i(x, y), ch)
+
+func _bakes(e: Dictionary) -> bool:
+	return e.get("type", "") in ["decor", "sign"]
+
+## The entity under a tile (the one drawn on top wins).
+func pick(t: Vector2i) -> int:
+	var ents: Array = map.get("entities", [])
+	var order := _entity_order()
+	order.reverse()
+	var p := Vector2(t) * T + Vector2(T, T) / 2.0
+	for o in order:
+		var e: Dictionary = ents[o[1]]
+		if e.get("type", "") in ["sprite", "warp", "trigger"]:
+			continue
+		if entity_rect(e).has_point(p):
+			return o[1]
+	for i in ents.size():
+		var e: Dictionary = ents[i]
+		if e.get("type", "") in ["warp", "trigger"] and entity_rect(e).has_point(p):
+			return i
+	return -1

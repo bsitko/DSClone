@@ -14,9 +14,19 @@ var note: Label
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("2b1f1a"))
+	var args := OS.get_cmdline_user_args()
+	# the Bramblemoor Toolkit is this same program started as the map and story editor
+	if OS.has_feature("toolkit") or "--toolkit" in args:
+		get_tree().change_scene_to_file.call_deferred("res://scenes/toolkit.tscn")
+		return
 	show_title()
 	# "Bramblemoor -- --new-game" skips the title screen (handy for testing builds and mods)
-	if "--new-game" in OS.get_cmdline_user_args():
+	# "--at=village:start" or "--at=village:12,5" drops straight into a map (the toolkit's Play here)
+	for a in args:
+		if a.begins_with("--at="):
+			play_at.call_deferred(a.substr(5))
+			return
+	if "--new-game" in args:
 		new_game.call_deferred()
 
 func show_title() -> void:
@@ -180,6 +190,25 @@ func new_game() -> void:
 	_enter_world()
 	world.start(Game.map_id, Game.spawn_pos)
 	Game.fire("start")
+
+## Test play from the toolkit: a fresh game, but starting on the given map and spot, without the
+## opening scene. "map:spawn_name" or "map:x,y" (tiles).
+func play_at(where: String) -> void:
+	Game.new_game()
+	var parts := where.split(":")
+	var mid := parts[0]
+	if not Mods.data.maps.has(mid):
+		note.text = "Can't start: there is no map called " + mid
+		return
+	Game.map_id = mid
+	var spot := parts[1] if parts.size() > 1 else "start"
+	if "," in spot:
+		var xy := spot.split(",")
+		Game.spawn_pos = Vector2((float(xy[0]) + 0.5) * 32.0, (float(xy[1]) + 0.5) * 32.0)
+	else:
+		Game.spawn_pos = Game._spawn_point(mid, spot)
+	_enter_world()
+	world.start(Game.map_id, Game.spawn_pos)
 
 func load_slot(i: int) -> void:
 	if not Game.load_game(i):
