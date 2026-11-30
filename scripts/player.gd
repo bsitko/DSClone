@@ -16,6 +16,10 @@ var hurt_t := 0.0
 var knock := Vector2.ZERO
 var frozen := false
 var light: PointLight2D
+# something carried in hand or on the shoulder (an item with "carry": "art/....png" in data.json)
+var carry: Sprite2D
+var carry_item := ""
+var carry_at := "hand"
 
 func _ready() -> void:
 	collision_layer = 2
@@ -43,6 +47,12 @@ func _ready() -> void:
 			sprite.offset = Vector2(0, -56)
 			sh.visible = false
 	add_child(sprite)
+	carry = Sprite2D.new()
+	carry.scale = Vector2(0.5, 0.5)
+	carry.visible = false
+	add_child(carry)
+	Game.stats_changed.connect(_update_carry)
+	_update_carry()
 	light = PointLight2D.new()
 	light.texture = Art.radial_light()
 	light.texture_scale = 1.3
@@ -74,7 +84,10 @@ func _physics_process(delta: float) -> void:
 		anim_t += delta * (11.0 if walk_frames() > 2 else 8.0)
 	else:
 		anim_t = 0.0
-	velocity = input.normalized() * SPEED + knock
+	var speed := SPEED
+	if carry_item != "":
+		speed *= float(Mods.item(carry_item).get("carry_speed", 0.8))
+	velocity = input.normalized() * speed + knock
 	knock = knock.move_toward(Vector2.ZERO, 600 * delta)
 	move_and_slide()
 	var wn := walk_frames()
@@ -84,6 +97,7 @@ func _physics_process(delta: float) -> void:
 	elif sprite.hframes >= 4 and cast_t > 0.15:
 		f = wn + 1
 	sprite.frame = facing * sprite.hframes + f
+	_place_carry(f)
 	if attack_t > 0.0 and sprite.hframes < 5:
 		sprite.position = dir_vec() * 3.0
 	else:
@@ -149,3 +163,35 @@ func take_hit(amount: int, from: Vector2) -> void:
 # 9 columns = 6-frame walk; older 3/4/5-column sheets have a 2-step walk.
 func walk_frames() -> int:
 	return sprite.hframes - 3 if sprite.hframes >= 9 else 2
+
+
+# The first carried item in the inventory is shown on Wren: a bucket swinging from his hand,
+# a sack over his shoulder. Carrying slows him down a little.
+func _update_carry() -> void:
+	carry_item = ""
+	for id in Game.inventory:
+		var it: Dictionary = Mods.item(id)
+		if it.has("carry"):
+			var tex := Mods.texture(it.get("_mod", Mods.start_mod), it.carry)
+			if tex:
+				carry.texture = tex
+				carry_item = id
+				carry_at = str(it.get("carry_at", "hand"))
+				break
+	carry.visible = carry_item != ""
+
+func _place_carry(f: int) -> void:
+	if carry_item == "":
+		return
+	var bob := 0.0 if f == 0 else (1.0 if f % 2 == 0 else 0.0)
+	var sway := 0.0 if f == 0 else sin(anim_t * 1.6) * 0.12
+	var h := 34.0 if carry_at == "shoulder" else 13.0
+	var side := 8.0 if carry_at == "hand" else 5.0
+	match facing:
+		0: carry.position = Vector2(side, -h + bob); carry.z_index = 1
+		1: carry.position = Vector2(-side, -h + bob); carry.z_index = -1
+		2: carry.position = Vector2(-2.0 if carry_at == "hand" else 3.0, -h + bob); carry.z_index = 1 if carry_at == "hand" else -1
+		3: carry.position = Vector2(2.0 if carry_at == "hand" else -3.0, -h + bob); carry.z_index = 1 if carry_at == "hand" else -1
+	carry.rotation = sway if carry_at == "hand" else 0.0
+	carry.flip_h = facing == 2
+	carry.visible = not (hurt_t > 0 and int(hurt_t * 20) % 2 == 0)

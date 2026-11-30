@@ -11,6 +11,10 @@ import bpy
 # a harder sun with less flat sky fill, more contrast, and fine surface detail on every material.
 # LOOK=soft gives the earlier look for comparison.
 CRISP = os.environ.get("LOOK", "crisp") == "crisp"
+# GRIME (on by default with the crisp look): dirt gathers in creases, mud splashes up the bottom of
+# walls, legs and props, rain streaks run down walls, and blotchy stains break up clean surfaces.
+# Bill, 2026-11-30: "still has a very clean (and perfect) look to it". GRIME=0 turns it off.
+GRIME = CRISP and os.environ.get("GRIME", "1") == "1"
 
 THETA = math.radians(45)       # camera tilt away from straight down
 K = 1 / math.cos(THETA)        # ground depth per tile so tiles look square
@@ -344,6 +348,8 @@ def tex_mat(name, color, dark=None, rough=0.85, scale=6.0, var=0.4, bump=0.3, bu
         rr.inputs["To Min"].default_value = max(0.05, rough - 0.15); rr.inputs["To Max"].default_value = min(1.0, rough + 0.1)
         nt.links.new(micro.outputs["Fac"], rr.inputs["Value"])
         nt.links.new(rr.outputs["Result"], bsdf.inputs["Roughness"])
+    if GRIME and rough >= 0.2:
+        base = _grime(nt, base, rough)
     nt.links.new(base, bsdf.inputs["Base Color"])
     if CRISP and bump <= 0 and metal < 0.5:
         bump = 0.15
@@ -363,6 +369,66 @@ def tex_mat(name, color, dark=None, rough=0.85, scale=6.0, var=0.4, bump=0.3, bu
         nt.links.new(h.outputs[0], b.inputs["Height"])
         nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
     return m
+
+
+def _grime(nt, base, rough):
+    """Darkens and browns a color where dirt would be: creases (ambient occlusion), the bottom
+    half-metre (mud splash), vertical streaks on upright faces, and big soft stains."""
+    def node(t, **kw):
+        n = nt.nodes.new(t)
+        for k, v in kw.items():
+            n.inputs[k].default_value = v
+        return n
+    def mrange(src, a, b, c=0.0, d=1.0):
+        n = node("ShaderNodeMapRange")
+        n.inputs["From Min"].default_value = a; n.inputs["From Max"].default_value = b
+        n.inputs["To Min"].default_value = c; n.inputs["To Max"].default_value = d
+        nt.links.new(src, n.inputs["Value"])
+        return n.outputs["Result"]
+    def math_(op, *vals):
+        n = node("ShaderNodeMath"); n.operation = op
+        for i, v in enumerate(vals):
+            if isinstance(v, float):
+                n.inputs[i].default_value = v
+            else:
+                nt.links.new(v, n.inputs[i])
+        return n.outputs[0]
+    geo = node("ShaderNodeNewGeometry")
+    sep = node("ShaderNodeSeparateXYZ"); nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    # creases
+    ao = node("ShaderNodeAmbientOcclusion"); ao.samples = 8; ao.inputs["Distance"].default_value = 0.12
+    crease = mrange(ao.outputs["AO"], 0.35, 1.0, 1.0, 0.0)
+    # splash: worst at ground level, gone by half a metre, uneven
+    sp_n = node("ShaderNodeTexNoise", Scale=9.0, Detail=6.0); nt.links.new(geo.outputs["Position"], sp_n.inputs["Vector"])
+    splash = math_('MULTIPLY', mrange(sep.outputs["Z"], 0.0, 0.5, 1.0, 0.0), mrange(sp_n.outputs["Fac"], 0.35, 0.65, 0.3, 1.0))
+    # streaks down upright faces
+    sc = node("ShaderNodeMapping"); sc.inputs["Scale"].default_value = (7.0, 7.0, 0.6)
+    nt.links.new(geo.outputs["Position"], sc.inputs["Vector"])
+    st_n = node("ShaderNodeTexNoise", Scale=3.0, Detail=4.0); nt.links.new(sc.outputs[0], st_n.inputs["Vector"])
+    nsep = node("ShaderNodeSeparateXYZ"); nt.links.new(geo.outputs["Normal"], nsep.inputs[0])
+    upright = mrange(math_('ABSOLUTE', nsep.outputs["Z"], 0.0), 0.3, 0.8, 1.0, 0.0)
+    streak = math_('MULTIPLY', mrange(st_n.outputs["Fac"], 0.55, 0.75), upright)
+    # stains
+    bl = node("ShaderNodeTexNoise", Scale=1.6, Detail=3.0); nt.links.new(geo.outputs["Position"], bl.inputs["Vector"])
+    stain = mrange(bl.outputs["Fac"], 0.52, 0.72)
+    g = math_('MULTIPLY_ADD', crease, 0.8, math_('MULTIPLY', splash, 0.75))
+    g = math_('MULTIPLY_ADD', streak, 0.45, g)
+    g = math_('MULTIPLY_ADD', stain, 0.4, g)
+    g = math_('MINIMUM', g, 0.9)
+    mix = node("ShaderNodeMix"); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+    nt.links.new(g, mix.inputs["Factor"])
+    nt.links.new(base, mix.inputs[6]); mix.inputs[7].default_value = (*lin("#4e3e2c"), 1)
+    out = mix.outputs[2]
+    if rough >= 0.7:
+        # moss and lichen on rough surfaces that face the sky: sparse, soft-edged patches
+        mn = node("ShaderNodeTexNoise", Scale=2.4, Detail=8.0); nt.links.new(geo.outputs["Position"], mn.inputs["Vector"])
+        up = mrange(nsep.outputs["Z"], 0.3, 0.9)
+        moss = math_('MULTIPLY', mrange(mn.outputs["Fac"], 0.6, 0.75), up)
+        mm = node("ShaderNodeMix"); mm.data_type = 'RGBA'
+        nt.links.new(math_('MULTIPLY', moss, 0.55), mm.inputs["Factor"])
+        nt.links.new(out, mm.inputs[6]); mm.inputs[7].default_value = (*lin("#55602e"), 1)
+        out = mm.outputs[2]
+    return out
 
 
 def vcol_mat(name, rough=0.7, sss=0.0):

@@ -58,6 +58,11 @@ func _ready() -> void:
 	cast.draw.connect(_draw_cast_shadows)
 	add_child(cast)
 	entities = Node2D.new()
+	var hint := Node2D.new()
+	hint.set_script(preload("res://scripts/hint.gd"))
+	hint.world = self
+	hint.name = "Hint"
+	add_child(hint)
 	entities.y_sort_enabled = true
 	add_child(entities)
 	ambient_life = Ambient.new()
@@ -130,19 +135,41 @@ func _build(map_id: String) -> void:
 	cast.queue_redraw()
 	Audio.music(str(map.get("music", "")))
 	Audio.ambient(str(map.get("ambience", "")))
+	_tint_actors()
 	Game.fire("enter_map:" + map_id)
+
+## People and creatures are rendered in daylight; indoors ("actor_tint" on the map) they are dimmed
+## and warmed to sit in the room's light. The baked room itself is left alone.
+func _tint_actors() -> void:
+	var tint := Color(map.get("actor_tint", "ffffff"))
+	if player:
+		player.modulate = tint
+	for c in entities.get_children():
+		if c == player or not is_instance_valid(c):
+			continue
+		if c is CharacterBody2D or (c.get("kind") == "npc"):
+			c.modulate = tint
 
 func _build_solids() -> void:
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
 	add_child(body)
+	# a door with a warp on it is a way in, not a wall
+	var doors := {}
+	for e in map.get("entities", []):
+		if e.get("type", "") == "warp":
+			for dy in int(e.get("h", 1)):
+				for dx in int(e.get("w", 1)):
+					doors[Vector2i(int(e.x) + dx, int(e.y) + dy)] = true
+	var solid := func(x: int, y: int) -> bool:
+		return Art.SOLID.has(tiles[y][x]) and not doors.has(Vector2i(x, y))
 	for y in map_size.y:
 		var row: String = tiles[y]
 		var x := 0
 		while x < map_size.x:
-			if Art.SOLID.has(row[x]):
+			if solid.call(x, y):
 				var start := x
-				while x < map_size.x and Art.SOLID.has(row[x]):
+				while x < map_size.x and solid.call(x, y):
 					x += 1
 				var shape := CollisionShape2D.new()
 				var r := RectangleShape2D.new()
@@ -402,6 +429,12 @@ func swing(_src, at: Vector2, damage: int) -> void:
 			c.hit(damage, player.global_position)
 
 func interact(at: Vector2) -> void:
+	var best = interact_target(at)
+	if best != null:
+		best.interact()
+
+## What pressing E at this spot would use (also where the hint glint goes).
+func interact_target(at: Vector2):
 	var best = null
 	var best_d := 26.0
 	for c in get_tree().get_nodes_in_group("interactable"):
@@ -411,8 +444,7 @@ func interact(at: Vector2) -> void:
 		if d < best_d:
 			best_d = d
 			best = c
-	if best != null:
-		best.interact()
+	return best
 
 func float_text(pos: Vector2, text: String, col: Color) -> void:
 	var fx := Node2D.new()

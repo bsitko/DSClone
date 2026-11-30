@@ -1,0 +1,388 @@
+{
+ "maps": {
+  "tavern": {
+   "name": "The Tipsy Turnip",
+   "ambient": "fff2e0",
+   "music": "",
+   "ambience": "",
+   "interior": {
+    "wall_h": 2.6,
+    "walls": "plaster",
+    "windows": [
+     4,
+     11
+    ]
+   },
+   "spawns": {
+    "door": [
+     10,
+     8
+    ],
+    "stairs": [
+     2,
+     5
+    ]
+   },
+   "screens": {
+    "0,0": "tipsy_turnip"
+   },
+   "tiles": [
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "Xss...ooo....ooooooX",
+    "Xss................X",
+    "Xss..........ooooo.X",
+    "X.................oX",
+    "X...ooo........o...X",
+    "X........ooo.......X",
+    "X..................X",
+    "XXXXXXXXXXdXXXXXXXXX"
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/tavern/decor_2.png",
+     "x": 185.0,
+     "y": 9.0,
+     "base_y": 89.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern/decor_4.png",
+     "x": 414.0,
+     "y": 108.0,
+     "base_y": 153.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern/decor_5.png",
+     "x": 580.5,
+     "y": 159.0,
+     "base_y": 185.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern/decor_6.png",
+     "x": 131.5,
+     "y": 178.0,
+     "base_y": 217.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern/decor_7.png",
+     "x": 291.5,
+     "y": 210.0,
+     "base_y": 249.6
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "hearth",
+     "x": 6,
+     "y": 2,
+     "w": 3,
+     "text": "The hearth. Marla keeps it going day and night, and charges for standing near it.",
+     "baked": true,
+     "glint_y": 54
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "shelves",
+     "x": 13,
+     "y": 2,
+     "w": 6,
+     "text": "Jugs, cups and kegs. The good ale is on the top shelf, where Marla can see it.",
+     "baked": true,
+     "glint_y": 60
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "bar_counter",
+     "x": 13,
+     "y": 4,
+     "w": 5,
+     "text": "The bar. Sticky. You've slept on it twice.",
+     "baked": true,
+     "glint_y": 32
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "trestle_table",
+     "x": 4,
+     "y": 6,
+     "w": 3,
+     "text": "Last night's cups. One of them has a tooth in it. Not yours. You check.",
+     "baked": true,
+     "glint_y": 22
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "trestle_table",
+     "x": 9,
+     "y": 7,
+     "w": 3,
+     "text": "A long table. Someone has carved WREN OWES ME into it. Several someones.",
+     "baked": true,
+     "glint_y": 22
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "stool",
+     "x": 15,
+     "y": 6,
+     "baked": true,
+     "glint_y": 18
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "barrel",
+     "x": 18,
+     "y": 5,
+     "text": "A barrel of turnip ale. It's been tapped from the bottom, and not by Marla.",
+     "baked": true,
+     "glint_y": 26
+    },
+    {
+     "type": "decor",
+     "art": "trapdoor",
+     "x": 17,
+     "y": 7,
+     "walk": true,
+     "event": "cellar_door",
+     "baked": true,
+     "glint_y": 4
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "stairs",
+     "x": 1,
+     "y": 2,
+     "w": 2,
+     "h": 3,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "warp",
+     "x": 1,
+     "y": 2,
+     "w": 2,
+     "h": 1,
+     "to": "tavern_attic",
+     "spawn": "hatch"
+    },
+    {
+     "type": "warp",
+     "x": 10,
+     "y": 9,
+     "w": 1,
+     "h": 1,
+     "to": "village",
+     "spawn": "tavern"
+    },
+    {
+     "type": "npc",
+     "id": "marla",
+     "name": "Marla",
+     "x": 12,
+     "y": 4,
+     "face": 0,
+     "talk": "marla",
+     "look": {
+      "skin": "efc49c",
+      "hair": "a8552a",
+      "hair_style": "bun",
+      "outfit": "dress",
+      "shirt": "6b7f4e",
+      "pants": "6b5a42",
+      "apron": "e8dcc0",
+      "sheet": "art/marla.png"
+     }
+    }
+   ],
+   "backdrop": "art/tavern/ground.jpg",
+   "actor_tint": "d8c4a8"
+  },
+  "tavern_attic": {
+   "name": "The Tipsy Turnip, attic",
+   "ambient": "f4e8d8",
+   "music": "",
+   "ambience": "",
+   "interior": {
+    "wall_h": 2.2,
+    "walls": "plank",
+    "windows": [
+     10
+    ],
+    "sun": 10.0,
+    "fill": 0.04,
+    "room_fill": 220.0,
+    "exposure": 1.2
+   },
+   "spawns": {
+    "start": [
+     7,
+     3
+    ],
+    "hatch": [
+     12,
+     6
+    ]
+   },
+   "screens": {
+    "0,0": "turnip_attic"
+   },
+   "tiles": [
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXoo...o..ooXXXXX",
+    "XXXXXoo.......oXXXXX",
+    "XXXXX.o........XXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXXo.........XXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX"
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/tavern_attic/decor_2.png",
+     "x": 266.0,
+     "y": 55.0,
+     "base_y": 89.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern_attic/decor_3.png",
+     "x": 157.0,
+     "y": 44.0,
+     "base_y": 121.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern_attic/decor_4.png",
+     "x": 201.0,
+     "y": 142.0,
+     "base_y": 153.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern_attic/decor_6.png",
+     "x": 164.5,
+     "y": 191.0,
+     "base_y": 217.6
+    },
+    {
+     "type": "decor",
+     "art": "bed",
+     "x": 5,
+     "y": 2,
+     "w": 2,
+     "h": 2,
+     "walk": true,
+     "save": true,
+     "text": "Your bed, for now. It still smells of Rosie. Or Posy. And of turnip ale.",
+     "baked": true,
+     "glint_y": 24
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "stool",
+     "x": 8,
+     "y": 2,
+     "text": "A stool. A candle stub. A note: 'TA LOVE x'. The x is doing a lot of work.",
+     "baked": true,
+     "glint_y": 18
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "crate_stack",
+     "x": 13,
+     "y": 2,
+     "text": "Marla's junk. A broken lute, a sack of onions, and a portrait of a man who looks like Marla with a moustache.",
+     "baked": true,
+     "glint_y": 32
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "sacks",
+     "x": 14,
+     "y": 2,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "clothes_chest",
+     "x": 14,
+     "y": 3,
+     "text": "Your clothes chest. One shirt, one spare sock, and your father's old belt. That's the lot.",
+     "baked": true,
+     "glint_y": 18
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "chamber_pot",
+     "x": 6,
+     "y": 4,
+     "text": "The chamber pot. Your other boot was in it. You've decided not to think about that.",
+     "baked": true,
+     "glint_y": 10
+    },
+    {
+     "type": "decor",
+     "art": "bottles",
+     "x": 9,
+     "y": 4,
+     "walk": true,
+     "text": "Three empty bottles. You remember drinking one of them.",
+     "baked": true,
+     "glint_y": 8
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "barrel",
+     "x": 5,
+     "y": 6,
+     "text": "An empty ale barrel. Somebody, possibly you, has drawn a face on it.",
+     "baked": true,
+     "glint_y": 26
+    },
+    {
+     "type": "decor",
+     "art": "hatch",
+     "x": 13,
+     "y": 7,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "warp",
+     "x": 13,
+     "y": 7,
+     "w": 1,
+     "h": 1,
+     "to": "tavern",
+     "spawn": "stairs"
+    }
+   ],
+   "backdrop": "art/tavern_attic/ground.jpg",
+   "actor_tint": "c4b096"
+  }
+ }
+}

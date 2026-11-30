@@ -8,7 +8,7 @@
 # ------------------------------------------------------------ quests
 
 quest tab "The Tab"
-    stage 0 "Marla wants the room paid for. Haul three buckets from the village well (press E at the well)."
+    stage 0 "Marla wants the room paid for. Fill a bucket at the village well and carry it to the trough outside the tavern. Three times."
     stage 1 "Rats are coming up out of Marla's cellar. Chase them off behind the tavern (Space to swing)."
     stage 2 "Tell Marla the cellar is clear."
     reward give xp 10
@@ -48,7 +48,7 @@ on start
     Wren: Lovely girl. Took my last three coppers and, somehow, one boot.
     > He finds the boot in the chamber pot. It's going to be that kind of day.
     Marla: WREN PICKETT! Get down here! That room isn't paying for itself!
-    notify Walk with WASD or the arrow keys. Press E to talk to people and look at things.
+    notify Walk with WASD or the arrow keys. Press E to talk to people and look at things. The ladder down is by the far wall.
 
 # ------------------------------------------------------------ Marla at the tavern
 
@@ -70,7 +70,7 @@ notify Press Q to see your quests, and I for your things.
 
 == remind
 if quest tab stage 0
-    Marla: The well's in the middle of the village, where the roads cross. Three buckets. I'm counting.
+    Marla: Well's in the middle of the village, where the roads cross. Trough's right outside my door. Three buckets. I'm counting.
 else
     Marla: Rats! Out the back! Big as cats, and twice as rude. Go on, swing that sword of yours.
 
@@ -97,7 +97,17 @@ else
     Marla: Turnip ale? Paid for this time? Look at you. Practically a lord.
 
 on well
-    if quest tab stage 0
+    if quest tab stage 0 and has bucket
+        Wren: Bucket's already full. The trough's by the tavern. Walk, Wren. You can do it.
+    else if quest tab stage 0
+        > You crank up a bucket of water. It's heavier than it looks. Everything is, this morning.
+        give item bucket
+    else
+        > The village well. A bucket, a rope, and somebody's lost boot. Not yours, for once.
+
+on trough
+    if quest tab stage 0 and has bucket
+        take item bucket
         add buckets
         if buckets >= 3
             > Third bucket. Your arms have filed a complaint.
@@ -106,9 +116,17 @@ on well
             quest tab stage 1
             notify Press Space to swing your sword. Rats bite back, so keep moving.
         else
-            > You haul a bucket of water to the tavern. It sloshes mostly into your boots.
+            > You tip the bucket into the trough. About half of it was still in the bucket. The rest is in your boots.
+    else if quest tab stage 0
+        > Marla's water trough. Empty enough to see the moss on the bottom.
     else
-        > The village well. A bucket, a rope, and somebody's lost boot. Not yours, for once.
+        > The trough is full. A drowned wasp floats in it, at peace.
+
+on cellar_door
+    if quest tab stage 1
+        > Scratching under the trapdoor. Lots of it. The rats have found the back way out, behind the tavern.
+    else
+        > The cellar trapdoor. Marla keeps the good stuff down there, and a cudgel for people who go looking.
 
 on kill rat
     if quest tab stage 1 and cellar_rats >= 3

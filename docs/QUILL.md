@@ -166,5 +166,11 @@ A few more things entities can do:
 | `"art": "none"` | An invisible spot you can press E on, like the edge of a pond. `"w"` makes it wider |
 | `"flee": [[16, 12], [12, 10]]` | A runaway animal: whenever you get close it bolts to the next spot, and `"flee_event": "pig"` runs `on pig_1`, `on pig_2`... as it reaches each one |
 | `"z": 2` | Draw it above the houses (a goat on a roof) |
+| `"glint": false` | No hint sparkle over it (the game shows a small, quiet glint over the nearest thing you can use) |
+| `"glint_y": 40` | How high the glint sits, in pixels, if the guess is off |
+
+**Doors and interiors.** A `warp` placed on a door tile (`d`) turns that door into a way in: the tile becomes walkable and stepping into it loads the other map. An interior is a normal map, one screen (20 x 10 tiles), with `"interior": {"wall_h": 2.6, "walls": "plaster" or "plank", "windows": [4, 11]}` for the renderer. Interior tiles: `X` wall, `.` floor, `o` furniture footprint (solid), `s` stairs (walkable), `d` a doorway in the wall. Furniture is decor (`hearth`, `bar_counter`, `shelves`, `trestle_table`, `stool`, `stairs`, `bed`, `chamber_pot`, `bottles`, `trapdoor`, `hatch`, `clothes_chest`, `trough`), with `"w"` and `"h"` for wide pieces. See `mods/main_story/maps/tavern.json`.
+
+**Carried items.** An item with `"carry": "art/carry_bucket.png"` shows on Wren while he has it (in his hand, or `"carry_at": "shoulder"`), and `"carry_speed": 0.8` slows him down while he carries it.
 | `"look": {"sheet": "art/pig.png"}` | A pre-rendered character sheet, for an `npc` or in an enemy's definition |
 | `"on_death": [...]` | Actions when this enemy dies, e.g. `{"do": "add_counter", "counter": "cellar_rats"}` | `tools/make_maps.py` builds the three Chapter 1 maps and is a handy starting point.

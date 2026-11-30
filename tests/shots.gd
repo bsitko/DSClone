@@ -21,13 +21,28 @@ func _ready() -> void:
 	main.new_game()
 	await snap("02_opening")
 	Game.end_dialogue()
-	await snap("03_tavern")
+	await snap("03_attic")
+	main.world.player.global_position = Vector2(9 * 32, 4.6 * 32)
+	main.world.player.facing = 1
+	for i in 40:
+		await get_tree().process_frame
+	await snap("03b_attic_glint")
+	main.world.load_map("tavern", "door")
+	main.world.player.global_position = Vector2(11.5 * 32, 5.6 * 32)
+	main.world.player.facing = 1
+	await snap("03c_tavern")
 	Game.start_dialogue("marla")
 	for i in 2:
 		Game.dialogue_advance(-1)
 	main.world.hud.dlg_text.visible_characters = -1
 	await snap("04_marla")
 	Game.end_dialogue()
+	main.world.load_map("village", "tavern")
+	Game.give_item("bucket")
+	main.world.player.global_position = Vector2(33 * 32, 6.6 * 32)
+	main.world.player.facing = 3
+	await snap("04b_bucket")
+	Game.take_item("bucket")
 	# walking: catch a mid-stride frame
 	main.world.player.global_position = Vector2(26 * 32, 7.8 * 32)
 	Input.action_press("move_left")

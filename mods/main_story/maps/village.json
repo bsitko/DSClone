@@ -16,6 +16,10 @@
     "healer": [
      30,
      15
+    ],
+    "tavern": [
+     35,
+     5
     ]
    },
    "screens": {
@@ -320,24 +324,6 @@
       "apron": "6e4a34",
       "gloves": "4a3426",
       "sheet": "art/brannoc.png"
-     }
-    },
-    {
-     "type": "npc",
-     "id": "marla",
-     "name": "Marla",
-     "x": 37,
-     "y": 6,
-     "talk": "marla",
-     "look": {
-      "skin": "efc49c",
-      "hair": "a8552a",
-      "hair_style": "bun",
-      "outfit": "dress",
-      "shirt": "6b7f4e",
-      "pants": "6b5a42",
-      "apron": "e8dcc0",
-      "sheet": "art/marla.png"
      }
     },
     {
@@ -913,6 +899,54 @@
        "counter": "cellar_rats"
       }
      ]
+    },
+    {
+     "type": "warp",
+     "x": 35,
+     "y": 4,
+     "w": 1,
+     "h": 1,
+     "to": "tavern",
+     "spawn": "door"
+    },
+    {
+     "type": "decor",
+     "art": "trough",
+     "x": 36,
+     "y": 5,
+     "w": 2,
+     "walk": true,
+     "event": "trough",
+     "baked": true,
+     "glint_y": 16
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "x": 7,
+     "y": 4,
+     "text": "The post station door. Odo guards it like it's the Queen's own bedchamber."
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "x": 27,
+     "y": 4,
+     "text": "Brannoc's door. Locked. A smith who locks his door has something worth stealing, or something to hide."
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "x": 30,
+     "y": 12,
+     "text": "Granny Fennick's cottage. Turnip soup, through the keyhole. It is always turnip soup."
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "x": 6,
+     "y": 13,
+     "text": "Old Nell's door. Locked, with a goat-sized dent in the bottom."
     }
    ],
    "tiles": [
@@ -921,7 +955,7 @@
     "T...rrrrrrr........==...Trrrrrr.rrrrrr.T",
     "T...rrrrrrr........==...Trrrrrr.rrrrrr.T",
     "T...hwhdhwh........==...Thwdwhh.hwhdhh.T",
-    "T..................==..................T",
+    "T..................==...............oo.T",
     "T..................==..................T",
     "T======================================T",
     "T======================================T",

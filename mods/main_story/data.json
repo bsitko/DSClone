@@ -1,6 +1,6 @@
 {
   "start": {
-    "map": "village",
+    "map": "tavern_attic",
     "spawn": "start",
     "gold": 0,
     "do": [
@@ -92,12 +92,17 @@
     "charcoal": {
       "name": "Sack of Charcoal",
       "type": "key",
-      "desc": "Heavy, black, and getting all over your shirt. For Brannoc's forge."
+      "desc": "Heavy, black, and getting all over your shirt. For Brannoc's forge.",
+      "carry": "art/carry_sack.png",
+      "carry_at": "shoulder",
+      "carry_speed": 0.75
     },
     "bucket": {
       "name": "Bucket of Water",
       "type": "key",
-      "desc": "Marla's bucket, full from the well. Mostly full. It sloshes."
+      "desc": "Marla's bucket, full from the well. Mostly full. It sloshes.",
+      "carry": "art/carry_bucket.png",
+      "carry_speed": 0.8
     },
     "cabbage": {
       "name": "Suspicious Cabbage",

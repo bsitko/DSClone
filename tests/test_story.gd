@@ -41,13 +41,27 @@ func _ready() -> void:
 	ok(main.world != null and main.world.player != null, "world and player spawn")
 	ok(Game.in_dialogue, "opening narration plays")
 	talk_through()
-	ok(main.world.screen == Vector2i(1, 0), "player wakes outside the tavern")
+	ok(Game.map_id == "tavern_attic", "Wren wakes in the tavern attic")
+	ok(main.world.warps.size() == 1, "the attic has a way down")
+	main.world.load_map("tavern", "stairs")
+	await get_tree().physics_frame
+	ok(main.world.warps.size() == 2, "the tavern has stairs up and a door out")
 	# The tab: water, then cellar rats
 	talk("marla")
 	ok(Game.quests.has("tab"), "Marla puts Wren to work")
+	main.world.load_map("village", "tavern")
+	await get_tree().physics_frame
+	ok(main.world.screen == Vector2i(1, 0), "out the door, in front of the tavern")
+	Game.fire("trough")
+	talk_through()
+	ok(int(Game.counters.get("buckets", 0)) == 0, "no water without a bucket")
 	for i in 3:
 		Game.fire("well")
 		talk_through()
+		ok(Game.inventory.has("bucket") and main.world.player.carry.visible, "Wren carries the bucket")
+		Game.fire("trough")
+		talk_through()
+	ok(not Game.inventory.has("bucket"), "bucket emptied into the trough")
 	ok(int(Game.quests.tab.stage) == 1, "three buckets, then rats")
 	await get_tree().physics_frame
 	var rats: Array = main.world.entities.get_children().filter(func(c): return c.get("type_id") == "rat")
@@ -56,8 +70,12 @@ func _ready() -> void:
 		r.hit(999, r.global_position)
 		talk_through()
 	ok(int(Game.quests.tab.stage) == 2, "rats cleared")
+	main.world.load_map("tavern", "door")
+	await get_tree().physics_frame
 	talk("marla", 1)
 	ok(Game.quests.tab.done and Game.flags.get("kind_marla", false), "tab paid, kindness remembered")
+	main.world.load_map("village", "tavern")
+	await get_tree().physics_frame
 	# Brannoc: charcoal and the sleeping apprentice
 	talk("brannoc")
 	for i in 3:

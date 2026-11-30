@@ -4,7 +4,7 @@ extends RefCounted
 
 const T := 32
 const KINDS := [".", "=", "~", "T", "h", "r", "w", "d", "f", "#", "_", "b", "R", "F", "p"]
-const SOLID := ["~", "T", "h", "r", "w", "d", "f", "#", "R"]
+const SOLID := ["~", "T", "h", "r", "w", "d", "f", "#", "R", "X", "o"]   # X: interior wall, o: furniture
 const VARIANTS := 4
 
 const C := {
