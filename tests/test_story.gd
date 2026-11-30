@@ -46,6 +46,18 @@ func _ready() -> void:
 	main.world.load_map("tavern", "stairs")
 	await get_tree().physics_frame
 	ok(main.world.warps.size() == 2, "the tavern has stairs up and a door out")
+	for room in ["post_station", "fennick_cottage", "nell_cottage"]:
+		main.world.load_map(room, "door")
+		await get_tree().physics_frame
+		ok(main.world.warps.size() == 1 and main.world.warps[0].e.to == "village", "%s has a door back out" % room)
+	main.world.load_map("post_station", "door")
+	await get_tree().physics_frame
+	main.world.player.global_position = Vector2(7.5 * 32, 6 * 32)
+	main.world.player.facing = 1
+	var across = main.world.interact_target(main.world.player.global_position + Vector2(0, -24))
+	ok(across != null and across.e.get("id", "") == "odo", "talk to Odo across his counter")
+	main.world.load_map("tavern", "door")
+	await get_tree().physics_frame
 	# The tab: water, then cellar rats
 	talk("marla")
 	ok(Game.quests.has("tab"), "Marla puts Wren to work")

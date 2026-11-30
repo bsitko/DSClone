@@ -20,6 +20,18 @@
     "tavern": [
      35,
      5
+    ],
+    "post": [
+     7,
+     5
+    ],
+    "fennick": [
+     30,
+     13
+    ],
+    "nell": [
+     6,
+     14
     ]
    },
    "screens": {
@@ -287,26 +299,6 @@
      "x": 0.0,
      "y": 468.0,
      "base_y": 636.0
-    },
-    {
-     "type": "npc",
-     "id": "odo",
-     "name": "Odo",
-     "x": 7,
-     "y": 5,
-     "talk": "odo",
-     "look": {
-      "skin": "e3b48e",
-      "hair": "cfc8bb",
-      "hair_style": "bald",
-      "beard": "cfc8bb",
-      "shirt": "7a6a5a",
-      "pants": "4a4038",
-      "tabard": "3f5a78",
-      "mark": "d9b44a",
-      "belt": "5c3d24",
-      "sheet": "art/odo.png"
-     }
     },
     {
      "type": "npc",
@@ -923,30 +915,36 @@
     {
      "type": "decor",
      "art": "none",
-     "x": 7,
-     "y": 4,
-     "text": "The post station door. Odo guards it like it's the Queen's own bedchamber."
-    },
-    {
-     "type": "decor",
-     "art": "none",
      "x": 27,
      "y": 4,
      "text": "Brannoc's door. Locked. A smith who locks his door has something worth stealing, or something to hide."
     },
     {
-     "type": "decor",
-     "art": "none",
-     "x": 30,
-     "y": 12,
-     "text": "Granny Fennick's cottage. Turnip soup, through the keyhole. It is always turnip soup."
+     "type": "warp",
+     "x": 7,
+     "y": 4,
+     "w": 1,
+     "h": 1,
+     "to": "post_station",
+     "spawn": "door"
     },
     {
-     "type": "decor",
-     "art": "none",
+     "type": "warp",
+     "x": 30,
+     "y": 12,
+     "w": 1,
+     "h": 1,
+     "to": "fennick_cottage",
+     "spawn": "door"
+    },
+    {
+     "type": "warp",
      "x": 6,
      "y": 13,
-     "text": "Old Nell's door. Locked, with a goat-sized dent in the bottom."
+     "w": 1,
+     "h": 1,
+     "to": "nell_cottage",
+     "spawn": "door"
     }
    ],
    "tiles": [

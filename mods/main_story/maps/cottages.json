@@ -1,0 +1,432 @@
+{
+ "maps": {
+  "post_station": {
+   "name": "Mossbury Post Station",
+   "ambient": "fff2e0",
+   "actor_tint": "dcc8ac",
+   "music": "",
+   "ambience": "",
+   "interior": {
+    "wall_h": 2.6,
+    "walls": "plaster",
+    "windows": [
+     12
+    ],
+    "room_fill": 160.0,
+    "exposure": 1.0
+   },
+   "spawns": {
+    "door": [
+     9,
+     7
+    ]
+   },
+   "screens": {
+    "0,0": "post_station"
+   },
+   "tiles": [
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXoooooo...oXXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXXooooo.....XXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXXo........oXXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXXXXXXdXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX"
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/post_station/decor_2.png",
+     "x": 163.5,
+     "y": 18.0,
+     "base_y": 89.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/post_station/decor_4.png",
+     "x": 158.5,
+     "y": 104.5,
+     "base_y": 153.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/post_station/decor_6.png",
+     "x": 155.5,
+     "y": 183.0,
+     "base_y": 217.6
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "pigeonholes",
+     "x": 5,
+     "y": 2,
+     "w": 6,
+     "glint_y": 56,
+     "text": "The sorting rack. Every cubby has a name, and none of them is yours.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "portrait",
+     "x": 12,
+     "y": 2,
+     "glint_y": 50,
+     "text": "Her Majesty the Queen, painted by someone who had only heard her described.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "sacks",
+     "x": 14,
+     "y": 2,
+     "glint_y": 26,
+     "text": "Mail sacks. One of them is moving. Probably a parcel of eels. Probably.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "post_counter",
+     "x": 5,
+     "y": 4,
+     "w": 5,
+     "glint_y": 32,
+     "text": "Odo's counter. The scales are honest. Odo has his doubts about everyone else.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "bench",
+     "x": 5,
+     "y": 6,
+     "glint_y": 18,
+     "text": "A bench for people waiting on letters. Nobody in Mossbury has ever had a letter.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "crate_stack",
+     "x": 14,
+     "y": 6,
+     "glint_y": 32,
+     "text": "Parcels waiting for a cart. One is addressed to 'The Witch, Woods, Somewhere'.",
+     "baked": true
+    },
+    {
+     "type": "npc",
+     "id": "odo",
+     "name": "Odo",
+     "x": 7,
+     "y": 3,
+     "face": 0,
+     "talk": "odo",
+     "look": {
+      "skin": "e3b48e",
+      "hair": "cfc8bb",
+      "hair_style": "bald",
+      "beard": "cfc8bb",
+      "shirt": "7a6a5a",
+      "pants": "4a4038",
+      "tabard": "3f5a78",
+      "mark": "d9b44a",
+      "belt": "5c3d24",
+      "sheet": "art/odo.png"
+     }
+    },
+    {
+     "type": "warp",
+     "x": 9,
+     "y": 8,
+     "w": 1,
+     "h": 1,
+     "to": "village",
+     "spawn": "post"
+    }
+   ],
+   "backdrop": "art/post_station/ground.jpg"
+  },
+  "fennick_cottage": {
+   "name": "Granny Fennick's Cottage",
+   "ambient": "fff2e0",
+   "actor_tint": "d8c2a4",
+   "music": "",
+   "ambience": "",
+   "interior": {
+    "wall_h": 2.4,
+    "walls": "plaster",
+    "windows": [
+     11
+    ],
+    "room_fill": 150.0,
+    "exposure": 1.0
+   },
+   "spawns": {
+    "door": [
+     9,
+     7
+    ]
+   },
+   "screens": {
+    "0,0": "fennick_cottage"
+   },
+   "tiles": [
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXooo..oo.ooXXXXX",
+    "XXXXX........ooXXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXX...ooo....XXXXX",
+    "XXXXXo.........XXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXXXXXXdXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX"
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/fennick_cottage/decor_2.png",
+     "x": 153.0,
+     "y": 9.0,
+     "base_y": 89.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/fennick_cottage/decor_3.png",
+     "x": 413.0,
+     "y": 44.0,
+     "base_y": 121.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/fennick_cottage/decor_5.png",
+     "x": 259.5,
+     "y": 146.0,
+     "base_y": 185.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/fennick_cottage/decor_6.png",
+     "x": 164.0,
+     "y": 199.0,
+     "base_y": 217.6
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "hearth",
+     "x": 5,
+     "y": 2,
+     "w": 3,
+     "glint_y": 54,
+     "text": "Granny's fire. There's a pot on it. You know what's in the pot.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "turnips",
+     "x": 10,
+     "y": 2,
+     "glint_y": 18,
+     "text": "Turnips. A whole basket. More turnips than anyone could eat, unless they were Granny Fennick.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "turnips",
+     "x": 11,
+     "y": 2,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "bed",
+     "x": 13,
+     "y": 2,
+     "w": 2,
+     "h": 2,
+     "walk": true,
+     "glint_y": 24,
+     "text": "Granny's bed, made so tight you could bounce a copper off it. Don't.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "portrait",
+     "x": 8,
+     "y": 2,
+     "glint_y": 50,
+     "text": "The late Mr Fennick. Even in paint he looks like a man who'd bury a frying pan.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "trestle_table",
+     "x": 8,
+     "y": 5,
+     "w": 3,
+     "glint_y": 22,
+     "text": "Two bowls set out. Granny always sets two. Nobody's ever asked who the second is for.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "clothes_chest",
+     "x": 5,
+     "y": 6,
+     "glint_y": 18,
+     "text": "Granny's chest. Knitting, more knitting, and a very old love letter you are NOT reading.",
+     "baked": true
+    },
+    {
+     "type": "warp",
+     "x": 9,
+     "y": 8,
+     "w": 1,
+     "h": 1,
+     "to": "village",
+     "spawn": "fennick"
+    }
+   ],
+   "backdrop": "art/fennick_cottage/ground.jpg"
+  },
+  "nell_cottage": {
+   "name": "Old Nell's Cottage",
+   "ambient": "fff2e0",
+   "actor_tint": "d8c2a4",
+   "music": "",
+   "ambience": "",
+   "interior": {
+    "wall_h": 2.4,
+    "walls": "plank",
+    "windows": [
+     8,
+     12
+    ],
+    "room_fill": 150.0,
+    "exposure": 1.0
+   },
+   "spawns": {
+    "door": [
+     9,
+     7
+    ]
+   },
+   "screens": {
+    "0,0": "nell_cottage"
+   },
+   "tiles": [
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXoo..oo..ooXXXXX",
+    "XXXXX........ooXXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXXo.......o.XXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXXXXXXdXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX"
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/nell_cottage/decor_2.png",
+     "x": 165.0,
+     "y": 9.0,
+     "base_y": 89.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/nell_cottage/decor_3.png",
+     "x": 413.0,
+     "y": 44.0,
+     "base_y": 121.6
+    },
+    {
+     "type": "sprite",
+     "image": "art/nell_cottage/decor_6.png",
+     "x": 164.5,
+     "y": 189.0,
+     "base_y": 217.6
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "loom",
+     "x": 5,
+     "y": 2,
+     "w": 2,
+     "glint_y": 50,
+     "text": "Nell's loom. Half a blanket, and the bottom of it chewed off in a neat goat-shaped bite.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "hearth",
+     "x": 9,
+     "y": 2,
+     "w": 2,
+     "glint_y": 54,
+     "text": "A small fire. A small kettle. A small sign: NO GOATS NEAR THE FIRE. Underlined twice.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "bed",
+     "x": 13,
+     "y": 2,
+     "w": 2,
+     "h": 2,
+     "walk": true,
+     "glint_y": 24,
+     "text": "Nell's bed. There's a goat-shaped dent in the quilt, still warm.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "barrel",
+     "x": 5,
+     "y": 6,
+     "glint_y": 26,
+     "text": "A barrel of goat's milk. Strong. You can smell it from the door.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "hay",
+     "x": 13,
+     "y": 6,
+     "glint_y": 30,
+     "text": "Butterball's bed. It's nicer than yours.",
+     "baked": true
+    },
+    {
+     "type": "warp",
+     "x": 9,
+     "y": 8,
+     "w": 1,
+     "h": 1,
+     "to": "village",
+     "spawn": "nell"
+    }
+   ],
+   "backdrop": "art/nell_cottage/ground.jpg"
+  }
+ }
+}

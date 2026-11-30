@@ -442,3 +442,121 @@ kit.DECOR.update({
     "stool": stool, "stairs": stairs, "bed": bed, "chamber_pot": chamber_pot, "bottles": bottles,
     "trapdoor": trapdoor, "hatch": hatch, "clothes_chest": clothes_chest, "trough": trough,
 })
+
+def pigeonholes(tx, ty, w=4):
+    """The post station's sorting rack against the back wall: a grid of cubbies, letters in most."""
+    mats = _mats()
+    bx, by, _ = _center(tx, ty, w)
+    by += 0.2
+    o = [box((bx, by + 0.18, 1.25), (w - 0.2, 0.05, 2.1), M("oak"))]
+    cols, rows = int(w * 2.5), 6
+    cw, rh = (w - 0.3) / cols, 1.9 / rows
+    r = random.Random(int(tx * 11 + ty))
+    for k in range(cols + 1):
+        o.append(box((bx - (w - 0.3) / 2 + k * cw, by, 1.25), (0.03, 0.4, 1.95), M("oak")))
+    for k in range(rows + 1):
+        o.append(box((bx, by, 0.3 + k * rh), (w - 0.25, 0.4, 0.03), M("oak")))
+    paper = tex_mat("paper", "#e6dcc2", "#b8a888", rough=0.9, scale=20, var=0.3, bump=0.1)
+    seal = tex_mat("seal", "#a02a22", "#5a1410", rough=0.4, var=0.3, bump=0)
+    for c in range(cols):
+        for rr in range(rows):
+            if r.random() < 0.65:
+                x = bx - (w - 0.3) / 2 + (c + 0.5) * cw
+                z = 0.3 + rr * rh + 0.02
+                for j in range(r.randint(1, 3)):
+                    o.append(box((x + r.uniform(-0.03, 0.03), by - 0.05, z + 0.08 + j * 0.02), (cw * 0.75, 0.25, 0.015), paper,
+                                 rot=(r.uniform(-0.3, 0.1), r.uniform(-0.1, 0.1), 0)))
+                if r.random() < 0.3:
+                    o.append(cyl((x, by - 0.17, z + 0.1), 0.025, 0.01, seal, rot=(math.pi / 2, 0, 0), verts=8))
+    return o
+
+
+def post_counter(tx, ty, w=4):
+    """A counter with a pair of scales, an ink pot and quill, a stamp, and stacks of letters."""
+    mats = _mats()
+    bx, by, _ = _center(tx, ty, w)
+    o = [bevel(box((bx, by, 0.55), (w, 0.6, 1.1), M("wood")), 0.03)]
+    o.append(bevel(box((bx, by + 0.02, 1.13), (w + 0.1, 0.75, 0.07), M("oak")), 0.02))
+    for k in range(int(w) + 1):
+        o.append(box((bx - w / 2 + k * w / int(w), by - 0.31, 0.55), (0.08, 0.04, 1.1), M("beam")))
+    paper = tex_mat("paper", "#e6dcc2", "#b8a888", rough=0.9, scale=20, var=0.3, bump=0.1)
+    # scales
+    sx = bx - w / 2 + 0.6
+    o.append(cyl((sx, by, 1.2), 0.08, 0.06, M("brass"), verts=12))
+    o.append(cyl((sx, by, 1.42), 0.015, 0.4, M("brass"), verts=8))
+    o.append(box((sx, by, 1.62), (0.5, 0.03, 0.03), M("brass")))
+    for d in (-0.24, 0.24):
+        o.append(cyl((sx + d, by, 1.42), 0.09, 0.02, M("brass"), verts=12))
+    # ink and quill, stamp, letters
+    o.append(cyl((bx + 0.2, by + 0.1, 1.21), 0.05, 0.09, mats["bottle"], verts=10))
+    o.append(limb((bx + 0.2, by + 0.1, 1.25), (bx + 0.35, by + 0.2, 1.5), 0.008, 0.003, tex_mat("quill", "#f0ece0", rough=0.6, var=0.2, bump=0)))
+    o.append(cyl((bx - 0.3, by + 0.05, 1.24), 0.045, 0.14, M("oak"), verts=10))
+    r = random.Random(4)
+    for k in range(3):
+        x = bx + w / 2 - 0.5 - k * 0.35
+        for j in range(r.randint(3, 7)):
+            o.append(box((x + r.uniform(-0.02, 0.02), by + r.uniform(-0.05, 0.05), 1.18 + j * 0.018), (0.3, 0.2, 0.015), paper, rot=(0, 0, r.uniform(-0.2, 0.2))))
+    candle(bx + 0.8, by + 0.15, 1.17, o, 8.0)
+    return o
+
+
+def turnips(tx, ty):
+    """A wicker basket heaped with turnips, a couple rolled out onto the floor."""
+    bx, by, _ = W_(tx, ty)
+    wick = tex_mat("wicker", "#a8844e", "#5e4422", scale=60, grain='Z', bump=0.9, bump_scale=70)
+    o = [lathe((bx, by, 0), [(0.25, 0), (0.32, 0.1), (0.36, 0.35), (0.37, 0.38)], wick, 18)]
+    tw = tex_mat("turnip", "#e8dccc", "#b090a8", rough=0.5, scale=3, var=0.6, bump=0.2)
+    tp = tex_mat("turnip_top", "#8a4a8a", "#4a2a4a", rough=0.5, var=0.4, bump=0.1)
+    leaf = tex_mat("turnip_leaf", "#5a7a2a", "#2e4416", rough=0.7, var=0.4, bump=0.2)
+    r = random.Random(int(tx * 9 + ty))
+    pts = [(r.uniform(-0.2, 0.2), r.uniform(-0.2, 0.2), 0.42 + r.uniform(0, 0.12)) for _ in range(7)]
+    pts += [(0.5, -0.2, 0.08), (-0.45, -0.3, 0.08)]
+    for (dx, dy, dz) in pts:
+        o.append(ball((bx + dx, by + dy, dz), 0.09, tw, scale=(1, 1, 0.9), subdiv=2))
+        o.append(ball((bx + dx, by + dy, dz + 0.05), 0.07, tp, scale=(1, 1, 0.6), subdiv=2))
+        o.append(limb((bx + dx, by + dy, dz + 0.08), (bx + dx + r.uniform(-0.1, 0.1), by + dy + r.uniform(-0.1, 0.1), dz + 0.25), 0.02, 0.005, leaf))
+    return o
+
+
+def loom(tx, ty, w=2):
+    """A wooden upright loom with a half-woven blanket, and a basket of wool. (Goat has been at it.)"""
+    bx, by, _ = _center(tx, ty, w)
+    by += 0.1
+    o = []
+    for sx in (-1, 1):
+        o.append(box((bx + sx * (w / 2 - 0.2), by, 1.0), (0.1, 0.1, 2.0), M("oak")))
+        o.append(box((bx + sx * (w / 2 - 0.2), by - 0.25, 0.05), (0.1, 0.6, 0.1), M("oak")))
+    for z in (0.35, 1.9):
+        o.append(cyl((bx, by, z), 0.05, w - 0.3, M("oak"), rot=(0, math.pi / 2, 0), verts=10))
+    cloth = tex_mat("weave", "#6a7a5a", "#3a4630", rough=0.95, scale=40, grain='Z', var=0.5, bump=0.5, bump_scale=120)
+    o.append(box((bx, by - 0.02, 1.4), (w - 0.5, 0.02, 0.9), cloth))
+    for k in range(int((w - 0.5) / 0.04)):   # loose warp threads below the woven part
+        o.append(box((bx - (w - 0.5) / 2 + k * 0.04, by - 0.02, 0.65), (0.005, 0.005, 0.6), M("rope")))
+    wick = tex_mat("wicker", "#a8844e", "#5e4422", scale=60, grain='Z', bump=0.9, bump_scale=70)
+    o.append(lathe((bx + w / 2 + 0.2, by - 0.5, 0), [(0.18, 0), (0.24, 0.25)], wick, 14))
+    for k in range(3):
+        o.append(ball((bx + w / 2 + 0.2 + (k - 1) * 0.1, by - 0.5, 0.28), 0.1, tex_mat("wool_ball", "#d8cfb8", "#9a8e74", rough=1.0, scale=30, bump=0.4), subdiv=2, displace=0.02, seed=k))
+    return o
+
+
+def portrait(tx, ty):
+    """A small dark portrait hung on the back wall."""
+    bx, by, _ = W_(tx, ty - 0.75)
+    paint = tex_mat("oilpaint", "#4a3a2a", "#1e1610", rough=0.4, scale=8, var=0.8, bump=0.2)
+    return [box((bx, by - 0.03, 1.7), (0.5, 0.04, 0.6), M("beam")),
+            box((bx, by - 0.055, 1.7), (0.4, 0.02, 0.5), paint),
+            ball((bx, by - 0.07, 1.75), 0.09, tex_mat("face_paint", "#a07a5a", "#5a3e2a", rough=0.4, var=0.4, bump=0), scale=(0.8, 0.2, 1))]
+
+
+def soup_pot(tx, ty):
+    """A pot of turnip soup on a little hearth stand, steaming in spirit."""
+    mats = _mats()
+    bx, by, _ = W_(tx, ty)
+    o = [ball((bx, by, 0.3), 0.3, M("iron"), scale=(1, 1, 0.8), subdiv=3)]
+    o.append(cyl((bx, by, 0.5), 0.25, 0.02, tex_mat("soup2", "#b8a878", "#7a6a3a", rough=0.3, scale=10, var=0.5, bump=0.1), verts=16))
+    o.append(limb((bx, by, 0.5), (bx + 0.35, by - 0.1, 0.85), 0.02, 0.02, M("oak")))
+    return o
+
+
+kit.DECOR.update({"pigeonholes": pigeonholes, "post_counter": post_counter, "turnips": turnips, "loom": loom,
+                  "portrait": portrait, "soup_pot": soup_pot})

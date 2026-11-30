@@ -31,6 +31,12 @@ func _ready() -> void:
 	main.world.player.global_position = Vector2(11.5 * 32, 5.6 * 32)
 	main.world.player.facing = 1
 	await snap("03c_tavern")
+	for room in ["post_station", "fennick_cottage", "nell_cottage"]:
+		main.world.load_map(room, "door")
+		main.world.player.facing = 1
+		await snap("03d_" + room)
+	main.world.load_map("tavern", "door")
+	main.world.player.global_position = Vector2(11.5 * 32, 5.6 * 32)
 	Game.start_dialogue("marla")
 	for i in 2:
 		Game.dialogue_advance(-1)

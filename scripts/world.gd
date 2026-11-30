@@ -444,6 +444,17 @@ func interact_target(at: Vector2):
 		if d < best_d:
 			best_d = d
 			best = c
+	if best == null and player:
+		# talk across a counter: a person a tile further on, behind the bar
+		var far: Vector2 = at + player.dir_vec() * 40.0
+		best_d = 24.0
+		for c in get_tree().get_nodes_in_group("interactable"):
+			if not is_instance_valid(c) or c.get("kind") != "npc":
+				continue
+			var d2: float = (c.global_position + Vector2(0, -8)).distance_to(far)
+			if d2 < best_d:
+				best_d = d2
+				best = c
 	return best
 
 func float_text(pos: Vector2, text: String, col: Color) -> void:
