@@ -1,0 +1,67 @@
+# Bramblemoor Toolkit
+
+The toolkit is the map editor and story editor for Bramblemoor. It comes in the same download as the
+game: double-click **Bramblemoor Toolkit** (keep it in the same folder as Bramblemoor).
+
+## Where your changes go
+
+Pressing **Save** writes your changes into a folder called `mods` next to the game. Files there
+override the game's own files with the same name (for example `mods/main_story/maps/village.json`
+replaces the village), and everything you haven't touched still comes from the game. So:
+
+- Changes show up the next time the game starts. Nothing needs rebuilding.
+- New game downloads keep your changes, as long as you copy your `mods` folder across.
+- To undo everything, delete the `mods` folder (or just one file in it).
+
+## Maps
+
+- Pick a map on the left. The mouse wheel zooms; drag with the right or middle button to move around.
+- **Palette**: pick something, then click on the map.
+  - Ground, trees, water, fences, rock walls and flower beds are *tiles*: you paint them.
+  - Props, furniture, people and creatures are *placed* one at a time (hold Shift to place several).
+  - Story things: signs, chests, dig spots, cracked walls, bramble bushes, spots you can press E on,
+    ways to another map, story triggers and arrival spots.
+- **House**: click to drop a 6 x 3 cottage, or drag to make it bigger or smaller.
+- **Door**: click a cottage's door. Choose *Make a new room behind this door* and the toolkit makes the
+  room, the way in and the way back out. Or send the door to any other map.
+- **Grow**: the arrow buttons add a column or a row of screens (each screen is 20 x 10 tiles).
+- **Select** something to change it on the right: what a sign says, who a person talks to, when it
+  shows up. Del deletes, the arrow keys nudge, Ctrl+Z undoes, Ctrl+Y redoes.
+
+### Drafts and baking
+
+The game's pictures are rendered in 3D. When you change the ground, buildings or props of a map, it
+becomes a **draft**: it plays straight away, with the real trees, props and people but plain ground,
+roofs and walls. **Bake this map…** renders it in the full look again.
+
+Baking uses **Blender**, which is free: install it from [blender.org](https://www.blender.org/download/)
+(version 4.2 or newer). The toolkit finds it by itself; if not, press Browse and pick `blender.exe`.
+A one-screen room takes a few minutes; a big outdoor map can take half an hour or more on an ordinary
+computer. *Quick bake* is about three times faster and a little grainier, which is fine while you try a layout.
+The first bake also downloads a small picture library for Blender, so it needs the internet once.
+
+## Story
+
+The **Story** tab edits the Quill files (see [QUILL.md](QUILL.md) for every command).
+
+- The **Outline** on the left lists every quest, conversation and event; click to jump there.
+- **Go to the opening scene** jumps to `on start`, the script that plays when a new game begins.
+  The map and spot at the top set where a new game starts.
+- Problems show at the bottom while you type: mistakes in the script, and names that point at
+  nothing (an item, quest, map or conversation the game doesn't know).
+- A person on a map has **Edit '…' in the story** to jump to their conversation.
+
+## Playing
+
+- **Play from the start** saves and starts a new game, opening scene and all.
+- **Play this map** saves and starts a fresh game right on the map you're editing, at the selected
+  person or thing, or in the middle of what you're looking at. Each arrival spot also has a **Play here** button.
+
+## For developers
+
+- Running from source: `godot --path . -- --toolkit` (edits `res://mods` directly). Add `--mods=<folder>`
+  to save somewhere else, e.g. `--mods=/tmp/mymods`.
+- The game also takes `--at=<map>:<spot>` or `--at=<map>:<x>,<y>` to start on a map.
+- The palette pictures are rendered by `tools/render/palette.py` into `toolkit/palette/`.
+- Baking runs `tools/render/bake.py` (map3d.py, then pack_map.py, then clears `"draft"`), either with
+  `blender -b -P bake.py -- PACK MAP_FILE MAP_ID` or with a Python that has `bpy` installed.

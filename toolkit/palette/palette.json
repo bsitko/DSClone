@@ -1,0 +1,415 @@
+{
+ "anvil": {
+  "group": "Props",
+  "h": 1,
+  "ox": 11,
+  "oy": 6,
+  "w": 1
+ },
+ "banner": {
+  "group": "Props",
+  "h": 1,
+  "ox": 28,
+  "oy": -63,
+  "w": 1
+ },
+ "bar_counter": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": -4,
+  "oy": -38,
+  "w": 5
+ },
+ "barrel": {
+  "group": "Props",
+  "h": 1,
+  "ox": 10,
+  "oy": -1,
+  "w": 1
+ },
+ "bed": {
+  "group": "Furniture",
+  "h": 2,
+  "ox": -7,
+  "oy": -39,
+  "w": 2
+ },
+ "bench": {
+  "group": "Props",
+  "h": 1,
+  "ox": -10,
+  "oy": 18,
+  "w": 1
+ },
+ "bones": {
+  "group": "Nature",
+  "h": 1,
+  "ox": 19,
+  "oy": 32,
+  "w": 1
+ },
+ "bottles": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 3,
+  "oy": 24,
+  "w": 1
+ },
+ "boulder": {
+  "group": "Nature",
+  "h": 1,
+  "ox": -4,
+  "oy": 5,
+  "w": 1
+ },
+ "bush_small": {
+  "group": "Nature",
+  "h": 1,
+  "ox": -4,
+  "oy": 6,
+  "w": 1
+ },
+ "campfire": {
+  "group": "Props",
+  "h": 1,
+  "ox": 0,
+  "oy": 23,
+  "w": 1
+ },
+ "cart": {
+  "group": "Props",
+  "h": 1,
+  "ox": -22,
+  "oy": -27,
+  "w": 2
+ },
+ "cart_wrecked": {
+  "group": "Props",
+  "h": 1,
+  "ox": -91,
+  "oy": -38,
+  "w": 2
+ },
+ "cauldron": {
+  "group": "Props",
+  "h": 1,
+  "ox": 2,
+  "oy": -1,
+  "w": 1
+ },
+ "chamber_pot": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 19,
+  "oy": 29,
+  "w": 1
+ },
+ "clothes_chest": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 8,
+  "oy": 15,
+  "w": 1
+ },
+ "crate": {
+  "group": "Props",
+  "h": 1,
+  "ox": 11,
+  "oy": 6,
+  "w": 1
+ },
+ "crate_stack": {
+  "group": "Props",
+  "h": 1,
+  "ox": 9,
+  "oy": -18,
+  "w": 1
+ },
+ "crystal": {
+  "group": "Nature",
+  "h": 1,
+  "ox": 18,
+  "oy": 21,
+  "w": 1
+ },
+ "fence": {
+  "group": "Nature",
+  "h": 1,
+  "ox": -2,
+  "oy": -31,
+  "w": 1
+ },
+ "flower_box": {
+  "group": "Nature",
+  "h": 1,
+  "ox": 1,
+  "oy": 21,
+  "w": 1
+ },
+ "flower_pot": {
+  "group": "Nature",
+  "h": 1,
+  "ox": 14,
+  "oy": 9,
+  "w": 1
+ },
+ "hatch": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": -4,
+  "oy": -17,
+  "w": 1
+ },
+ "hay": {
+  "group": "Props",
+  "h": 1,
+  "ox": -14,
+  "oy": -6,
+  "w": 1
+ },
+ "hearth": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": -59,
+  "oy": -109,
+  "w": 3
+ },
+ "house": {
+  "group": "Buildings",
+  "h": 3,
+  "ox": -43,
+  "oy": -153,
+  "w": 6
+ },
+ "house_timber": {
+  "group": "Buildings",
+  "h": 1,
+  "ox": -43,
+  "oy": -281,
+  "w": 1
+ },
+ "lantern": {
+  "group": "Props",
+  "h": 1,
+  "ox": 27,
+  "oy": -55,
+  "w": 1
+ },
+ "laundry": {
+  "group": "Props",
+  "h": 1,
+  "ox": -29,
+  "oy": -36,
+  "w": 2
+ },
+ "log": {
+  "group": "Nature",
+  "h": 1,
+  "ox": -19,
+  "oy": 21,
+  "w": 1
+ },
+ "loom": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 9,
+  "oy": -66,
+  "w": 2
+ },
+ "mail_sacks": {
+  "group": "Props",
+  "h": 1,
+  "ox": -4,
+  "oy": 17,
+  "w": 1
+ },
+ "mailbox": {
+  "group": "Props",
+  "h": 1,
+  "ox": 12,
+  "oy": -36,
+  "w": 1
+ },
+ "mushrooms": {
+  "group": "Nature",
+  "h": 1,
+  "ox": 14,
+  "oy": 32,
+  "w": 1
+ },
+ "pigeonholes": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 6,
+  "oy": -91,
+  "w": 4
+ },
+ "portrait": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 15,
+  "oy": -91,
+  "w": 1
+ },
+ "post_counter": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": -4,
+  "oy": -45,
+  "w": 4
+ },
+ "pumpkins": {
+  "group": "Props",
+  "h": 1,
+  "ox": -17,
+  "oy": 16,
+  "w": 1
+ },
+ "rock": {
+  "group": "Nature",
+  "h": 1,
+  "ox": -1,
+  "oy": 19,
+  "w": 1
+ },
+ "sacks": {
+  "group": "Props",
+  "h": 1,
+  "ox": -4,
+  "oy": 17,
+  "w": 1
+ },
+ "scarecrow": {
+  "group": "Props",
+  "h": 1,
+  "ox": -17,
+  "oy": -56,
+  "w": 1
+ },
+ "shelves": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 3,
+  "oy": -89,
+  "w": 5
+ },
+ "sign": {
+  "group": "Props",
+  "h": 1,
+  "ox": 4,
+  "oy": -11,
+  "w": 1
+ },
+ "soup_pot": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 12,
+  "oy": 13,
+  "w": 1
+ },
+ "stairs": {
+  "group": "Furniture",
+  "h": 3,
+  "ox": -4,
+  "oy": -153,
+  "w": 2
+ },
+ "stall": {
+  "group": "Props",
+  "h": 1,
+  "ox": -36,
+  "oy": -83,
+  "w": 2
+ },
+ "stool": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 19,
+  "oy": 15,
+  "w": 1
+ },
+ "stump": {
+  "group": "Nature",
+  "h": 1,
+  "ox": 11,
+  "oy": 17,
+  "w": 1
+ },
+ "sunflower": {
+  "group": "Nature",
+  "h": 1,
+  "ox": 11,
+  "oy": -40,
+  "w": 1
+ },
+ "table": {
+  "group": "Props",
+  "h": 1,
+  "ox": -7,
+  "oy": -5,
+  "w": 1
+ },
+ "torch": {
+  "group": "Props",
+  "h": 1,
+  "ox": 27,
+  "oy": -16,
+  "w": 1
+ },
+ "trapdoor": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 1,
+  "oy": -2,
+  "w": 1
+ },
+ "tree_beech": {
+  "group": "Nature",
+  "h": 1,
+  "ox": -89,
+  "oy": -246,
+  "w": 1
+ },
+ "tree_birch": {
+  "group": "Nature",
+  "h": 1,
+  "ox": -138,
+  "oy": -238,
+  "w": 1
+ },
+ "tree_oak": {
+  "group": "Nature",
+  "h": 1,
+  "ox": -91,
+  "oy": -201,
+  "w": 1
+ },
+ "trestle_table": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 6,
+  "oy": -28,
+  "w": 3
+ },
+ "trough": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 7,
+  "oy": -12,
+  "w": 2
+ },
+ "turnips": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": -3,
+  "oy": 10,
+  "w": 1
+ },
+ "well": {
+  "group": "Props",
+  "h": 1,
+  "ox": -44,
+  "oy": -135,
+  "w": 1
+ }
+}

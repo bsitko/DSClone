@@ -30,7 +30,7 @@ jobs:
       - name: Keep story pack pictures as plain files
         # story packs load their pictures and sounds at run time, so they ship as-is instead of being imported
         run: |
-          find mods \( -name '*.png' -o -name '*.jpg' -o -name '*.ogg' -o -name '*.mp3' \) | while read f; do
+          find mods toolkit \( -name '*.png' -o -name '*.jpg' -o -name '*.ogg' -o -name '*.mp3' \) | while read f; do
             printf '[remap]\n\nimporter="keep"\n' > "$f.import"
           done
 
@@ -46,7 +46,16 @@ jobs:
           godot --headless --path . --export-release "Windows" export/windows/Bramblemoor.exe
           godot --headless --path . --export-release "Linux" export/linux/Bramblemoor.x86_64
           godot --headless --path . --export-release "macOS" export/mac/Bramblemoor.zip || echo "macOS export failed"
+          # the map and story editor, plus the render scripts it bakes maps with (through Blender)
+          godot --headless --path . --export-release "Windows Toolkit" "export/windows/Bramblemoor Toolkit.exe"
+          godot --headless --path . --export-release "Linux Toolkit" "export/linux/Bramblemoor Toolkit.x86_64"
+          for d in windows linux; do
+            mkdir -p export/$d/render
+            cp tools/render/*.py export/$d/render/
+            cp docs/TOOLKIT.md export/$d/TOOLKIT.md
+          done
           test -s export/windows/Bramblemoor.exe
+          test -s "export/windows/Bramblemoor Toolkit.exe"
           cd export
           (cd windows && zip -q -r ../Bramblemoor-windows.zip .)
           (cd linux && zip -q -r ../Bramblemoor-linux.zip .)
@@ -60,4 +69,4 @@ jobs:
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest export/Bramblemoor-*.zip \
             --title "Bramblemoor (latest build)" \
-            --notes "Built automatically from main ($(git rev-parse --short HEAD)). Download the zip for your computer, unzip it and double-click Bramblemoor. On a Mac, right-click the app and choose Open the first time."
+            --notes "Built automatically from main ($(git rev-parse --short HEAD)). Download the zip for your computer, unzip it and double-click Bramblemoor. Bramblemoor Toolkit (Windows and Linux) edits the maps and story: see TOOLKIT.md. On a Mac, right-click the app and choose Open the first time."

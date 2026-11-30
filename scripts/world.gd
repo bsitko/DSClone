@@ -9,6 +9,7 @@ const Prop := preload("res://scripts/prop.gd")
 const HUD := preload("res://scripts/hud.gd")
 const DecorArt := preload("res://scripts/decor_art.gd")
 const Ambient := preload("res://scripts/ambient.gd")
+const Palette := preload("res://scripts/palette.gd")
 
 ## Default ground details scattered per tile type: [detail, weight].
 const SCATTER := {
@@ -17,6 +18,9 @@ const SCATTER := {
 	"~": [["lily", 1]],
 	"=": [["path_stones", 1]],
 }
+
+## Interior tiles have no plain art of their own: draw them as the nearest tile that does.
+const DRAFT_TILE := {"X": "#", "o": "F", "s": "F"}
 
 const T := 32
 const SCREEN_W := 20
@@ -32,6 +36,7 @@ var detail_atlas: ImageTexture
 var ambient_life
 var occupied := {}
 var backdrop: Texture2D
+var draft := false
 var ground: Node2D
 var cast: Node2D
 var entities: Node2D
@@ -127,16 +132,42 @@ func _build(map_id: String) -> void:
 		if e.has("x"):
 			occupied[Vector2i(int(e.x), int(e.y))] = true
 	ambient_life.kind = map.get("life", "")
-	backdrop = Mods.texture(map.get("_mod", ""), map.backdrop) if map.has("backdrop") else null
+	# "draft": changed in the toolkit since its last render, so the old picture no longer matches.
+	# Draft maps are drawn with the plain tile art until they are baked again.
+	draft = map.get("draft", false)
+	backdrop = Mods.texture(map.get("_mod", ""), map.backdrop) if map.has("backdrop") and not draft else null
 	_build_solids()
 	for e in map.get("entities", []):
 		_spawn_entity(e)
+	if backdrop == null:
+		_spawn_tile_pieces()
 	ground.queue_redraw()
 	cast.queue_redraw()
 	Audio.music(str(map.get("music", "")))
 	Audio.ambient(str(map.get("ambience", "")))
 	_tint_actors()
 	Game.fire("enter_map:" + map_id)
+
+## Plain-art maps (drafts from the toolkit, or never baked) still get real trees and boulders: the
+## pre-rendered palette pieces, sorted with everything else so you walk behind them.
+func _spawn_tile_pieces() -> void:
+	for y in map_size.y:
+		var row: String = tiles[y]
+		for x in map_size.x:
+			var piece := Palette.tile_piece(row[x], x, y)
+			if piece == "":
+				continue
+			var r := Palette.rect(piece, x, y)
+			var sp := Sprite2D.new()
+			sp.texture = Palette.texture(piece)
+			sp.centered = false
+			sp.scale = Vector2(0.5, 0.5)
+			var base := (y + 0.75) * T
+			sp.position = Vector2(0, r.position.y - base)
+			var holder := Node2D.new()
+			holder.position = Vector2(r.position.x, base)
+			holder.add_child(sp)
+			entities.add_child(holder)
 
 ## People and creatures are rendered in daylight; indoors ("actor_tint" on the map) they are dimmed
 ## and warmed to sit in the room's light. The baked room itself is left alone.
@@ -194,15 +225,20 @@ func _draw_ground() -> void:
 		# pre-rendered screens are drawn at 2x, so show them at half size
 		ground.draw_texture_rect(backdrop, Rect2(Vector2.ZERO, backdrop.get_size() / 2.0), false)
 		return
+	var indoors := map.has("interior")
 	for y in map_size.y:
 		var row: String = tiles[y]
 		for x in map_size.x:
 			var ch := row[x]
-			var k := Art.kind_index(ch)
+			var k := Art.kind_index("F" if indoors and ch == "." else DRAFT_TILE.get(ch, ch))
+			if Palette.tile_piece(ch, x, y) != "":
+				k = Art.kind_index(".")
 			var v := ((x * 73856093) ^ (y * 19349663)) & 0xffff
 			var variant := 3 if v % 9 == 0 else v % 3
 			ground.draw_texture_rect_region(atlas, Rect2(x * T, y * T, T, T), Rect2(variant * T, k * T, T, T))
 	# scattered details: flowers, grass tufts, pebbles, lily pads...
+	if indoors:
+		return
 	var custom: Dictionary = map.get("scatter", {})
 	var density: Dictionary = map.get("scatter_density", {".": 0.45, "_": 0.3, "~": 0.12, "=": 0.12})
 	for y in map_size.y:
@@ -254,7 +290,9 @@ func _draw_cast_shadows() -> void:
 				var top := 8 if ch == "r" and above != "r" else 0
 				cast.draw_rect(Rect2(px + T, py + top, 10, T - top), shade)
 				cast.draw_rect(Rect2(px + T + 10, py + top + 4, 5, T - top), soft)
-			if (ch == "T" or ch == "R") and below_open:
+			if (ch == "T" or ch == "R") and Palette.tile_piece(ch, x, y) != "":
+				pass   # a pre-rendered tree or rock, shadow included
+			elif (ch == "T" or ch == "R") and below_open:
 				_cast_oval(Vector2(px + 20, py + T + 1), Vector2(15, 6))
 			elif ch == "T" and right_open:
 				_cast_oval(Vector2(px + T + 4, py + 26), Vector2(9, 5))
@@ -297,6 +335,8 @@ func _spawn_entity_now(e: Dictionary) -> Node:
 			entities.add_child(en)
 			return en
 		"sprite":
+			if draft and str(e.get("image", "")).begins_with("art/%s/" % Game.map_id):
+				return null   # part of the out-of-date render
 			var tex := Mods.texture(map.get("_mod", ""), e.image)
 			if tex:
 				var sp := Sprite2D.new()

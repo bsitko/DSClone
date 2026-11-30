@@ -1,7 +1,11 @@
 extends Node
 ## Story engine: finds story packs (mods), reads their data and merges it into one registry.
-## Built-in packs live in res://mods, player-installed packs in user://mods.
-## Each pack is a folder with mod.json plus any number of .json data files.
+## Built-in packs live in res://mods, player-installed packs in user://mods, and packs made or edited
+## with the Bramblemoor Toolkit in a plain "mods" folder next to the game (see overlay_root()).
+## Each pack is a folder with mod.json plus any number of .json and .quill files.
+## A folder whose name matches a pack that is already found is an overlay: its files replace the
+## pack's files of the same name (maps/village.json, story/chapter1.quill, art/...), and every other
+## file still comes from the original. That is how the toolkit edits the main story without a rebuild.
 
 const CATEGORIES := ["items", "spells", "enemies", "quests", "dialogue", "maps", "shops", "map_patches", "events", "sounds", "music"]
 const Quill := preload("res://scripts/quill.gd")
@@ -19,22 +23,52 @@ func _ready() -> void:
 	scan()
 	_load_config()
 
+## Where the toolkit saves: the "mods" folder next to the game's .exe in a release build. Running
+## from source it edits res://mods directly. "--mods=<folder>" (after "--") picks another folder.
+static func overlay_root() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--mods="):
+			return a.substr(7).replace("\\", "/")
+	if OS.has_feature("template"):
+		return OS.get_executable_path().get_base_dir() + "/mods"
+	return "res://mods"
+
+func roots() -> Array:
+	var out := ["res://mods", "user://mods"]
+	var o := overlay_root()
+	if not out.has(o):
+		out.append(o)
+	return out
+
 func scan() -> void:
 	available.clear()
-	for root in ["res://mods", "user://mods"]:
+	var by_folder := {}
+	for root in roots():
 		var dir := DirAccess.open(root)
 		if dir == null:
 			continue
 		for folder in dir.get_directories():
 			var path: String = root + "/" + folder
 			var manifest = _read_json(path + "/mod.json")
+			if by_folder.has(folder):
+				# an overlay of a pack found earlier: its files win
+				var base: Dictionary = by_folder[folder]
+				base.layers.append(path)
+				base["edited"] = true
+				if typeof(manifest) == TYPE_DICTIONARY:
+					for k in manifest:
+						if k != "id":
+							base[k] = manifest[k]
+				continue
 			if typeof(manifest) != TYPE_DICTIONARY:
 				errors.append("%s: missing or broken mod.json" % path)
 				continue
 			manifest["path"] = path
+			manifest["layers"] = [path]
 			manifest["id"] = manifest.get("id", folder)
 			if not manifest.has("requires"):
 				manifest["requires"] = []
+			by_folder[folder] = manifest
 			available.append(manifest)
 	available.sort_custom(func(a, b): return int(a.get("load_order", 100)) < int(b.get("load_order", 100)))
 
@@ -90,9 +124,31 @@ func active_ids() -> Array:
 			ids.append(m.id)
 	return ids
 
+## The full path of a file inside a pack, taking overlays into account ("" if no layer has it).
+func pack_file(mod_id: String, rel: String) -> String:
+	var m := get_manifest(mod_id)
+	var layers: Array = m.get("layers", ["res://mods/" + mod_id])
+	for i in range(layers.size() - 1, -1, -1):
+		var p: String = layers[i] + "/" + rel
+		if FileAccess.file_exists(p):
+			return p
+	return layers[0] + "/" + rel
+
+## Every story file of a pack as relative path -> full path, overlays replacing originals.
+func pack_files(m: Dictionary) -> Dictionary:
+	var out := {}
+	for layer in m.get("layers", [m.path]):
+		for file in _json_files(layer):
+			out[file.substr(layer.length() + 1)] = file
+	return out
+
 func _load_pack(m: Dictionary) -> void:
-	for file in _json_files(m.path):
-		if file.ends_with("/mod.json"):
+	var files := pack_files(m)
+	var rels := files.keys()
+	rels.sort()
+	for rel in rels:
+		var file: String = files[rel]
+		if rel == "mod.json":
 			continue
 		var d
 		if file.ends_with(".quill"):
@@ -138,6 +194,10 @@ func _apply_patches() -> void:
 			for e in patch.get("entities", []):
 				data.maps[map_id].entities.append(e)
 
+func clear_caches() -> void:
+	_tex_cache.clear()
+	_audio_cache.clear()
+
 func _json_files(path: String) -> Array:
 	var out: Array = []
 	var dir := DirAccess.open(path)
@@ -175,7 +235,7 @@ func audio(kind: String, id: String) -> AudioStream:
 	var def = data.get(kind, {}).get(id)
 	if typeof(def) != TYPE_DICTIONARY:
 		return null
-	var path: String = get_manifest(def.get("_mod", "")).get("path", "res://mods/" + str(def.get("_mod", ""))) + "/" + str(def.file)
+	var path: String = pack_file(str(def.get("_mod", "")), str(def.file))
 	if _audio_cache.has(path):
 		return _audio_cache[path]
 	var stream: AudioStream = null
@@ -194,7 +254,7 @@ func audio(kind: String, id: String) -> AudioStream:
 	return stream
 
 func texture(mod_id: String, rel: String) -> Texture2D:
-	var path: String = get_manifest(mod_id).get("path", "res://mods/" + mod_id) + "/" + rel
+	var path: String = pack_file(mod_id, rel)
 	if _tex_cache.has(path):
 		return _tex_cache[path]
 	var img := Image.load_from_file(path)

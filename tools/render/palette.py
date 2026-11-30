@@ -1,0 +1,118 @@
+"""Renders the Bramblemoor Toolkit's asset palette: every prop, piece of furniture, house, tree and rock
+the map renderer knows, each on its own with its shadow, in the game's look. The toolkit shows these
+in its palette and on the map canvas, and the game uses them for maps that are changed but not baked yet.
+
+    python tools/render/palette.py OUT_DIR [name ...] [--quick]
+
+Writes OUT_DIR/<name>.png (2x scale: 64 px per tile, like every render) and OUT_DIR/palette.json:
+    name -> {"ox", "oy": where the picture's top-left sits relative to the tile's top-left, in px at 2x,
+             "w", "h": the footprint in tiles, "group": palette section}
+"""
+import sys, os, json, math
+sys.path.insert(0, os.path.dirname(__file__))
+import bpy
+from common import *
+import kit
+import trees
+import furn  # registers furniture in kit.DECOR
+
+args = [a for a in sys.argv[1:] if not a.endswith('.py')]
+if "--" in sys.argv:
+    args = sys.argv[sys.argv.index("--") + 1:]
+QUICK = "--quick" in args
+args = [a for a in args if not a.startswith("--")]
+OUT = args[0]
+ONLY = set(args[1:])
+os.makedirs(OUT, exist_ok=True)
+
+# footprint (w, h) in tiles for things that are bigger than one tile
+SIZE = {"hearth": (3, 1), "bar_counter": (5, 1), "shelves": (5, 1), "trestle_table": (3, 1), "stairs": (2, 3),
+        "bed": (2, 2), "trough": (2, 1), "pigeonholes": (4, 1), "post_counter": (4, 1), "loom": (2, 1),
+        "stall": (2, 1), "cart": (2, 1), "laundry": (2, 1), "cart_wrecked": (2, 1), "house": (6, 3)}
+SIZED = {"hearth", "bar_counter", "shelves", "trestle_table", "stairs", "bed", "trough", "pigeonholes", "post_counter", "loom"}
+INDOOR = {"hearth", "bar_counter", "shelves", "trestle_table", "stool", "stairs", "bed",
+          "chamber_pot", "bottles", "trapdoor", "hatch", "clothes_chest", "trough", "pigeonholes", "post_counter",
+          "turnips", "loom", "portrait", "soup_pot"}
+
+# the canvas: 14 x 12 tiles, every asset stands with its top-left tile at (4, 7)
+CW, CH, AX, AY = 14, 12, 4, 7
+
+
+def build(name):
+    if name == "house":
+        w, h = SIZE["house"]
+        return kit.house(AX + 0.05, AX + w - 0.05, AY - h + 1 + 1.3, AY + h - 1 + 0.85 - 2 + 0, [AX + 2.5], [AX + 0.5, AX + 4.5],
+                         style=0, seed=1)
+    if name == "house_timber":
+        w, h = SIZE["house"]
+        return kit.house(AX + 0.05, AX + w - 0.05, AY - h + 1 + 1.3, AY + h - 1 + 0.85 - 2 + 0, [AX + 2.5], [AX + 0.5, AX + 4.5],
+                         style=1, seed=2)
+    if name.startswith("tree_"):
+        return trees.make(name, AX + 0.5, AY + 0.7, name[5:], size=0.95, seed=AX * 31 + AY)
+    if name == "boulder":
+        return kit.rock(AX + 0.5, AY + 0.6, 0.45, seed=3)
+    if name == "fence":
+        return kit.fence_line((AX + 0.1, AY + 0.6), (AX + 2.9, AY + 0.6), seed=4)
+    kw = {}
+    if name in SIZED:
+        kw = {"w": SIZE[name][0]} if name not in ("stairs", "bed") else {"w": SIZE[name][0], "h": SIZE[name][1]}
+    return kit.DECOR[name](AX + 0.5, AY + 0.75, **kw)
+
+
+def names():
+    out = ["house", "house_timber", "tree_oak", "tree_beech", "tree_birch", "boulder", "fence"]
+    out += sorted(k for k in kit.DECOR if k not in ("sign",)) + ["sign"]
+    return out
+
+
+def group(name):
+    if name.startswith("house"):
+        return "Buildings"
+    if name.startswith("tree_") or name in ("boulder", "fence", "bush_small", "stump", "log", "mushrooms", "rock",
+                                             "sunflower", "flower_pot", "flower_box", "crystal", "bones"):
+        return "Nature"
+    if name in INDOOR:
+        return "Furniture"
+    return "Props"
+
+
+meta = {}
+path = os.path.join(OUT, "palette.json")
+if os.path.exists(path):
+    meta = json.load(open(path))
+for name in names():
+    if ONLY and name not in ONLY:
+        continue
+    s = reset()
+    sun()
+    objs = build(name)
+    # a ground that only catches shadows, so each piece keeps its own shadow on a clear background
+    gx, gy, _ = tile_to_world(CW / 2, CH / 2)
+    bpy.ops.mesh.primitive_plane_add(size=40, location=(gx, gy, 0))
+    bpy.context.object.is_shadow_catcher = True
+    s.cycles.samples = 16 if QUICK else 48
+    s.render.film_transparent = True
+    camera(CW / 2, CH / 2, CW, CW * PX, CH * PX)
+    out = os.path.join(OUT, name + "_full.png")
+    s.render.filepath = out
+    bpy.ops.render.render(write_still=True)
+    from PIL import Image
+    im = Image.open(out).convert("RGBA")
+    os.remove(out)
+    # the shadow catcher leaves a faint haze over the whole frame: drop it
+    im.putalpha(im.getchannel("A").point(lambda a: 0 if a < 28 else a))
+    box = im.getchannel("A").getbbox()
+    if not box:
+        print("EMPTY", name)
+        continue
+    try:
+        from crisp import sharpen
+        crop = sharpen(im.crop(box))
+    except Exception:
+        crop = im.crop(box)
+    crop.save(os.path.join(OUT, name + ".png"), optimize=True)
+    w, h = SIZE.get(name, (1, 1))
+    top_tile = AY - (h - 1) if name.startswith("house") else AY
+    meta[name] = {"ox": box[0] - AX * PX, "oy": box[1] - top_tile * PX, "w": w, "h": h, "group": group(name)}
+    json.dump(meta, open(path, "w"), indent=1, sort_keys=True)
+    print("rendered", name, flush=True)

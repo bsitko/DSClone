@@ -55,7 +55,7 @@ tiles = mp["tiles"]
 H, W = len(tiles), len(tiles[0])
 ART = os.path.join(PACK, "art")
 os.makedirs(ART, exist_ok=True)
-TMP = os.path.join("/tmp", "map3d_" + MAP_ID)
+TMP = os.path.join(__import__("tempfile").gettempdir(), "map3d_" + MAP_ID)
 os.makedirs(TMP, exist_ok=True)
 
 s = reset()

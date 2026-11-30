@@ -2,6 +2,7 @@ extends StaticBody2D
 ## Things in the world you can talk to, open, break, dig or read: npc, chest, crack, bush, dig, sign, decor.
 
 const Art := preload("res://scripts/art.gd")
+const Palette := preload("res://scripts/palette.gd")
 const DecorArt := preload("res://scripts/decor_art.gd")
 
 var world
@@ -86,6 +87,21 @@ func _ready() -> void:
 			rect.size = Vector2(float(e.get("w", 1)) * 28.0, float(e.get("h", 1)) * 20.0)
 			shape.position = Vector2(0, -6)
 			collision_layer = 0 if e.get("walk", true) else 1
+		_ when Palette.has(str(e.get("art", kind))) and not (e.get("baked", false) and world.backdrop):
+			# the pre-rendered piece from the toolkit palette (a changed map that isn't baked yet)
+			var art_name: String = e.get("art", kind)
+			var m := Palette.info(art_name)
+			var tex := Palette.texture(art_name)
+			sprite.texture = tex
+			sprite.centered = false
+			sprite.scale = Vector2(0.5, 0.5)
+			var r := Palette.rect(art_name, float(e.get("x", 0)), float(e.get("y", 0)))
+			sprite.position = r.position - Vector2((float(e.get("x", 0)) + 0.5) * 32.0, (float(e.get("y", 0)) + 1.0) * 32.0 - 8.0)
+			var fw := float(e.get("w", m.get("w", 1)))
+			rect.size = Vector2(fw * 32.0 - 6.0, 10)
+			shape.position = Vector2((fw - 1.0) * 16.0, -5)
+			if DecorArt.WALKABLE.has(art_name) or e.get("walk", false):
+				collision_layer = 0
 		_:
 			var art_name: String = e.get("art", kind)
 			var tex = DecorArt.make(art_name, int(e.get("variant", 0)))
@@ -297,8 +313,8 @@ const NO_SHADOW := ["dig", "crack", "flowers", "tall_grass", "mushrooms", "lily"
 
 func _add_shadow() -> void:
 	var art_name: String = e.get("art", kind)
-	if NO_SHADOW.has(kind) or NO_SHADOW.has(art_name) or sprite.texture == null:
-		return
+	if NO_SHADOW.has(kind) or NO_SHADOW.has(art_name) or sprite.texture == null or not sprite.centered:
+		return   # (palette pictures are not centered and carry their own shadow)
 	var sh = preload("res://scripts/shadow.gd").new()
 	var w: float = sprite.texture.get_size().x
 	if kind == "npc":
