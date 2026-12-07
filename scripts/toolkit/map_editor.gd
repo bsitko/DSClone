@@ -4,6 +4,7 @@ extends HSplitContainer
 const Canvas := preload("res://scripts/toolkit/map_canvas.gd")
 const Art := preload("res://scripts/art.gd")
 const Palette := preload("res://scripts/palette.gd")
+const TK := preload("res://scripts/toolkit/tk_theme.gd")
 
 signal status(text: String)
 signal dirty_changed
@@ -21,6 +22,9 @@ var inspector: VBoxContainer
 var tool_buttons := {}
 var brush_pick: OptionButton
 var info_label: Label
+var hint_label: Label
+var size_box: VBoxContainer
+var size_label: VBoxContainer
 var undo_stack := {}        # map id -> [snapshots]
 var redo_stack := {}
 var atlas: Texture2D
@@ -30,43 +34,64 @@ const GROUPS := ["Ground", "Buildings", "Nature", "Props", "Furniture", "Rooms (
 func _ready() -> void:
 	atlas = Art.make_atlas()
 	split_offset = 0
-	# ---- left: maps and palette
-	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(270, 0)
-	add_child(left)
-	left.add_child(_title("Maps"))
+	# ---- left column: 1 pick a map, 2 its size, 3 the palette
+	var left_scroll := VBoxContainer.new()
+	left_scroll.custom_minimum_size = Vector2(300, 0)
+	add_child(left_scroll)
+	var c1: Array = TK.card()
+	left_scroll.add_child(c1[0])
+	c1[1].add_child(TK.heading("1. Pick a map"))
 	map_list = ItemList.new()
-	map_list.custom_minimum_size = Vector2(0, 170)
-	map_list.item_selected.connect(func(i): open_map(map_list.get_item_metadata(i)))
-	left.add_child(map_list)
+	map_list.custom_minimum_size = Vector2(0, 190)
+	map_list.item_selected.connect(func(i):
+		if map_list.get_item_metadata(i) != null:
+			open_map(map_list.get_item_metadata(i)))
+	c1[1].add_child(map_list)
 	var mrow := HBoxContainer.new()
-	left.add_child(mrow)
-	mrow.add_child(_button("New map", _new_map_dialog.bind(false), "A new outdoor map"))
-	mrow.add_child(_button("New room", _new_map_dialog.bind(true), "A new inside room (not linked to a door yet: use the Door tool for that)"))
-	var grow := HBoxContainer.new()
-	left.add_child(grow)
-	grow.add_child(Label.new())
-	grow.get_child(0).text = "Grow:"
-	for d in [["→", "right"], ["↓", "down"], ["←", "left"], ["↑", "up"]]:
-		grow.add_child(_button(d[0], add_screens.bind(d[1]), "Add a row or column of screens on the " + d[1]))
-	grow.add_child(_button("−→", remove_screens.bind("right"), "Remove the rightmost column of screens"))
-	grow.add_child(_button("−↓", remove_screens.bind("down"), "Remove the bottom row of screens"))
-	left.add_child(_title("Palette"))
+	c1[1].add_child(mrow)
+	mrow.add_child(_button("+ New outdoor map", _new_map_dialog.bind(false), "A new map outside: a forest, a road, another village"))
+	mrow.add_child(_button("+ New room", _new_map_dialog.bind(true), "A new inside room. Tip: the Door tool makes a room AND links it to a door for you."))
+	for b in mrow.get_children():
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var c2: Array = TK.card()
+	left_scroll.add_child(c2[0])
+	size_box = c2[1]
+	size_label = TK.heading("2. Map size", "")
+	c2[1].add_child(size_label)
+	var grid_add := GridContainer.new()
+	grid_add.columns = 2
+	c2[1].add_child(grid_add)
+	for d in [["Add screens right  ▶", "right"], ["Add screens below  ▼", "down"], ["◀  Add screens left", "left"], ["▲  Add screens above", "up"]]:
+		var b := _button(d[0], add_screens.bind(d[1]), "Adds a whole column or row of screens (20 x 10 tiles each) on that side. Everything already there stays where it is.")
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid_add.add_child(b)
+	var rem := HBoxContainer.new()
+	c2[1].add_child(rem)
+	var rl := TK.note("Remove:")
+	rl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	rem.add_child(rl)
+	rem.add_child(_button("right column", remove_screens.bind("right"), "Removes the rightmost column of screens and everything on them"))
+	rem.add_child(_button("bottom row", remove_screens.bind("down"), "Removes the bottom row of screens and everything on them"))
+	var c3: Array = TK.card()
+	c3[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_scroll.add_child(c3[0])
+	c3[1].add_child(TK.heading("3. Pick something to add", "Then click on the map."))
 	group_pick = OptionButton.new()
 	for g in GROUPS:
 		group_pick.add_item(g)
 	group_pick.item_selected.connect(func(_i): _fill_palette())
-	left.add_child(group_pick)
+	c3[1].add_child(group_pick)
 	pal_list = ItemList.new()
 	pal_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pal_list.icon_mode = ItemList.ICON_MODE_TOP
 	pal_list.max_columns = 0
-	pal_list.fixed_icon_size = Vector2i(64, 64)
-	pal_list.fixed_column_width = 76
+	pal_list.fixed_icon_size = Vector2i(54, 54)
+	pal_list.fixed_column_width = 74
 	pal_list.same_column_width = true
+	pal_list.add_theme_font_size_override("font_size", 13)
 	pal_list.item_selected.connect(_palette_picked)
-	left.add_child(pal_list)
-	# ---- middle: tools and canvas
+	c3[1].add_child(pal_list)
+	# ---- middle: tools, what the tool does, the map, what's under the mouse
 	var mid_split := HSplitContainer.new()
 	add_child(mid_split)
 	var mid := VBoxContainer.new()
@@ -74,12 +99,15 @@ func _ready() -> void:
 	mid_split.add_child(mid)
 	var bar := HBoxContainer.new()
 	mid.add_child(bar)
-	for t in [["select", "Select", "Pick, drag or delete things (Del). Arrow keys nudge."],
-			["paint", "Paint", "Paint the chosen ground tile"],
-			["rect", "Fill box", "Drag a box to fill with the chosen tile"],
-			["house", "House", "Click for a 6 x 3 cottage, or drag to size it"],
-			["door", "Door", "Click a door to make a room behind it or link it to a map"],
-			["spawn", "Arrival spot", "Click to mark a named spot where the player arrives"]]:
+	var tl := TK.note("Tool:", 14)
+	tl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	bar.add_child(tl)
+	for t in [["select", "Select", "Pick, move or delete things on the map"],
+			["paint", "Paint", "Paint the ground or tile picked in the palette"],
+			["rect", "▭ Fill box", "Drag a box to fill with the ground picked in the palette"],
+			["house", "⌂ House", "Drop a cottage"],
+			["door", "Door", "Click a door to build a room behind it, or send it to another map"],
+			["spawn", "⚑ Arrival spot", "Mark a named spot where the player arrives"]]:
 		var b := Button.new()
 		b.text = t[1]
 		b.tooltip_text = t[2]
@@ -87,36 +115,40 @@ func _ready() -> void:
 		b.pressed.connect(set_tool.bind(t[0]))
 		tool_buttons[t[0]] = b
 		bar.add_child(b)
-	bar.add_child(VSeparator.new())
 	brush_pick = OptionButton.new()
 	for n in [1, 2, 3, 5]:
-		brush_pick.add_item("Brush %d" % n)
+		brush_pick.add_item("Brush size %d" % n)
 		brush_pick.set_item_metadata(brush_pick.item_count - 1, n)
+	brush_pick.tooltip_text = "How many tiles Paint covers at once"
 	brush_pick.item_selected.connect(func(i): canvas.brush = brush_pick.get_item_metadata(i))
 	bar.add_child(brush_pick)
-	var pic := CheckBox.new()
-	pic.text = "Picture"
-	pic.tooltip_text = "Show the baked picture (off: plain tiles)"
-	pic.button_pressed = true
-	pic.toggled.connect(func(on):
-		canvas.show_render = on
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(spacer)
+	var show := MenuButton.new()
+	show.text = "View ▾"
+	show.flat = false
+	show.tooltip_text = "What to show on the map"
+	var pm := show.get_popup()
+	pm.add_check_item("Baked picture (off: plain tiles)", 0)
+	pm.add_check_item("Tile types over the picture", 1)
+	pm.add_check_item("Grid", 2)
+	pm.set_item_checked(0, true)
+	pm.set_item_checked(2, true)
+	pm.hide_on_checkable_item_selection = false
+	pm.id_pressed.connect(func(id):
+		pm.set_item_checked(id, not pm.is_item_checked(id))
+		canvas.show_render = pm.is_item_checked(0)
+		canvas.show_letters = pm.is_item_checked(1)
+		canvas.show_grid = pm.is_item_checked(2)
 		canvas.queue_redraw())
-	bar.add_child(pic)
-	var letters := CheckBox.new()
-	letters.text = "Tiles"
-	letters.tooltip_text = "Show what each tile is, over the picture"
-	letters.toggled.connect(func(on):
-		canvas.show_letters = on
-		canvas.queue_redraw())
-	bar.add_child(letters)
-	var grid := CheckBox.new()
-	grid.text = "Grid"
-	grid.button_pressed = true
-	grid.toggled.connect(func(on):
-		canvas.show_grid = on
-		canvas.queue_redraw())
-	bar.add_child(grid)
-	bar.add_child(_button("Fit", func(): canvas.fit(), "Fit the whole map in view"))
+	for k in ["normal", "hover", "pressed"]:
+		show.add_theme_stylebox_override(k, get_theme_stylebox(k, "Button"))
+	bar.add_child(show)
+	bar.add_child(_button("⤢ Fit", func(): canvas.fit(), "Zoom to see the whole map"))
+	var hb: Array = TK.hint_bar()
+	mid.add_child(hb[0])
+	hint_label = hb[1]
 	canvas = Canvas.new()
 	canvas.ed = self
 	canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -128,23 +160,22 @@ func _ready() -> void:
 	mid.add_child(canvas)
 	info_label = Label.new()
 	info_label.add_theme_font_size_override("font_size", 13)
+	info_label.add_theme_color_override("font_color", TK.MUTED)
+	info_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	mid.add_child(info_label)
-	# ---- right: inspector
+	# ---- right: details of what's selected
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(320, 0)
+	scroll.custom_minimum_size = Vector2(340, 0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	mid_split.add_child(scroll)
 	inspector = VBoxContainer.new()
 	inspector.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inspector.add_theme_constant_override("separation", 8)
 	scroll.add_child(inspector)
 	set_tool("select")
 
-func _title(t: String) -> Label:
-	var l := Label.new()
-	l.text = t
-	l.add_theme_font_size_override("font_size", 16)
-	l.add_theme_color_override("font_color", Color("f2d48a"))
-	return l
+func _title(t: String) -> Control:
+	return TK.heading(t)
 
 func _button(t: String, cb: Callable, tip := "") -> Button:
 	var b := Button.new()
@@ -169,15 +200,29 @@ func set_doc(d) -> void:
 
 func refresh_list() -> void:
 	map_list.clear()
-	for mid in doc.map_ids():
-		var m: Dictionary = doc.get_map(mid)
-		var label := "%s  (%s)" % [m.get("name", mid), mid]
-		if m.get("draft", false):
-			label += "  • draft"
-		map_list.add_item(label)
-		map_list.set_item_metadata(map_list.item_count - 1, mid)
-		if mid == map_id:
-			map_list.select(map_list.item_count - 1)
+	for inside in [false, true]:
+		map_list.add_item("OUTDOORS" if not inside else "ROOMS AND INSIDES")
+		var hi := map_list.item_count - 1
+		map_list.set_item_selectable(hi, false)
+		map_list.set_item_custom_fg_color(hi, TK.ACCENT)
+		var ids: Array = []
+		for mid in doc.map_ids():
+			if doc.get_map(mid).has("interior") == inside:
+				ids.append(mid)
+		ids.sort_custom(func(a, b): return str(doc.get_map(a).get("name", a)) < str(doc.get_map(b).get("name", b)))
+		for mid in ids:
+			var m: Dictionary = doc.get_map(mid)
+			var label := "   " + str(m.get("name", mid))
+			if m.get("draft", false) or not m.has("backdrop"):
+				label += "   ✎ not baked"
+			map_list.add_item(label)
+			var i := map_list.item_count - 1
+			map_list.set_item_metadata(i, mid)
+			map_list.set_item_tooltip(i, "%s (id: %s)%s" % [m.get("name", mid), mid,
+				"\nChanged since its last bake: plays with simple ground until you bake it." if m.get("draft", false) else ""])
+			if mid == map_id:
+				map_list.select(i)
+				map_list.ensure_current_is_visible()
 
 func open_map(mid: String) -> void:
 	if not doc.maps.has(mid):
@@ -207,15 +252,22 @@ func _update_info() -> void:
 		return
 	var w: int = map.tiles[0].length()
 	var h: int = map.tiles.size()
-	var s := "%s: %d x %d tiles (%d x %d screens)." % [map.get("name", map_id), w, h, ceili(w / 20.0), ceili(h / 10.0)]
+	var sw := ceili(w / 20.0)
+	var sh := ceili(h / 10.0)
+	size_label.get_child(0).text = "2. Map size: %d x %d screens" % [sw, sh]
+	if size_label.get_child_count() < 2:
+		size_label.add_child(TK.note(""))
+	size_label.get_child(1).text = "A screen is one view of the game (20 x 10 tiles). No size limit."
+	var s := ""
 	if map.get("draft", false):
-		s += "  Draft: changed since its picture was baked. It plays with simple art until you Bake it."
+		s = "✎ Changed since its last bake: plays with plain ground until you press Bake this map."
 	elif not map.has("backdrop"):
-		s += "  Not baked yet: plays with simple art."
+		s = "✎ Not baked yet: plays with plain ground until you press Bake this map."
 	if canvas.in_map(canvas.hover):
-		s += "   Tile %d, %d" % [canvas.hover.x, canvas.hover.y]
 		var ch: String = map.tiles[canvas.hover.y][canvas.hover.x]
-		s += " (%s)" % TILE_NAMES.get(ch, ch)
+		var scr: String = map.get("screens", {}).get("%d,%d" % [canvas.hover.x / 20, canvas.hover.y / 10], "")
+		s = "Mouse: tile %d, %d, %s%s.   " % [canvas.hover.x, canvas.hover.y, TILE_NAMES.get(ch, ch),
+			(" on screen '%s'" % scr) if scr != "" else ""] + s
 	info_label.text = s
 
 func _on_hover(_t: Vector2i) -> void:
@@ -279,15 +331,21 @@ func set_tool(t: String) -> void:
 	if t == "select":
 		pal_list.deselect_all()
 	canvas.queue_redraw()
-	var hints := {"select": "Click to pick something, drag to move it. Del deletes. Right-drag or middle-drag pans, wheel zooms.",
-		"paint": "Painting: %s. Right-click to stop." % TILE_NAMES.get(canvas.paint_char, canvas.paint_char),
-		"rect": "Drag a box to fill with %s." % TILE_NAMES.get(canvas.paint_char, canvas.paint_char),
-		"house": "Click to drop a 6 x 3 cottage (top-left corner), or drag to size it. The door goes in the middle of the front.",
-		"door": "Click a door tile to put a room behind it, or to send it to another map.",
-		"spawn": "Click where the player should arrive, then name the spot.",
-		"place": "Click to place it. Hold Shift to place several. Right-click to stop.",
-		"zone": "Drag a box for the zone."}
-	status.emit(hints.get(t, ""))
+	var what: String = TILE_NAMES.get(canvas.paint_char, canvas.paint_char)
+	var hints := {"select": "SELECT: click a person or thing to change it on the right, or drag it to move it. Delete key removes it. Move around the map: mouse wheel zooms, hold the right button and drag.",
+		"paint": "PAINTING %s: click or drag on the map. Pick another ground in the palette, or press Esc (or right-click) when you're done." % what.to_upper(),
+		"rect": "▭ FILL BOX with %s: drag a box on the map. Esc when you're done." % what,
+		"house": "⌂ HOUSE: click where the top-left corner of the roof goes to drop a cottage, or drag to make it bigger. Then use Door on its door to build the room inside.",
+		"door": "DOOR: click a door (the brown d tile on the front of a house). You can build a new room behind it, linked both ways, or send it to another map.",
+		"spawn": "⚑ ARRIVAL SPOT: click where the player should appear, then give it a name. Doors and scripts send the player to spots by name.",
+		"place": "PLACING %s: click on the map. Hold Shift to place several. Esc or right-click when you're done." % _placing_name().to_upper(),
+		"zone": "Drag a box on the map for the zone (for example across the edge where the road leaves). Then pick where it leads on the right."}
+	if hint_label:
+		hint_label.text = hints.get(t, "")
+
+func _placing_name() -> String:
+	var sel := pal_list.get_selected_items() if pal_list else PackedInt32Array()
+	return pal_list.get_item_text(sel[0]) if sel.size() > 0 else "it"
 
 func cancel_tool() -> void:
 	set_tool("select")
@@ -450,10 +508,23 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 			undo()
 	elif k.ctrl_pressed and k.keycode == KEY_Y:
 		redo()
+	elif k.ctrl_pressed and k.keycode == KEY_D:
+		duplicate_selected()
+	elif k.ctrl_pressed and k.keycode == KEY_C:
+		copy_selected()
+	elif k.ctrl_pressed and k.keycode == KEY_V:
+		paste()
 	elif k.keycode == KEY_DELETE or k.keycode == KEY_BACKSPACE:
 		delete_selected()
 	elif k.keycode == KEY_ESCAPE:
 		set_tool("select")
+	elif canvas.sel_spawn != "" and k.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+		snapshot()
+		var p: Array = map.spawns[canvas.sel_spawn]
+		map.spawns[canvas.sel_spawn] = [int(p[0]) + (1 if k.keycode == KEY_RIGHT else -1 if k.keycode == KEY_LEFT else 0),
+			int(p[1]) + (1 if k.keycode == KEY_DOWN else -1 if k.keycode == KEY_UP else 0)]
+		_on_changed(false)
+		canvas.queue_redraw()
 	elif canvas.selected >= 0 and k.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
 		var e: Dictionary = map.entities[canvas.selected]
 		snapshot()
@@ -465,7 +536,62 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 
+var clipboard: Dictionary = {}
+
+func copy_selected() -> void:
+	if canvas.selected >= 0:
+		clipboard = map.entities[canvas.selected].duplicate(true)
+		status.emit("Copied. Ctrl+V puts a copy where the mouse is.")
+
+func paste() -> void:
+	if clipboard.is_empty():
+		return
+	var t := canvas.hover if canvas.in_map(canvas.hover) else Vector2i(int(clipboard.get("x", 0)) + 1, int(clipboard.get("y", 0)))
+	_add_copy(clipboard, t)
+
+func duplicate_selected() -> void:
+	if canvas.selected < 0:
+		return
+	var e: Dictionary = map.entities[canvas.selected]
+	_add_copy(e, Vector2i(int(e.get("x", 0)) + int(e.get("w", 1)), int(e.get("y", 0))))
+
+func _add_copy(src: Dictionary, at: Vector2i) -> void:
+	snapshot()
+	var e := src.duplicate(true)
+	e.erase("baked")
+	e.x = at.x
+	e.y = at.y
+	unique_id(e)
+	map.entities.append(e)
+	canvas.selected = map.entities.size() - 1
+	canvas.sel_spawn = ""
+	_on_changed(e.get("type", "") in ["decor", "sign"])
+	canvas.queue_redraw()
+	_show_inspector()
+
+func is_start_map() -> bool:
+	return map_id == str(Mods.start.get("map", ""))
+
 func delete_selected() -> void:
+	if canvas.sel_spawn != "":
+		snapshot()
+		map.spawns.erase(canvas.sel_spawn)
+		canvas.sel_spawn = ""
+		_on_changed(false)
+		canvas.queue_redraw()
+		_show_inspector()
+		return
+	if canvas.sel_house.size != Vector2i.ZERO:
+		snapshot()
+		var r: Rect2i = canvas.sel_house
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				canvas._set_tile(Vector2i(x, y), ".")
+		canvas.sel_house = Rect2i()
+		_on_changed(true)
+		canvas.refresh()
+		_show_inspector()
+		return
 	if canvas.selected < 0:
 		return
 	snapshot()
@@ -803,7 +929,11 @@ const FIELDS := {
 	"warp": [["to", "map"], ["spawn", "spawn"], ["w", "int"], ["h", "int"], ["if", "str"], ["blocked", "text"]],
 	"trigger": [["event", "str"], ["id", "str"], ["once", "bool"], ["w", "int"], ["h", "int"], ["if", "str"]],
 }
-const FIELD_HELP := {"talk": "The dialogue (in the story files) this person uses", "if": "Only there while this is true, e.g. quest tab active",
+const FIELD_NAMES := {"art": "Picture", "w": "Width (tiles)", "h": "Height (tiles)", "talk": "Conversation",
+	"face": "Facing (0 down, 1 up, 2 left, 3 right)", "if": "Only when", "to": "Leads to map", "spawn": "Arrives at spot",
+	"text": "What it says when you press E", "event": "Story part to run", "enemy": "Kind of creature",
+	"id": "Id (unique on this map)", "hint": "Hint text", "blocked": "Message while shut"}
+const FIELD_HELP := {"if": "Only there while this is true, e.g. quest tab active",
 	"event": "Runs 'on <event>' in your story when used", "wander": "Strolls up to this many tiles from here",
 	"walk": "Can be walked through", "save": "Pressing E here offers to save", "once": "Fires only the first time",
 	"blocked": "Message shown while the 'if' keeps the way shut", "secret": "Counts toward the secrets found"}
@@ -816,28 +946,156 @@ func _show_inspector() -> void:
 	_pos_label = null
 	if map.is_empty():
 		return
+	if canvas.sel_spawn != "" and map.get("spawns", {}).has(canvas.sel_spawn):
+		_spawn_inspector(canvas.sel_spawn)
+		return
+	if canvas.sel_house.size != Vector2i.ZERO:
+		_house_inspector()
+		return
 	var i := canvas.selected
 	if i < 0 or i >= map.entities.size():
 		_map_inspector()
 		return
 	var e: Dictionary = map.entities[i]
 	var kind: String = e.get("type", "")
-	inspector.add_child(_title({"npc": "Person", "enemy": "Creature", "decor": "Thing", "warp": "Way to a map",
-		"trigger": "Story trigger", "sign": "Sign", "chest": "Chest", "dig": "Dig spot", "crack": "Cracked wall", "bush": "Bramble bush"}.get(kind, kind.capitalize())))
-	_pos_label = _lbl("")
+	var title: String = {"npc": "Person", "enemy": "Creature", "decor": "Thing", "warp": "Way to another map",
+		"trigger": "Story trigger", "sign": "Sign", "chest": "Chest", "dig": "Dig spot", "crack": "Cracked wall", "bush": "Bramble bush"}.get(kind, kind.capitalize())
+	if kind == "npc":
+		title += ": " + str(e.get("name", ""))
+	elif kind == "decor" and e.get("art", "") != "none":
+		title += ": " + str(e.get("art", "")).replace("_", " ")
+	inspector.add_child(TK.heading(title, {"warp": "Stepping into this box takes the player to another map.",
+		"trigger": "Stepping into this box runs a part of your story ('on <event>').",
+		"npc": "Drag them on the map to move them. Their words are in the Story tab."}.get(kind, "Drag it on the map to move it, or use the arrow keys.")))
+	_pos_label = TK.note("")
 	inspector.add_child(_pos_label)
 	_refresh_position_fields()
+	var acts := HBoxContainer.new()
+	inspector.add_child(acts)
+	acts.add_child(_button("Duplicate", duplicate_selected, "Ctrl+D: a copy right next to it"))
+	acts.add_child(_button("✕ Delete", delete_selected, "Delete key"))
+	_script_card(e, kind)
+	if kind == "warp" and doc.maps.has(str(e.get("to", ""))):
+		inspector.add_child(_button("Open %s ➜" % doc.get_map(str(e.to)).get("name", e.to), func(): open_map(str(e.to))))
+	var f1: Array = TK.fold("Details", true)
+	inspector.add_child(f1[0])
+	var keep := inspector
+	inspector = f1[1]
 	for f in FIELDS.get(kind, []):
 		_field(e, f[0], f[1])
-	if kind == "warp" and doc.maps.has(str(e.get("to", ""))):
-		inspector.add_child(_button("Open %s" % e.to, func(): open_map(str(e.to))))
-	if kind == "npc" and str(e.get("talk", "")) != "":
-		inspector.add_child(_button("Edit '%s' in the story" % e.talk, func(): tk.show_dialogue(str(e.talk))))
-	inspector.add_child(HSeparator.new())
+	inspector = keep
+	var f2: Array = TK.fold("Everything (advanced)", false)
+	inspector.add_child(f2[0])
+	inspector = f2[1]
 	_json_box(e, func(d):
 		e.clear()
 		e.merge(d))
-	inspector.add_child(_button("Delete (Del)", delete_selected))
+	inspector = keep
+
+## The link between this thing and the story, as a button that writes or opens its script.
+func _script_card(e: Dictionary, kind: String) -> void:
+	var c: Array = TK.card(Color("23301f"))
+	inspector.add_child(c[0])
+	var box: VBoxContainer = c[1]
+	var who: String = str(e.get("name", e.get("art", kind))).replace("_", " ")
+	match kind:
+		"npc":
+			box.add_child(TK.heading("Script: what %s says" % who))
+			var talk := str(e.get("talk", ""))
+			if talk != "":
+				box.add_child(TK.note("Talks with the conversation '%s'." % talk))
+				box.add_child(_button("✎ Open their conversation", func(): _open_script(e, "dialogue " + talk, "")))
+			else:
+				box.add_child(TK.note("Says nothing yet."))
+				box.add_child(_button("✎ Write a conversation for %s" % who, func():
+					var id := _slug(str(e.get("id", who)))
+					snapshot()
+					e.talk = id
+					_on_changed(false)
+					_open_script(e, "dialogue " + id, "dialogue %s \"%s\"\n== start\n%s: Hello there.\n* Who are you?\n    %s: Just someone in Mossbury.\n* Bye.\n    %s: Off you go then." % [id, who, who, who, who])))
+		"warp":
+			box.add_child(TK.heading("Script"))
+			box.add_child(TK.note("Ways to other maps don't need one. To make one locked until something happens, fill in 'If' below."))
+		"enemy":
+			box.add_child(TK.heading("Script: when it's beaten"))
+			var en := str(e.get("id", e.get("enemy", "rat")))
+			box.add_child(_button("✎ Write what happens when it's beaten", func():
+				_open_script(e, "on kill " + en, "on kill %s\n    > It's down.\n    give xp 5" % en)))
+		_:
+			var trig := kind == "trigger"
+			box.add_child(TK.heading("Script: when the player %s" % ("walks in here" if trig else "presses E on it")))
+			var ev := str(e.get("event", ""))
+			if ev != "":
+				box.add_child(TK.note("Runs the story part 'on %s'." % ev))
+				box.add_child(_button("✎ Open its script", func(): _open_script(e, "on " + ev, "on %s\n    > Something happens." % ev)))
+			else:
+				if not trig and e.has("text"):
+					box.add_child(TK.note("Right now it only shows its text. A script can do more: talk, give items, start quests."))
+				box.add_child(_button("✎ Write its script", func():
+					var base := _slug(str(e.get("id", e.get("art", kind)))) + "_" + map_id
+					var name := base
+					var n := 2
+					while tk.story.has_block("on " + name):
+						name = "%s_%d" % [base, n]
+						n += 1
+					snapshot()
+					e.event = name
+					_on_changed(false)
+					_open_script(e, "on " + name, "on %s\n    > %s\n    # add lines here: talk, give item, start quest, set a flag..." % [name, str(e.get("text", "Something happens.")).replace("\n", " ")])))
+
+func _open_script(_e: Dictionary, head: String, starter: String) -> void:
+	tk.tabs.current_tab = 1
+	tk.story.open_or_create(head, starter)
+
+func _spawn_inspector(n: String) -> void:
+	var p: Array = map.spawns[n]
+	var is_start: bool = is_start_map() and str(Mods.start.get("spawn", "")) == n
+	inspector.add_child(TK.heading("Arrival spot: " + n, "Where the player appears when a door, a way in, or a script sends them here. Drag the marker on the map to move it, or use the arrow keys."))
+	inspector.add_child(TK.note("At tile %d, %d" % [int(p[0]), int(p[1])]))
+	if is_start:
+		var l := TK.note("★ A new game starts here.", 15)
+		l.add_theme_color_override("font_color", TK.GOLD)
+		inspector.add_child(l)
+	else:
+		inspector.add_child(_button("★ Start new games here", func():
+			tk.story.set_start(map_id, n)
+			canvas.queue_redraw()
+			_show_inspector(), "The opening scene plays, then the player is here"))
+	inspector.add_child(_button("▶ Play from this spot", func(): tk.play_at(map_id, n)))
+	var row := HBoxContainer.new()
+	inspector.add_child(row)
+	var le := LineEdit.new()
+	le.text = n
+	le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(le)
+	row.add_child(_button("Rename", func():
+		var nn := _slug(le.text)
+		if nn == "" or nn == n or map.spawns.has(nn):
+			return
+		snapshot()
+		map.spawns[nn] = map.spawns[n]
+		map.spawns.erase(n)
+		var count := 0
+		for mid in doc.map_ids():
+			for e in doc.get_map(mid).get("entities", []):
+				if e.get("type", "") == "warp" and str(e.get("to", "")) == map_id and str(e.get("spawn", "")) == n:
+					e.spawn = nn
+					doc.touch_map(mid)
+					count += 1
+		if is_start:
+			tk.story.set_start(map_id, nn)
+		canvas.sel_spawn = nn
+		_on_changed(false)
+		canvas.queue_redraw()
+		_show_inspector()
+		status.emit("Renamed. %d door%s that lead here now use the new name." % [count, "" if count == 1 else "s"])))
+	inspector.add_child(_button("✕ Delete this spot", delete_selected))
+
+func _house_inspector() -> void:
+	var r: Rect2i = canvas.sel_house
+	inspector.add_child(TK.heading("Cottage", "Drag it on the map to move it. Its door, the way inside and the spot in front move with it."))
+	inspector.add_child(TK.note("%d x %d tiles, top-left at %d, %d" % [r.size.x, r.size.y, r.position.x, r.position.y]))
+	inspector.add_child(_button("✕ Remove this cottage", delete_selected))
 
 func _refresh_position_fields() -> void:
 	if _pos_label and canvas.selected >= 0 and canvas.selected < map.entities.size():
@@ -847,10 +1105,10 @@ func _refresh_position_fields() -> void:
 func _field(e: Dictionary, key: String, kind: String) -> void:
 	var row := VBoxContainer.new()
 	inspector.add_child(row)
-	var l := _lbl(key.capitalize() + ("  (%s)" % FIELD_HELP[key] if FIELD_HELP.has(key) else ""))
+	var l := _lbl(FIELD_NAMES.get(key, key.capitalize()) + ("  (%s)" % FIELD_HELP[key] if FIELD_HELP.has(key) else ""))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD
-	l.add_theme_font_size_override("font_size", 12)
-	l.add_theme_color_override("font_color", Color("c9c0b0"))
+	l.add_theme_font_size_override("font_size", 13)
+	l.add_theme_color_override("font_color", TK.MUTED)
 	row.add_child(l)
 	var set_val := func(v):
 		snapshot()
@@ -946,13 +1204,35 @@ func _json_box(d: Dictionary, apply: Callable, skip := []) -> void:
 		_show_inspector()))
 
 func _map_inspector() -> void:
-	inspector.add_child(_title("Map: " + map_id))
-	var hint := _lbl("Nothing selected. Pick something on the map to change it, or set up the map here.")
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
-	inspector.add_child(hint)
-	for f in [["name", "Name shown on screen"], ["music", "Music track name"], ["ambience", "Background sound loop"],
+	var gs: Array = TK.card(Color("2f2a1c"))
+	inspector.add_child(gs[0])
+	gs[1].add_child(TK.heading("How to use the map editor"))
+	gs[1].add_child(TK.note("• Click a person, thing, house or ⚑ arrival spot on the map to change it. Drag to move it.\n• To add something: pick it in step 3 on the left, then click the map.\n• Ground, roads, water and trees are painted.\n• Ctrl+Z undoes. Ctrl+D duplicates. Delete removes.\n• Save, then ▶ Play this map to try it.", 14))
+	inspector.add_child(TK.heading(str(map.get("name", map_id)), "Settings for this whole map."))
+	var f1: Array = TK.fold("Arrival spots (where the player appears)", true)
+	inspector.add_child(f1[0])
+	f1[1].add_child(TK.note("Drag the ⚑ markers on the map to move them. Add one with the ⚑ Arrival spot tool."))
+	for sname in map.get("spawns", {}):
+		var row := HBoxContainer.new()
+		f1[1].add_child(row)
+		var p: Array = map.spawns[sname]
+		var star: bool = is_start_map() and str(Mods.start.get("spawn", "")) == sname
+		var nm: String = sname
+		var b := _button(("★ " if star else "⚑ ") + "%s  (%d, %d)" % [sname, int(p[0]), int(p[1])], func():
+			canvas.sel_spawn = nm
+			canvas.selected = -1
+			canvas.queue_redraw()
+			_show_inspector(), "Select it")
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
+		row.add_child(_button("▶", func(): tk.play_at(map_id, nm), "Play from here"))
+	var f0: Array = TK.fold("Name, music and light", false)
+	inspector.add_child(f0[0])
+	var box: VBoxContainer = f0[1]
+	for f in [["name", "Name shown on screen"], ["music", "Music track"], ["ambience", "Background sound loop"],
 			["ambient", "Light color (hex, e.g. fff6e8)"], ["life", "Ambient life: butterflies, fireflies, bats or empty"]]:
-		inspector.add_child(_lbl(f[1]))
+		box.add_child(TK.note(f[1]))
 		var le := LineEdit.new()
 		le.text = str(map.get(f[0], ""))
 		var key: String = f[0]
@@ -964,7 +1244,7 @@ func _map_inspector() -> void:
 				refresh_list()
 		le.text_submitted.connect(commit)
 		le.focus_exited.connect(commit)
-		inspector.add_child(le)
+		box.add_child(le)
 	var dark := CheckBox.new()
 	dark.text = "Dark (the player carries a light)"
 	dark.button_pressed = map.get("dark", false)
@@ -972,22 +1252,25 @@ func _map_inspector() -> void:
 		snapshot()
 		map.dark = on
 		_on_changed(false))
-	inspector.add_child(dark)
-	inspector.add_child(_title("Screens"))
-	var sh := _lbl("Each 20 x 10 screen can have a name. Story scripts use 'on enter <name>'.")
-	sh.autowrap_mode = TextServer.AUTOWRAP_WORD
-	inspector.add_child(sh)
+	box.add_child(dark)
+	var f2: Array = TK.fold("Screens and their scripts", false)
+	inspector.add_child(f2[0])
+	f2[1].add_child(TK.note("A script can run when the player walks onto a screen: 'on enter <name>'."))
 	for sy in ceili(map.tiles.size() / 10.0):
 		for sx in ceili(map.tiles[0].length() / 20.0):
 			var key := "%d,%d" % [sx, sy]
 			var row := HBoxContainer.new()
-			inspector.add_child(row)
-			row.add_child(_lbl(key))
+			f2[1].add_child(row)
+			var sl := TK.note("Screen " + key, 14)
+			sl.autowrap_mode = TextServer.AUTOWRAP_OFF
+			row.add_child(sl)
 			var le := LineEdit.new()
 			le.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			le.text = str(map.get("screens", {}).get(key, ""))
 			le.placeholder_text = "%s_%d_%d" % [map_id, sx, sy]
 			var commit := func(_t = null):
+				if le.text == str(map.get("screens", {}).get(key, "")):
+					return
 				snapshot()
 				if not map.has("screens"):
 					map.screens = {}
@@ -998,27 +1281,20 @@ func _map_inspector() -> void:
 				_on_changed(false)
 				canvas.queue_redraw()
 			le.text_submitted.connect(commit)
-			le.focus_exited.connect(func(): if le.text != str(map.get("screens", {}).get(key, "")): commit.call())
+			le.focus_exited.connect(commit)
 			row.add_child(le)
-	inspector.add_child(_title("Arrival spots"))
-	for s in map.get("spawns", {}):
-		var row := HBoxContainer.new()
-		inspector.add_child(row)
-		var p: Array = map.spawns[s]
-		var l := _lbl("%s  (%d, %d)" % [s, int(p[0]), int(p[1])])
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
-		var sname: String = s
-		row.add_child(_button("Play here", func(): tk.play_at(map_id, sname)))
-		row.add_child(_button("✕", func():
-			snapshot()
-			map.spawns.erase(sname)
-			_on_changed(false)
-			_show_inspector()))
-	inspector.add_child(HSeparator.new())
+			row.add_child(_button("✎", func():
+				commit.call()
+				var sn: String = str(map.get("screens", {}).get(key, "%s_%s" % [map_id, key.replace(",", "_")]))
+				_open_script({}, "on enter " + sn, "on enter %s\n    # runs every time the player walks onto this screen\n    > You look around." % sn), "Write a script that runs when the player walks onto this screen"))
+	var f3: Array = TK.fold("Everything (advanced)", false)
+	inspector.add_child(f3[0])
+	var keep := inspector
+	inspector = f3[1]
 	_json_box(map, func(d):
 		for k in d:
 			map[k] = d[k]
 		for k in map.keys():
 			if not d.has(k) and not k in ["tiles", "entities"]:
 				map.erase(k), ["tiles", "entities"])
+	inspector = keep

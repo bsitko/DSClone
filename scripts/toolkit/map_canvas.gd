@@ -26,6 +26,9 @@ var show_render := true
 var show_grid := true
 var show_letters := false
 var selected := -1
+var sel_spawn := ""          # a selected arrival spot (by name)
+var sel_house := Rect2i()    # a selected cottage (its roof and wall tiles)
+var _house_off := Vector2i.ZERO
 var hover := Vector2i(-1, -1)
 
 var tool := "select"       # select | paint | rect | place | house | door | spawn | zone
@@ -171,9 +174,7 @@ func _draw_screens() -> void:
 			var r := Rect2(sx * 20 * T, sy * 10 * T, 20 * T, 10 * T)
 			draw_rect(r, Color(1, 0.85, 0.4, 0.55), false, 2.0 / zoom)
 			var n: String = names.get("%d,%d" % [sx, sy], "")
-			if n != "":
-				var fs := int(clamp(12.0 / zoom, 10, 40))
-				draw_string(font, r.position + Vector2(6, 6 + fs), n, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.9, 0.6, 0.9))
+			tag(r.position + Vector2(6, 20) / zoom, "Screen %d,%d%s" % [sx, sy, (": " + n) if n != "" else ""], Color(1, 0.9, 0.6))
 
 func _entity_order() -> Array:
 	var order: Array = []
@@ -304,16 +305,36 @@ func _draw_markers() -> void:
 		var col := Color("5ab4ff") if kind == "warp" else Color("ffb84a")
 		draw_rect(r, Color(col, 0.22))
 		draw_rect(r, col, false, (3.0 if i == selected else 1.5) / zoom)
-		var label := ("→ " + str(e.get("to", "?"))) if kind == "warp" else ("⚑ " + str(e.get("event", e.get("id", "trigger"))))
-		var fs := int(clamp(11.0 / zoom, 9, 30))
-		draw_string(font, r.position + Vector2(2, -3), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+		var dest: String = str(e.get("to", "?"))
+		if kind == "warp" and ed and ed.doc and ed.doc.maps.has(dest):
+			dest = str(ed.doc.get_map(dest).get("name", dest))
+		tag(r.position + Vector2(0, -2 / zoom), ("➜ to " + dest) if kind == "warp" else ("✦ story: " + str(e.get("event", e.get("id", "trigger")))), col)
+	var start_here: bool = ed != null and ed.is_start_map()
 	for sname in map.get("spawns", {}):
 		var p: Array = map.spawns[sname]
 		var c := Vector2((float(p[0]) + 0.5) * T, (float(p[1]) + 0.5) * T)
-		draw_circle(c, 6, Color("7dff8a"))
-		draw_circle(c, 3, Color("1d4a22"))
-		var fs := int(clamp(10.0 / zoom, 9, 28))
-		draw_string(font, c + Vector2(8, 4), sname, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("b9ffbf"))
+		var is_start: bool = start_here and sname == str(Mods.start.get("spawn", ""))
+		var col := Color("ffd54a") if is_start else Color("7dff8a")
+		var r := 9.0 / zoom
+		if sname == sel_spawn:
+			draw_circle(c, r * 1.8, Color(1, 1, 1, 0.35))
+		draw_circle(c, r, col)
+		draw_circle(c, r * 0.5, Color("1d2a12"))
+		tag(c + Vector2(r + 3 / zoom, -8 / zoom), ("★ NEW GAME STARTS HERE: " if is_start else "⚑ ") + sname, col)
+	if sel_house.size != Vector2i.ZERO:
+		var hr := Rect2(Vector2(sel_house.position + _house_off) * T, Vector2(sel_house.size) * T)
+		draw_rect(hr, Color(1, 0.85, 0.3, 0.18))
+		draw_rect(hr, Color("ffd54a"), false, 3.0 / zoom)
+
+## A label that stays the same size on screen however far you zoom, on a dark pill so it reads over the art.
+func tag(at: Vector2, text: String, col: Color) -> void:
+	var font := get_theme_default_font()
+	var fs := 13
+	var sz := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	draw_set_transform(pan + at * zoom, 0.0, Vector2.ONE)
+	draw_rect(Rect2(Vector2(-3, -fs - 1), sz + Vector2(6, 6)), Color(0.08, 0.06, 0.05, 0.82))
+	draw_string(font, Vector2(0, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+	draw_set_transform(pan, 0.0, Vector2(zoom, zoom))
 
 func _draw_tool_preview() -> void:
 	if not in_map(hover) and not _dragging:
@@ -403,8 +424,27 @@ func _press(t: Vector2i, shift: bool) -> void:
 	_moved = false
 	match tool:
 		"select":
+			# arrival spots first (small, and they sit on top), then people and things, then houses
+			var sp := spawn_at(t)
+			sel_house = Rect2i()
+			if sp != "":
+				sel_spawn = sp
+				selected = -1
+				ed.snapshot()
+				picked.emit(-1)
+				queue_redraw()
+				return
+			sel_spawn = ""
 			var i := pick(t)
-			if i != selected:
+			if i < 0 and in_map(t) and tiles[t.y][t.x] in ["r", "h", "w", "d"] and not map.has("interior"):
+				sel_house = house_at(t)
+				_house_off = Vector2i.ZERO
+				_grab_offset = t
+				selected = -1
+				picked.emit(-1)
+				queue_redraw()
+				return
+			if i != selected or i < 0:
 				selected = i
 				picked.emit(i)
 			if i >= 0:
@@ -441,6 +481,16 @@ func _drag(t: Vector2i) -> void:
 	_moved = true
 	match tool:
 		"select":
+			if sel_spawn != "" and in_map(t):
+				var p: Array = map.spawns[sel_spawn]
+				if int(p[0]) != t.x or int(p[1]) != t.y:
+					map.spawns[sel_spawn] = [t.x, t.y]
+					changed.emit(false)
+				return
+			if sel_house.size != Vector2i.ZERO:
+				_house_off = t - _grab_offset
+				queue_redraw()
+				return
 			if selected >= 0 and in_map(t):
 				var e: Dictionary = map.entities[selected]
 				var p := t - _grab_offset
@@ -458,7 +508,13 @@ func _release(t: Vector2i) -> void:
 	_dragging = false
 	match tool:
 		"select":
-			if not _moved:
+			if sel_house.size != Vector2i.ZERO:
+				if _house_off != Vector2i.ZERO:
+					ed.snapshot()
+					move_house(_house_off)
+					changed.emit(true)
+				_house_off = Vector2i.ZERO
+			elif not _moved and (selected >= 0 or sel_spawn != ""):
 				ed.drop_snapshot()
 		"rect":
 			var r := _span(_drag_from, t)
@@ -513,6 +569,63 @@ func stamp_house(r: Rect2i) -> void:
 				elif x > r.position.x and x < r.end.x - 1 and abs(x - door) % 2 == 0:
 					ch = "w"
 			_set_tile(Vector2i(x, y), ch)
+
+func spawn_at(t: Vector2i) -> String:
+	for n in map.get("spawns", {}):
+		var p: Array = map.spawns[n]
+		if int(p[0]) == t.x and int(p[1]) == t.y:
+			return n
+	return ""
+
+## The connected block of roof, wall, window and door tiles around t.
+func house_at(t: Vector2i) -> Rect2i:
+	var seen := {t: true}
+	var stack := [t]
+	var lo := t
+	var hi := t
+	while stack.size() > 0:
+		var c: Vector2i = stack.pop_back()
+		lo = Vector2i(min(lo.x, c.x), min(lo.y, c.y))
+		hi = Vector2i(max(hi.x, c.x), max(hi.y, c.y))
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var n: Vector2i = c + d
+			if in_map(n) and not seen.has(n) and tiles[n.y][n.x] in ["r", "h", "w", "d"]:
+				seen[n] = true
+				stack.append(n)
+	return Rect2i(lo, hi - lo + Vector2i.ONE)
+
+## Moves the selected cottage, with the doors' ways in and the arrival spots just in front of it.
+func move_house(off: Vector2i) -> void:
+	var r := sel_house
+	var dest := Rect2i(r.position + off, r.size)
+	if not in_map(dest.position) or not in_map(dest.end - Vector2i.ONE):
+		ed.status.emit("The house would stick out of the map: move it a little less far.")
+		return
+	var block: Array = []
+	for y in range(r.position.y, r.end.y):
+		var row := ""
+		for x in range(r.position.x, r.end.x):
+			row += tiles[y][x]
+		block.append(row)
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			if tiles[y][x] in ["r", "h", "w", "d"]:
+				_set_tile(Vector2i(x, y), ".")
+	for j in block.size():
+		for i in block[j].length():
+			if block[j][i] in ["r", "h", "w", "d"]:
+				_set_tile(dest.position + Vector2i(i, j), block[j][i])
+	var near := Rect2i(r.position, r.size + Vector2i(0, 2))
+	for e in map.entities:
+		if e.get("type", "") != "sprite" and near.has_point(Vector2i(int(e.get("x", 0)), int(e.get("y", 0)))) and e.get("type", "") in ["warp", "decor", "sign"]:
+			e.x = int(e.x) + off.x
+			e.y = int(e.y) + off.y
+	for n in map.get("spawns", {}):
+		var p: Array = map.spawns[n]
+		if near.has_point(Vector2i(int(p[0]), int(p[1]))):
+			map.spawns[n] = [int(p[0]) + off.x, int(p[1]) + off.y]
+	sel_house = dest
+	refresh()
 
 func _bakes(e: Dictionary) -> bool:
 	return e.get("type", "") in ["decor", "sign"]

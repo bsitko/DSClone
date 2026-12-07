@@ -26,7 +26,14 @@ replaces the village), and everything you haven't touched still comes from the g
   room, the way in and the way back out. Or send the door to any other map.
 - **Grow**: the arrow buttons add a column or a row of screens (each screen is 20 x 10 tiles).
 - **Select** something to change it on the right: what a sign says, who a person talks to, when it
-  shows up. Del deletes, the arrow keys nudge, Ctrl+Z undoes, Ctrl+Y redoes.
+  shows up. Drag anything to move it: people, things, doors' ways in, **arrival spots** (the ⚑ markers)
+  and whole **cottages** (their door, way in and the spot in front move along). Del deletes, the arrow
+  keys nudge, Ctrl+D duplicates, Ctrl+C / Ctrl+V copy and paste where the mouse is, Ctrl+Z undoes.
+- **Arrival spots**: select one to rename it (doors that lead to it follow), play from it, or press
+  **★ Start new games here**.
+- **Scripts**: a selected person, thing, sign, chest, creature or story trigger has a green **Script**
+  box. **✎ Write its script** writes a starter script in the story file, links it, and opens it in the
+  Story tab. Screens have a ✎ button under *Screens and their scripts* for `on enter` scripts.
 
 ### Drafts and baking
 

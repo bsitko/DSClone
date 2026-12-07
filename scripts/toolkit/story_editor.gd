@@ -261,6 +261,35 @@ func _goto_line(line: int) -> void:
 	code.center_viewport_to_caret()
 	code.grab_focus()
 
+## Does a block like "on old_well" or "dialogue marla" exist in any story file?
+func has_block(head: String) -> bool:
+	for rel in doc.story_files():
+		for l in doc.read_text(rel).split("\n"):
+			var t: String = l.strip_edges()
+			if t == head or t.begins_with(head + " "):
+				return true
+	return false
+
+## Open a block, writing a starter one at the end of the main story file if it isn't there yet.
+func open_or_create(head: String, starter: String) -> void:
+	if not has_block(head):
+		var files: Array = doc.story_files()
+		var rel: String = files[0] if files.size() > 0 else "story/story.quill"
+		if files.is_empty():
+			doc.files[rel] = doc.write_path(rel)
+		var text: String = doc.read_text(rel)
+		if not text.ends_with("\n"):
+			text += "\n"
+		doc.set_text(rel, text + "\n" + starter.strip_edges() + "\n")
+		if file == rel:
+			_loading = true
+			code.text = doc.texts[rel]
+			_loading = false
+		dirty_changed.emit()
+		set_doc(doc)
+		status.emit("Wrote a starter script for you. Change the lines, then Save.")
+	goto_block(head)
+
 ## Jump to a block like "on start" or "dialogue marla", in whichever file has it.
 func goto_block(head: String) -> void:
 	for rel in doc.story_files():
@@ -330,5 +359,23 @@ func _save_start() -> void:
 	d.start.map = start_map.get_item_text(start_map.selected)
 	d.start.spawn = start_spot.get_item_text(start_spot.selected)
 	doc.set_text(rel, doc.dump(d) + "\n")
+	Mods.start["map"] = d.start.map
+	Mods.start["spawn"] = d.start.spawn
 	dirty_changed.emit()
 	status.emit("New games now start on %s at '%s'." % [d.start.map, d.start.spawn])
+
+## Where a new game starts (the map editor's "New games start here" button).
+func set_start(mid: String, spot: String) -> void:
+	var rel := _start_file()
+	if rel == "":
+		status.emit("This story pack has no start section.")
+		return
+	var d: Dictionary = JSON.parse_string(doc.read_text(rel))
+	d.start.map = mid
+	d.start.spawn = spot
+	doc.set_text(rel, doc.dump(d) + "\n")
+	Mods.start["map"] = mid
+	Mods.start["spawn"] = spot
+	_fill_start()
+	dirty_changed.emit()
+	status.emit("New games now start on %s at '%s'." % [mid, spot])
