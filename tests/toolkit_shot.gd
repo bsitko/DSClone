@@ -43,6 +43,52 @@ func _ready() -> void:
 	me.open_map("test_cottage")
 	await _wait(10)
 	await shot("05_new_room")
+	# select an arrival spot, a cottage, a thing with its script card
+	me.open_map("village")
+	await _wait(5)
+	me.canvas.sel_spawn = "start"
+	me._show_inspector()
+	me.canvas.queue_redraw()
+	await _wait(5)
+	await shot("08_spawn_selected")
+	me.canvas.sel_spawn = ""
+	me.canvas.sel_house = me.canvas.house_at(Vector2i(5, 3))
+	me._show_inspector()
+	me.canvas.queue_redraw()
+	await _wait(5)
+	await shot("09_house_selected")
+	me.canvas.sel_house = Rect2i()
+	for i in me.map.entities.size():
+		if me.map.entities[i].get("art") == "well":
+			me.canvas.selected = i
+	me._show_inspector()
+	me.set_tool("select")
+	await _wait(5)
+	await shot("10_thing_script")
+	# drag an arrival spot, move a cottage, write a script for a sign
+	me.canvas.sel_spawn = "start"
+	me.canvas._dragging = true
+	me.canvas.tool = "select"
+	me.canvas._drag(Vector2i(20, 6))
+	print("spot moved: ", me.map.spawns.start)
+	me.canvas.sel_spawn = ""
+	me.canvas.sel_house = me.canvas.house_at(Vector2i(5, 3))
+	var before: Rect2i = me.canvas.sel_house
+	me.canvas.move_house(Vector2i(0, 1))
+	print("house ", before, " -> ", me.canvas.sel_house, " warps: ", me.map.entities.filter(func(e): return e.get("type") == "warp" and e.get("to") == "post_station"))
+	me.canvas.sel_house = Rect2i()
+	var sign := {"type": "sign", "x": 3, "y": 6, "text": "Hello"}
+	me.map.entities.append(sign)
+	me.canvas.selected = me.map.entities.size() - 1
+	me._show_inspector()
+	me._open_script(sign, "on sign_village", "on sign_village\n    > hi")
+	sign.event = "sign_village"
+	print("script exists: ", tk.story.has_block("on sign_village"))
+	await _wait(5)
+	await shot("11_new_script")
+	tk.tabs.current_tab = 0
+	me.set_tool("paint")
+	await _wait(3)
 	tk.tabs.current_tab = 1
 	tk.story.goto_block("on start")
 	await _wait(10)

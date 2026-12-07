@@ -7,6 +7,7 @@ const PackDoc := preload("res://scripts/toolkit/pack_doc.gd")
 const MapEditor := preload("res://scripts/toolkit/map_editor.gd")
 const StoryEditor := preload("res://scripts/toolkit/story_editor.gd")
 const BakeWindow := preload("res://scripts/toolkit/bake_window.gd")
+const TK := preload("res://scripts/toolkit/tk_theme.gd")
 
 var doc = PackDoc.new()
 var pack_pick: OptionButton
@@ -24,10 +25,15 @@ func _ready() -> void:
 	var screen := DisplayServer.screen_get_usable_rect(win.current_screen)
 	win.size = Vector2i(mini(1600, screen.size.x - 40), mini(940, screen.size.y - 60))
 	win.position = screen.position + (screen.size - win.size) / 2
+	if not "--windowed" in OS.get_cmdline_user_args():
+		win.mode = Window.MODE_MAXIMIZED   # fills the screen without hiding the taskbar
+	win.min_size = Vector2i(1100, 650)
+	theme = TK.make()
+	get_tree().root.theme = theme   # dialogs too
 	get_tree().auto_accept_quit = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color("221b17")
+	bg.color = TK.BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var root := VBoxContainer.new()
@@ -79,9 +85,14 @@ func _ready() -> void:
 	for ed in [maps, story]:
 		ed.status.connect(set_status)
 		ed.dirty_changed.connect(_update_title)
+	var sp := PanelContainer.new()
+	sp.add_theme_stylebox_override("panel", TK.box(Color("17120f"), TK.EDGE, 4, 4))
+	root.add_child(sp)
 	status_l = Label.new()
 	status_l.add_theme_color_override("font_color", Color("d8cfc0"))
-	root.add_child(status_l)
+	status_l.add_theme_font_size_override("font_size", 14)
+	status_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sp.add_child(status_l)
 	bake_win = BakeWindow.new()
 	bake_win.tk = self
 	bake_win.baked.connect(_on_baked)
@@ -130,7 +141,8 @@ func _open_pack(id: String) -> void:
 func _update_title() -> void:
 	var n: int = doc.dirty.size()
 	get_window().title = "Bramblemoor Toolkit" + ("  •  %d unsaved file%s" % [n, "" if n == 1 else "s"] if n > 0 else "")
-	save_btn.text = "Save  (Ctrl+S)" + (" •" if n > 0 else "")
+	save_btn.text = "Save  (Ctrl+S)" + ("  •  %d unsaved" % n if n > 0 else "")
+	save_btn.add_theme_color_override("font_color", TK.GOLD if n > 0 else TK.TEXT)
 
 func save() -> bool:
 	var n: int = doc.dirty.size()
