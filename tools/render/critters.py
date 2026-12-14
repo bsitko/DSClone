@@ -13,8 +13,8 @@ args = [a for a in sys.argv[1:] if not a.endswith('.py')]
 OUT = args[0] if args else '/tmp/critters'
 ONLY = args[1:]
 os.makedirs(OUT, exist_ok=True)
-FW, FH = 160, 160
-FEET = 24
+FW = FH = int(round(80 * PX / 32))
+FEET = 12 * PX / 32
 CHAR_THETA = math.radians(60)
 TROT = 6
 

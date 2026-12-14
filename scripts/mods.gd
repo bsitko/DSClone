@@ -261,6 +261,19 @@ func texture(mod_id: String, rel: String) -> Texture2D:
 	if img == null or img.is_empty():
 		errors.append("Missing picture: " + path)
 		return null
+	# mipmaps let high-resolution renders shrink cleanly to the window size (see world.gd's filter)
+	img.generate_mipmaps()
 	var tex := ImageTexture.create_from_image(img)
 	_tex_cache[path] = tex
 	return tex
+
+## Sets up a pre-rendered character sheet: square frames, 4 rows (down, up, left, right).
+## Sheets can be rendered at any size; a 160 px frame (2x) is drawn at half size, a 240 px frame (3x)
+## at a third, so characters always stand the same size in the game. Feet sit 24/160 of a frame up.
+func apply_sheet(sprite: Sprite2D, tex: Texture2D, scale_mul := 1.0) -> void:
+	sprite.texture = tex
+	var fh := float(tex.get_height()) / 4.0
+	sprite.vframes = 4
+	sprite.hframes = max(1, int(round(float(tex.get_width()) / fh)))
+	sprite.scale = Vector2.ONE * (80.0 / fh) * scale_mul
+	sprite.offset = Vector2(0, -fh * 56.0 / 160.0)

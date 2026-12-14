@@ -190,7 +190,9 @@ sand_a, sand_f = ramp(9, "#a08660", "#d2bc92", 10)
 sand_b, sand_g = ramp(2.2, "#8e7654", "#c4ab80", 4)
 sand_c = mix(sand_g, sand_a, sand_b)    # big uneven patches over the fine grit
 mud_c, _ = ramp(7, "#5a4630", "#8a7050")
-cave_c, _ = ramp(3, "#2e2a26", "#6e665c", 10)
+cave_a, _ = ramp(3, "#2e2a26", "#6e665c", 10)
+cave_b, cave_g = ramp(28, "#2a2520", "#5a5248", 8)       # packed grit and scuffs over the big damp patches
+cave_c = mix(cave_g, cave_a, cave_b)
 col = mix(img_node(to_image("dirt", dirt)), grass_c, dirt_c)
 col = mix(img_node(to_image("path", path)), col, sand_c)
 grit_c, _ = ramp(40, "#6a5434", "#9a8460", 6)
@@ -351,14 +353,8 @@ for y in range(H):
         elif c == "R":
             add("rocks_%d" % y, kit.rock(x + 0.5, y + 0.6, 0.45, seed=x * 7 + y), y + 0.9)
         elif c == "#":
-            # cave wall: jagged, overlapping dark boulders, so the rock reads as one broken face
-            rm = tex_mat("caverock", "#7a7268", "#3a352f", rough=0.9, scale=4, var=0.8, bump=1.6, bump_scale=8)
-            r = []
-            for k in range(3):
-                cx, cy = x + 0.2 + k * 0.3 + prng.uniform(-0.1, 0.1), y + 0.5 + prng.uniform(-0.25, 0.25)
-                r.append(ball(kit.W_(cx, cy, 0)[:2] + (prng.uniform(0.2, 0.45),), prng.uniform(0.38, 0.55), rm,
-                              scale=(1.1, 1.0, prng.uniform(1.2, 1.8)), subdiv=3, displace=0.3, seed=x * 13 + y * 5 + k))
-            add("walls_%d" % y, r, y + 0.95)
+            # cave wall: tall broken slabs of stone with sharp faces and sediment bands (kit.cave_wall)
+            add("walls_%d" % y, kit.cave_wall(x, y, prng), y + 0.95)
         elif c == "p":
             low.extend(kit.bush("bed%d_%d" % (x, y), x + 0.5, y + 0.5, 0.55, seed=x + y * 40,
                                 flowers=[(kit.FLOWERS[(x + y) % 6], 0.3)]))
@@ -390,6 +386,22 @@ if not INTERIOR:
         px_, py_, _ = kit.W_(fx, fy)
         r_ = prng.uniform(0.025, 0.07) * (1.6 if prng.random() < 0.08 else 1)
         low.append(ball((px_, py_, r_ * 0.3), r_, kit.M("stone"), scale=(1.2, 1, 0.6), subdiv=1, displace=0.0))
+# cave floors: grit, gravel and chips of fallen stone, thickest along the walls
+if not INTERIOR and any("#" in row for row in tiles):
+    rm = kit.cave_rock_mat()
+    for i in range(W * H * 3):
+        fx, fy = prng.uniform(0.3, W - 0.3), prng.uniform(0.3, H - 0.3)
+        if tiles[int(fy)][int(fx)] != "_":
+            continue
+        near = sum(at(int(fx) + dx, int(fy) + dy) == "#" for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+        if prng.random() > 0.15 + near * 0.12:
+            continue
+        px_, py_, _ = kit.W_(fx, fy)
+        r_ = prng.uniform(0.02, 0.06) * (2.2 if prng.random() < 0.1 * (1 + near) else 1)
+        if r_ > 0.08:
+            low.append(kit.crag((px_, py_, r_ * 0.3), r_, rm, scale=(1.2, 1, 0.6), seed=1000 + i, facets=0.3))
+        else:
+            low.append(ball((px_, py_, r_ * 0.3), r_, kit.M("stone"), scale=(1.2, 1, 0.6), subdiv=1, displace=0.0))
 # scattered wildflowers and pebbles on open grass
 for i in range(0 if INTERIOR else W * H // 6):
     fx, fy = prng.uniform(0.5, W - 0.5), prng.uniform(0.5, H - 0.5)

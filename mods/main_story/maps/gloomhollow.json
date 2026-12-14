@@ -21,112 +21,128 @@
      "image": "art/gloomhollow/walls_0.png",
      "x": 0.0,
      "y": 0.0,
-     "base_y": 30.4
+     "base_y": 30.4,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/decor_1.png",
-     "x": 397.5,
-     "y": 0.5,
-     "base_y": 57.6
+     "x": 397.33,
+     "y": 0.33,
+     "base_y": 57.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/walls_1.png",
      "x": 0.0,
-     "y": 12.0,
-     "base_y": 62.4
+     "y": 0.0,
+     "base_y": 62.4,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/decor_2.png",
-     "x": 1150.5,
-     "y": 63.0,
-     "base_y": 89.6
+     "x": 1150.0,
+     "y": 63.33,
+     "base_y": 89.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/walls_2.png",
      "x": 0.0,
-     "y": 42.5,
-     "base_y": 94.4
+     "y": 35.33,
+     "base_y": 94.4,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/walls_3.png",
      "x": 0.0,
-     "y": 76.0,
-     "base_y": 126.4
+     "y": 55.67,
+     "base_y": 126.4,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/walls_4.png",
-     "x": 246.0,
-     "y": 105.0,
-     "base_y": 158.4
+     "x": 248.33,
+     "y": 103.0,
+     "base_y": 158.4,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/decor_5.png",
-     "x": 361.5,
-     "y": 170.5,
-     "base_y": 185.6
+     "x": 361.33,
+     "y": 170.0,
+     "base_y": 185.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/walls_5.png",
-     "x": 438.0,
-     "y": 140.0,
-     "base_y": 190.4
+     "x": 433.67,
+     "y": 137.0,
+     "base_y": 190.4,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/decor_6.png",
-     "x": 297.5,
-     "y": 203.0,
-     "base_y": 217.6
+     "x": 297.67,
+     "y": 203.67,
+     "base_y": 217.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/walls_6.png",
      "x": 0.0,
-     "y": 173.0,
-     "base_y": 222.4
+     "y": 158.0,
+     "base_y": 222.4,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/decor_7.png",
-     "x": 873.5,
+     "x": 873.67,
      "y": 215.0,
-     "base_y": 249.6
+     "base_y": 249.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/walls_7.png",
      "x": 0.0,
-     "y": 205.5,
-     "base_y": 254.4
+     "y": 195.33,
+     "base_y": 254.4,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/decor_8.png",
-     "x": 73.5,
-     "y": 247.5,
-     "base_y": 281.6
+     "x": 73.33,
+     "y": 247.33,
+     "base_y": 281.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/walls_8.png",
      "x": 0.0,
-     "y": 235.0,
-     "base_y": 286.4
+     "y": 223.33,
+     "base_y": 286.4,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/gloomhollow/walls_9.png",
      "x": 0.0,
-     "y": 263.0,
-     "base_y": 318.4
+     "y": 250.33,
+     "base_y": 318.4,
+     "scale": 0.33333
     },
     {
      "type": "enemy",

@@ -42,37 +42,42 @@
     {
      "type": "sprite",
      "image": "art/tavern/decor_2.png",
-     "x": 185.0,
-     "y": 9.0,
-     "base_y": 89.6
+     "x": 185.67,
+     "y": 9.67,
+     "base_y": 89.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_4.png",
      "x": 414.0,
-     "y": 108.0,
-     "base_y": 153.6
+     "y": 109.0,
+     "base_y": 153.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_5.png",
-     "x": 580.5,
-     "y": 159.0,
-     "base_y": 185.6
+     "x": 581.0,
+     "y": 159.33,
+     "base_y": 185.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_6.png",
-     "x": 131.5,
-     "y": 178.0,
-     "base_y": 217.6
+     "x": 131.0,
+     "y": 178.33,
+     "base_y": 217.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_7.png",
-     "x": 291.5,
-     "y": 210.0,
-     "base_y": 249.6
+     "x": 291.0,
+     "y": 210.33,
+     "base_y": 249.6,
+     "scale": 0.33333
     },
     {
      "type": "decor",
@@ -82,8 +87,8 @@
      "y": 2,
      "w": 3,
      "text": "The hearth. Marla keeps it going day and night, and charges for standing near it.",
-     "baked": true,
-     "glint_y": 54
+     "glint_y": 54,
+     "baked": true
     },
     {
      "type": "decor",
@@ -93,8 +98,8 @@
      "y": 2,
      "w": 6,
      "text": "Jugs, cups and kegs. The good ale is on the top shelf, where Marla can see it.",
-     "baked": true,
-     "glint_y": 60
+     "glint_y": 60,
+     "baked": true
     },
     {
      "type": "decor",
@@ -104,8 +109,8 @@
      "y": 4,
      "w": 5,
      "text": "The bar. Sticky. You've slept on it twice.",
-     "baked": true,
-     "glint_y": 32
+     "glint_y": 32,
+     "baked": true
     },
     {
      "type": "decor",
@@ -115,8 +120,8 @@
      "y": 6,
      "w": 3,
      "text": "Last night's cups. One of them has a tooth in it. Not yours. You check.",
-     "baked": true,
-     "glint_y": 22
+     "glint_y": 22,
+     "baked": true
     },
     {
      "type": "decor",
@@ -126,8 +131,8 @@
      "y": 7,
      "w": 3,
      "text": "A long table. Someone has carved WREN OWES ME into it. Several someones.",
-     "baked": true,
-     "glint_y": 22
+     "glint_y": 22,
+     "baked": true
     },
     {
      "type": "decor",
@@ -135,8 +140,8 @@
      "art": "stool",
      "x": 15,
      "y": 6,
-     "baked": true,
-     "glint_y": 18
+     "glint_y": 18,
+     "baked": true
     },
     {
      "type": "decor",
@@ -145,8 +150,8 @@
      "x": 18,
      "y": 5,
      "text": "A barrel of turnip ale. It's been tapped from the bottom, and not by Marla.",
-     "baked": true,
-     "glint_y": 26
+     "glint_y": 26,
+     "baked": true
     },
     {
      "type": "decor",
@@ -155,8 +160,8 @@
      "y": 7,
      "walk": true,
      "event": "cellar_door",
-     "baked": true,
-     "glint_y": 4
+     "glint_y": 4,
+     "baked": true
     },
     {
      "type": "decor",
@@ -255,30 +260,34 @@
     {
      "type": "sprite",
      "image": "art/tavern_attic/decor_2.png",
-     "x": 266.0,
+     "x": 265.33,
      "y": 55.0,
-     "base_y": 89.6
+     "base_y": 89.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern_attic/decor_3.png",
-     "x": 157.0,
-     "y": 44.0,
-     "base_y": 121.6
+     "x": 156.67,
+     "y": 44.33,
+     "base_y": 121.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern_attic/decor_4.png",
-     "x": 201.0,
-     "y": 142.0,
-     "base_y": 153.6
+     "x": 201.67,
+     "y": 142.67,
+     "base_y": 153.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern_attic/decor_6.png",
-     "x": 164.5,
-     "y": 191.0,
-     "base_y": 217.6
+     "x": 165.0,
+     "y": 191.33,
+     "base_y": 217.6,
+     "scale": 0.33333
     },
     {
      "type": "decor",
@@ -290,8 +299,8 @@
      "walk": true,
      "save": true,
      "text": "Your bed, for now. It still smells of Rosie. Or Posy. And of turnip ale.",
-     "baked": true,
-     "glint_y": 24
+     "glint_y": 24,
+     "baked": true
     },
     {
      "type": "decor",
@@ -300,8 +309,8 @@
      "x": 8,
      "y": 2,
      "text": "A stool. A candle stub. A note: 'TA LOVE x'. The x is doing a lot of work.",
-     "baked": true,
-     "glint_y": 18
+     "glint_y": 18,
+     "baked": true
     },
     {
      "type": "decor",
@@ -310,8 +319,8 @@
      "x": 13,
      "y": 2,
      "text": "Marla's junk. A broken lute, a sack of onions, and a portrait of a man who looks like Marla with a moustache.",
-     "baked": true,
-     "glint_y": 32
+     "glint_y": 32,
+     "baked": true
     },
     {
      "type": "decor",
@@ -328,9 +337,9 @@
      "art": "clothes_chest",
      "x": 14,
      "y": 3,
-     "baked": true,
      "glint_y": 18,
-     "event": "wren_chest"
+     "event": "wren_chest",
+     "baked": true
     },
     {
      "type": "decor",
@@ -339,8 +348,8 @@
      "x": 6,
      "y": 4,
      "text": "The chamber pot. Your other boot was in it. You've decided not to think about that.",
-     "baked": true,
-     "glint_y": 10
+     "glint_y": 10,
+     "baked": true
     },
     {
      "type": "decor",
@@ -349,8 +358,8 @@
      "y": 4,
      "walk": true,
      "text": "Three empty bottles. You remember drinking one of them.",
-     "baked": true,
-     "glint_y": 8
+     "glint_y": 8,
+     "baked": true
     },
     {
      "type": "decor",
@@ -359,8 +368,8 @@
      "x": 5,
      "y": 6,
      "text": "An empty ale barrel. Somebody, possibly you, has drawn a face on it.",
-     "baked": true,
-     "glint_y": 26
+     "glint_y": 26,
+     "baked": true
     },
     {
      "type": "decor",

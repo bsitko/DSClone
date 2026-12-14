@@ -49,6 +49,7 @@ Marla: Turnip juice? On the house.
 | `give gold <n>` / `take gold <n>` | Money |
 | `give xp <n>` | Experience (levels up automatically) |
 | `give points <n>` | Stat points to spend |
+| `journal <letter id>` | Put a letter or note in Wren's journal (Q) without carrying it, e.g. a notice nailed to a door or words on a gravestone. Letters he's given go in on their own. The journal shows "found 3 of 9", counting every item with `"type": "letter"` |
 | `learn spell <id>` | Teach a spell |
 | `set <flag>` / `clear <flag>` | Remember a yes/no fact, like `set peeked` |
 | `add <counter> [n]` | Count something, like `add letters` |
@@ -212,7 +213,9 @@ Each story pack decides how saving works with `"saving"` in its `start` section:
 
 Any `decor`, `sign` or `chest` becomes a save spot with `"save": true` (and an optional `"save_prompt"`). For a character, put `save` in their dialogue instead. `"save_prompt"` and `"save_hint"` in `start` set the wording for the save menu and for F5 when it isn't allowed. Return to Sender uses `"spots"`: Wren saves by sitting a spell on a bench, or by sleeping in a bed.
 
-JSON files hold the things that are lists of numbers rather than story: `items`, `spells`, `enemies`, `shops`, `maps`, plus `map_patches` to add characters or chests to another pack's maps. `mods/lost_sock` is a complete small example that adds a knight, a sock and a quest to the main story without touching it.
+JSON files hold the things that are lists of numbers rather than story: `items`, `spells`, `enemies`, `shops`, `maps`, plus `map_patches` to add characters or chests to another pack's maps.
+
+How an enemy fights is set in its `enemies` entry. It walks up, winds up (leans back and reddens), strikes, then recovers, which is the player's opening. `"windup"` and `"recover"` are seconds (defaults 0.45 and 0.6), `"reach"` is how close it strikes from in pixels (21, or 26 for a boss), `"lunge"` is how hard it lunges, and `"stagger": false` stops hits from cancelling its wind-up (good for bosses). `"attack_sound"` names its strike sound. Every swing of Wren's spends stamina; a weapon can set its own `"stamina"` cost (default 11). With too little stamina he still swings, but weakly and slowly. `mods/lost_sock` is a complete small example that adds a knight, a sock and a quest to the main story without touching it.
 
 ## Maps
 

@@ -52,6 +52,8 @@ var warps: Array = []
 var flagged: Array = []    # [{e, node}] entities with an "if" condition, re-checked as the story moves
 
 func _ready() -> void:
+	# the art is rendered larger than it is shown; mipmaps keep it sharp instead of shimmering
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	atlas = Art.make_atlas()
 	detail_atlas = DecorArt.make_detail_atlas()
 	ambient = CanvasModulate.new()
@@ -223,10 +225,16 @@ func _build_solids() -> void:
 		shape.position = edge.get_center()
 		body.add_child(shape)
 
+## How much the map's backdrop picture is shrunk to fit 32 px tiles (0.5 for a 2x render).
+func art_scale() -> float:
+	if backdrop == null or map_size.x <= 0:
+		return 0.5
+	return float(map_size.x * T) / float(backdrop.get_width())
+
 func _draw_ground() -> void:
 	if backdrop:
-		# pre-rendered screens are drawn at 2x, so show them at half size
-		ground.draw_texture_rect(backdrop, Rect2(Vector2.ZERO, backdrop.get_size() / 2.0), false)
+		# pre-rendered screens are 2x or 3x the game's 32 px tiles; stretch them over the map
+		ground.draw_texture_rect(backdrop, Rect2(Vector2.ZERO, backdrop.get_size() * art_scale()), false)
 		return
 	var indoors := map.has("interior")
 	for y in map_size.y:
@@ -345,7 +353,7 @@ func _spawn_entity_now(e: Dictionary) -> Node:
 				var sp := Sprite2D.new()
 				sp.texture = tex
 				sp.centered = false
-				sp.scale = Vector2(0.5, 0.5)
+				sp.scale = Vector2.ONE * float(e.get("scale", 0.5))   # map3d writes 32 / its pixels per tile
 				sp.position = Vector2(0, float(e.y) - float(e.base_y))
 				var holder := Node2D.new()
 				holder.position = Vector2(float(e.x), float(e.base_y))

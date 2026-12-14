@@ -16,9 +16,9 @@ args = [a for a in sys.argv[1:] if not a.endswith('.py')]
 OUT = args[0] if args else '/tmp/people'
 ONLY = args[1:]
 os.makedirs(OUT, exist_ok=True)
-FW, FH = 160, 160
+FW = FH = int(round(80 * PX / 32))   # 160 px at 2x, 240 px at 3x
 SCALE = 0.86   # about a tile and a half tall in game, realistic proportions
-FEET = 24            # px between frame bottom and the feet
+FEET = 12 * PX / 32  # px between frame bottom and the feet (24 at 2x)
 # Characters are seen from lower than the ground (30 degrees down instead of 45) so faces read.
 CHAR_THETA = math.radians(60)
 FRAMES = 9  # stand, 6 walk, cast, swing (must match len(POSES))

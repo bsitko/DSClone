@@ -21,7 +21,7 @@ var _check_timer: Timer
 var _loading := false
 
 const KEYWORDS := ["dialogue", "quest", "on", "if", "else", "end", "stage", "reward", "give", "take", "set", "clear",
-	"add", "start", "complete", "learn", "heal", "notify", "shop", "warp", "talk", "play", "stop", "save", "and", "or",
+	"add", "start", "complete", "learn", "journal", "heal", "notify", "shop", "warp", "talk", "play", "stop", "save", "and", "or",
 	"not", "has", "flag", "knows", "active", "done", "started", "item", "gold", "xp", "points", "spell", "sound",
 	"music", "ambience", "enter", "enter_map", "kill", "level", "cutscene", "walk", "run", "to", "face", "turn",
 	"wait", "pause", "fade", "out", "in", "time", "scene"]
@@ -242,6 +242,7 @@ func _check_names(text: String, q) -> Array:
 	var checks := [
 		["^\\s*(give|take) item (\\w+)", 2, d.get("items", {}), "There's no item called '%s' (items are listed in data.json)."],
 		["\\bhas (\\w+)", 1, d.get("items", {}), "There's no item called '%s'.", true],
+		["^\\s*journal (\\w+)", 1, d.get("items", {}), "There's no letter called '%s' (letters are items with \"type\": \"letter\")."],
 		["^\\s*(start|complete) quest (\\w+)", 2, quests, "There's no quest called '%s'."],
 		["^\\s*quest (\\w+) stage", 1, quests, "There's no quest called '%s'."],
 		["\\bquest (\\w+) (active|done|not started|stage)", 1, quests, "There's no quest called '%s'.", true],

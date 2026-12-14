@@ -18,6 +18,10 @@ var knock := Vector2.ZERO
 var home := Vector2.ZERO
 var wander := Vector2.ZERO
 var wander_t := 0.0
+# attack cycle: "move" -> "windup" (readable lean back) -> "strike" -> "recover" (an opening for the player)
+var state := "move"
+var state_t := 0.0
+var strike_dir := Vector2.DOWN
 
 func setup(w, enemy_type: String, e: Dictionary) -> void:
 	world = w
@@ -45,10 +49,7 @@ func _ready() -> void:
 	var sheet: Texture2D = Mods.texture(str(def.get("_mod", "")), look.sheet) if look.has("sheet") else null
 	if sheet:
 		# pre-rendered sheet: 160 px frames drawn at half size, feet 24 px above the frame bottom
-		sprite.texture = sheet
-		sprite.hframes = int(sheet.get_width() / 160)
-		sprite.scale = Vector2(0.5, 0.5) * float(look.get("scale", 1.0))
-		sprite.offset = Vector2(0, -56)
+		Mods.apply_sheet(sprite, sheet, float(look.get("scale", 1.0)))
 	else:
 		sprite.texture = Art.make_critter(look) if look.get("shape", "") == "critter" else Art.make_character(look)
 		sprite.offset = Vector2(0, -14)
@@ -60,22 +61,50 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	hurt_t = max(0.0, hurt_t - delta)
 	touch_cd = max(0.0, touch_cd - delta)
-	sprite.modulate = Color(2, 2, 2) if hurt_t > 0.15 else Color.WHITE
+	if hurt_t > 0.15:
+		sprite.modulate = Color(2, 2, 2)
+	elif state != "windup":
+		sprite.modulate = Color.WHITE
 	if not world.on_current_screen(global_position) or Game.in_dialogue or world.ui_blocking():
 		velocity = Vector2.ZERO
+		if state == "windup":
+			state = "move"
+			sprite.position = Vector2.ZERO
 		return
 	var p = world.player
 	var to_p: Vector2 = p.global_position - global_position
 	var speed := float(def.get("speed", 40))
 	var move := Vector2.ZERO
-	if to_p.length() < float(def.get("sight", 130)):
-		move = to_p.normalized() * speed
-	else:
-		wander_t -= delta
-		if wander_t <= 0:
-			wander_t = randf_range(0.8, 2.0)
-			wander = Vector2.from_angle(randf() * TAU) * speed * 0.4 if randf() < 0.7 else Vector2.ZERO
-		move = wander
+	state_t = max(0.0, state_t - delta)
+	var lean := Vector2.ZERO
+	match state:
+		"windup":
+			# stand and pull back, then strike; the player can read it and step away
+			var k: float = 1.0 - state_t / max(0.01, windup_time())
+			lean = -strike_dir * 4.0 * k
+			sprite.modulate = Color(1.0, 1.0 - 0.25 * k, 1.0 - 0.3 * k)
+			if state_t <= 0.0:
+				_strike(p)
+		"recover":
+			if state_t <= 0.0:
+				state = "move"
+		_:
+			if to_p.length() < reach() and touch_cd <= 0.0 and p.hurt_t <= 0.0:
+				state = "windup"
+				state_t = windup_time()
+				strike_dir = to_p.normalized()
+				facing = (2 if to_p.x < 0 else 3) if abs(to_p.x) > abs(to_p.y) else (1 if to_p.y < 0 else 0)
+			elif to_p.length() < float(def.get("sight", 130)):
+				move = to_p.normalized() * speed
+				if to_p.length() < reach() * 0.7:
+					move = Vector2.ZERO   # close enough: don't push into the player
+			else:
+				wander_t -= delta
+				if wander_t <= 0:
+					wander_t = randf_range(0.8, 2.0)
+					wander = Vector2.from_angle(randf() * TAU) * speed * 0.4 if randf() < 0.7 else Vector2.ZERO
+				move = wander
+	sprite.position = lean
 	velocity = move + knock
 	knock = knock.move_toward(Vector2.ZERO, 500 * delta)
 	move_and_slide()
@@ -83,17 +112,37 @@ func _physics_process(delta: float) -> void:
 		facing = (2 if move.x < 0 else 3) if abs(move.x) > abs(move.y) else (1 if move.y < 0 else 0)
 		anim_t += delta * (11.0 if walk_n() > 2 else 7.0)
 	var f := (1 + int(anim_t) % walk_n()) if move.length() > 1 else 0
-	if sprite.hframes >= 9 and touch_cd > 0.35:
-		f = sprite.hframes - 1   # swing frame right after landing a blow
+	if sprite.hframes >= 9 and state == "recover" and state_t > recover_time() - 0.25:
+		f = sprite.hframes - 1   # swing frame right after the strike
 	sprite.frame = facing * sprite.hframes + f
-	if to_p.length() < 16 and touch_cd <= 0:
-		touch_cd = 0.6
+
+func windup_time() -> float:
+	return float(def.get("windup", 0.45))
+
+func recover_time() -> float:
+	return float(def.get("recover", 0.6))
+
+func reach() -> float:
+	return float(def.get("reach", 26.0 if def.get("boss", false) else 21.0))
+
+func _strike(p) -> void:
+	state = "recover"
+	state_t = recover_time()
+	touch_cd = recover_time()
+	sprite.modulate = Color.WHITE
+	knock = strike_dir * float(def.get("lunge", 90.0))
+	Audio.play(str(def.get("attack_sound", "swing")), -6.0)
+	var to_p: Vector2 = p.global_position - global_position
+	if to_p.length() < reach() + 6.0 and to_p.normalized().dot(strike_dir) > 0.2:
 		p.take_hit(int(def.get("damage", 2)), global_position)
 
 func hit(amount: int, from: Vector2) -> void:
 	var dmg: int = max(1, amount - int(def.get("defense", 0)))
 	hp -= dmg
 	hurt_t = 0.25
+	if state == "windup" and def.get("stagger", true):
+		state = "recover"   # a hit knocks the swing out of them
+		state_t = 0.35
 	knock = (global_position - from).normalized() * 200.0
 	world.float_text(global_position + Vector2(0, -30), str(dmg), Color("fff1a8"))
 	Audio.play(str(def.get("hurt_sound", "hit")))

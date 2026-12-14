@@ -241,6 +241,7 @@
   },
   "enemies": {
     "rat": {
+      "windup": 0.35, "recover": 0.5, "lunge": 130,
       "name": "Cellar Rat",
       "hp": 5,
       "damage": 3,
@@ -257,6 +258,7 @@
       }
     },
     "goblin": {
+      "windup": 0.5, "recover": 0.6,
       "name": "Goblin",
       "hp": 12,
       "damage": 5,
@@ -278,6 +280,7 @@
       }
     },
     "goblin_knight": {
+      "windup": 0.75, "recover": 0.8, "reach": 28, "lunge": 140, "stagger": false,
       "name": "Grubnak",
       "hp": 55,
       "damage": 7,
@@ -342,6 +345,8 @@
     "level_up": "audio/level_up.ogg",
     "quest": "audio/quest.ogg",
     "swing": "audio/swing.ogg",
+    "page": "audio/page.ogg",
+    "splash": "audio/splash.ogg",
     "village_day": "audio/village_day.ogg"
   },
   "music": {

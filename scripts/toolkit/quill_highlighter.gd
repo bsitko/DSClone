@@ -2,7 +2,7 @@ extends SyntaxHighlighter
 ## Colors Quill by what each line is: block headers, sections, who's speaking, narration, choices,
 ## commands and comments. Prose stays plain so dialogue reads like a script.
 
-const COMMANDS := ["give", "take", "set", "clear", "add", "start", "complete", "learn", "heal", "notify", "shop",
+const COMMANDS := ["give", "take", "set", "clear", "add", "start", "complete", "learn", "journal", "heal", "notify", "shop",
 	"warp", "talk", "play", "stop", "save", "quest", "stage", "reward", "end", "if", "else",
 	"cutscene", "walk", "run", "face", "turn", "wait", "pause", "fade", "time"]
 

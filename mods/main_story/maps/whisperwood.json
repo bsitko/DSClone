@@ -380,7 +380,8 @@
      "image": "art/courier_lying.png",
      "x": 1004,
      "y": 60,
-     "base_y": 125
+     "base_y": 125,
+     "scale": 0.33333
     },
     {
      "type": "decor",

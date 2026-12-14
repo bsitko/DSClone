@@ -79,6 +79,7 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	var rats: Array = main.world.entities.get_children().filter(func(c): return c.get("type_id") == "rat")
 	ok(rats.size() == 3, "cellar rats appear without reloading the map (%d)" % rats.size())
+	await combat_checks(rats)
 	for r in rats:
 		r.hit(999, r.global_position)
 		talk_through()
@@ -194,6 +195,9 @@ func _ready() -> void:
 	knight.hit(999, knight.global_position)
 	talk_through()
 	ok(Game.inventory.has("torn_note"), "boss drops the torn note")
+	ok(Game.journal.has("torn_note") and Game.journal_total() >= Game.journal.size(), "letters go into the journal (%d of %d)" % [Game.journal.size(), Game.journal_total()])
+	Game.run_actions([{"do": "journal", "item": "goblin_note"}])
+	ok(Game.journal.has("goblin_note") and not Game.inventory.has("goblin_note"), "Quill journal adds a note without carrying it")
 	ok(int(Game.s.level) >= 2, "leveled up (level %d)" % Game.s.level)
 	var crack = null
 	for c in main.world.entities.get_children():
@@ -235,3 +239,42 @@ func _ready() -> void:
 	ok(q3.errors.is_empty() and str(sd3).contains("village_theme"), "Quill play/stop commands")
 	print("\n%s: %d failure(s)" % ["PASS" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)
+
+
+## Enemies wind up before they strike (so the player can step away), and swings spend stamina.
+func combat_checks(rats: Array) -> void:
+	var p = main.world.player
+	var r = rats[0]
+	for other in rats.slice(1):
+		other.set_physics_process(false)
+	r.global_position = p.global_position + Vector2(14, 0)
+	var hp0 := int(Game.s.hp)
+	for i in 6:
+		await get_tree().physics_frame
+	ok(r.state == "windup" and int(Game.s.hp) == hp0, "rat winds up before it bites")
+	for i in 40:
+		await get_tree().physics_frame
+	ok(int(Game.s.hp) < hp0, "standing still gets you bitten")
+	# step away during a wind-up and the bite misses
+	Game.s.hp = Game.s.max_hp
+	p.hurt_t = 0.0
+	r.touch_cd = 0.0
+	r.state = "move"
+	r.global_position = p.global_position + Vector2(14, 0)
+	for i in 6:
+		await get_tree().physics_frame
+	p.global_position += Vector2(-60, 0)
+	for i in 40:
+		await get_tree().physics_frame
+	ok(int(Game.s.hp) == int(Game.s.max_hp), "stepping back dodges the bite")
+	var sta0 := float(Game.s.sta)
+	p.attack()
+	p.attack_t = 0.0
+	p.attack()
+	ok(float(Game.s.sta) < sta0 - 15.0, "swings spend stamina (%.0f -> %.0f)" % [sta0, float(Game.s.sta)])
+	for i in 200:
+		await get_tree().physics_frame
+	ok(float(Game.s.sta) >= float(Game.s.max_sta) - 0.5, "stamina refills after a breather")
+	for other in rats.slice(1):
+		other.set_physics_process(true)
+	Game.s.hp = Game.s.max_hp
