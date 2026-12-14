@@ -107,7 +107,6 @@ else
 Marla: Cellar's quiet. Water's in. I'd call that a tab paid.
 complete quest tab
 add jobs
-Marla: Here. Two coppers for the rats. Don't spend them on a woman with an "osie".
 * Take the coppers.
     give gold 2
     Wren: I'll spend them on a woman with a different name. Variety.
