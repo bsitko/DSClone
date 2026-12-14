@@ -110,6 +110,19 @@ The **Cut scenes** row above the story writes cut scenes for you (see the Cut sc
   script the cursor is in, so you can watch it straight away.
 - The problems list warns about walks and turns for people who aren't on any map, and spots that don't exist.
 
+### Speech: bubbles or the box
+
+The **Speech** row sets how people talk (see Speech bubbles in [QUILL.md](QUILL.md)):
+
+- **people talk in** picks the story's default: bubbles over their heads, or the box at the bottom.
+  Narration, letters and Wren's reply choices always use the box.
+- **+ Bubbles from here** and **+ Box from here** add a `speech` line at the cursor, which changes it
+  until the end of that scene or conversation.
+- **This line: bubble / box** marks the spoken line the cursor is on: click once for a bubble, again for
+  the box, and once more to go back to normal. It writes `[bubble]` or `[box]` after the name.
+- To put a line's bubble over someone whose name doesn't match (a stranger, a disguise), write their id in
+  the brackets, like `Woman [isolde]:`. The problems list warns when that id isn't on any map.
+
 ## Playing
 
 - **Play from the start** saves and starts a new game, opening scene and all.

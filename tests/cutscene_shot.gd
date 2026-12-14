@@ -24,10 +24,11 @@ func play_out(snap_lines: Array = [], max_frames := 4000) -> void:
 		if not Game.busy():
 			return
 		var hud = main.world.hud
-		if Game.in_dialogue and hud.dlg.visible and not Game._waiting:
-			hud.dlg_text.visible_characters = -1
+		if Game.in_dialogue and hud.talking() and not Game._waiting:
+			hud.typing.visible_characters = -1
 			seen += 1
 			if seen in snap_lines:
+				await frames(8)   # let a speech bubble finish popping in
 				await snap("line_%d" % seen)
 			await frames(2)
 			Game.dialogue_advance(0 if not Game._choices.is_empty() else -1)
