@@ -29,7 +29,7 @@ var undo_stack := {}        # map id -> [snapshots]
 var redo_stack := {}
 var atlas: Texture2D
 
-const GROUPS := ["Ground", "Buildings", "Nature", "Props", "Furniture", "Rooms (inside)", "People", "Creatures", "Story things"]
+const GROUPS := ["Ground", "Water and cliffs", "Buildings", "Nature", "Props", "Furniture", "Rooms (inside)", "People", "Creatures", "Story things"]
 
 func _ready() -> void:
 	atlas = Art.make_atlas()
@@ -234,7 +234,7 @@ func open_map(mid: String) -> void:
 	canvas.set_map(map, doc.id)
 	# inside rooms want furniture, outside wants the ground and nature
 	var g: String = GROUPS[group_pick.selected]
-	if map.has("interior") and g in ["Ground", "Buildings", "Nature"]:
+	if map.has("interior") and g in ["Ground", "Water and cliffs", "Buildings", "Nature"]:
 		group_pick.select(GROUPS.find("Furniture"))
 		_fill_palette()
 	elif not map.has("interior") and g in ["Furniture", "Rooms (inside)"]:
@@ -350,7 +350,8 @@ func _placing_name() -> String:
 func cancel_tool() -> void:
 	set_tool("select")
 
-const TILE_NAMES := {".": "grass (floor inside)", "=": "dirt road", "~": "water", "b": "bridge", "p": "flower bed",
+const TILE_NAMES := {".": "grass (floor inside)", "=": "dirt road", "~": "pond water", "b": "bridge", "p": "flower bed",
+	"-": "stream (flowing water)", ",": "ford (shallow, walk through)", "^": "cliff", "v": "waterfall",
 	"T": "tree", "R": "boulder", "f": "fence", "#": "rock wall", "_": "cave floor", "F": "wooden floor",
 	"r": "roof", "h": "house wall", "w": "window", "d": "door", "X": "room wall", "o": "furniture (solid floor)", "s": "stairs"}
 
@@ -370,6 +371,15 @@ func _fill_palette() -> void:
 		"Ground":
 			for ch in [".", "=", "~", "b", "p", "_", "#", "F"]:
 				_pal(TILE_NAMES[ch].capitalize(), _tile_icon(ch), {"tile": ch})
+		"Water and cliffs":
+			# banks come by themselves: mud and reeds along still water, stones and foam along streams
+			_pal("Pond or lake (still)", _tile_icon("~"), {"tile": "~"})
+			_pal("Stream or river (flowing)", _tile_icon("-"), {"tile": "-"})
+			_pal("Ford (shallow, walk through)", _tile_icon(","), {"tile": ","})
+			_pal("Bridge", _tile_icon("b"), {"tile": "b"})
+			_pal("Cliff", _tile_icon("^"), {"tile": "^"})
+			_pal("Waterfall (in a cliff)", _tile_icon("v"), {"tile": "v"})
+			_pal("Boulder", Palette.texture("boulder"), {"tile": "R"})
 		"Buildings":
 			_pal("Cottage", Palette.texture("house"), {"house": true})
 			for ch in ["r", "h", "w", "d"]:
@@ -1245,6 +1255,18 @@ func _map_inspector() -> void:
 		le.text_submitted.connect(commit)
 		le.focus_exited.connect(commit)
 		box.add_child(le)
+	if not map.has("interior"):
+		box.add_child(TK.note("Streams flow away from waterfalls. With no waterfall, they flow in from this edge:"))
+		var ff := OptionButton.new()
+		var sides := ["north", "south", "west", "east"]
+		for sd in sides:
+			ff.add_item(sd.capitalize())
+		ff.select(maxi(0, sides.find(str(map.get("flow_from", "north")))))
+		ff.item_selected.connect(func(i):
+			snapshot()
+			map.flow_from = sides[i]
+			_on_changed(true))
+		box.add_child(ff)
 	var dark := CheckBox.new()
 	dark.text = "Dark (the player carries a light)"
 	dark.button_pressed = map.get("dark", false)

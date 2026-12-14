@@ -48,6 +48,10 @@
     "east": [
      38,
      4
+    ],
+    "ravine": [
+     2.5,
+     8
     ]
    },
    "screens": {
@@ -432,6 +436,15 @@
        "counter": "cart_goblins"
       }
      ]
+    },
+    {
+     "type": "warp",
+     "x": 2,
+     "y": 9,
+     "w": 2,
+     "h": 1,
+     "to": "brook",
+     "spawn": "ravine"
     }
    ],
    "tiles": [
@@ -443,8 +456,8 @@
     "========================================",
     "T.....TT................RRRRRR.........T",
     "T............................R.........T",
-    "TTTT.TTT.TTT.TTT.TTT.TTTRRRRRRTT.TTT.TTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+    "TT...TTT.TTT.TTT.TTT.TTTRRRRRRTT.TTT.TTT",
+    "TT==TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
    ],
    "ambience": "forest_wind",
    "backdrop": "art/whisperwood/ground.jpg"

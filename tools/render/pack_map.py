@@ -29,6 +29,13 @@ for name, m in sorted(info["meta"].items(), key=lambda kv: kv[1]["base_y"]):
 data = json.load(open(map_file))
 mp = data["maps"][map_id]
 mp["backdrop"] = "art/%s/ground.jpg" % map_id
+# where the water is and which way it flows (16 px per tile): the game animates it from this
+fx = os.path.join(tmp, "water_fx.png")
+if os.path.exists(fx):
+    Image.open(fx).save(os.path.join(art, "water.png"))
+    mp["water_fx"] = "art/%s/water.png" % map_id
+else:
+    mp.pop("water_fx", None)
 # drop the sprites from an earlier render of this map, keep hand-placed ones (like a body by a cart)
 ents = [e for e in mp["entities"] if not (e.get("type") == "sprite" and str(e.get("image", "")).startswith("art/%s/" % map_id))]
 for i, e in enumerate(ents):

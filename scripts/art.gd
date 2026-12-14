@@ -3,8 +3,9 @@ extends RefCounted
 ## Every texture here can later be swapped for hand-made art: maps and packs only refer to names.
 
 const T := 32
-const KINDS := [".", "=", "~", "T", "h", "r", "w", "d", "f", "#", "_", "b", "R", "F", "p"]
-const SOLID := ["~", "T", "h", "r", "w", "d", "f", "#", "R", "X", "o"]   # X: interior wall, o: furniture
+const KINDS := [".", "=", "~", "T", "h", "r", "w", "d", "f", "#", "_", "b", "R", "F", "p", "-", ",", "^", "v"]
+# X: interior wall, o: furniture; - flowing water, ^ cliff, v waterfall (a ford "," is walkable)
+const SOLID := ["~", "T", "h", "r", "w", "d", "f", "#", "R", "X", "o", "-", "^", "v"]
 const VARIANTS := 4
 
 const C := {
@@ -169,6 +170,29 @@ static func make_atlas() -> ImageTexture:
 					for y in range(0, T, 8):
 						_fill(img, ox, oy + y, T, 1, C.floor_d)
 					_fill(img, ox + (v * 9) % 28, oy, 1, 8, C.floor_d)
+				"-":  # flowing water: current streaks
+					_fill(img, ox, oy, T, T, C.water_d)
+					_speckle(img, r, C.water, 40, ox, oy)
+					for i in 5:
+						var y := oy + r.randi_range(2, T - 3)
+						_fill(img, ox + r.randi_range(0, 8), y, r.randi_range(10, 20), 1, C.water_l)
+				",":  # ford: shallow water over gravel
+					_fill(img, ox, oy, T, T, C.path_d)
+					_speckle(img, r, C.stone, 50, ox, oy)
+					_speckle(img, r, C.water, 120, ox, oy)
+					for i in 3:
+						_fill(img, ox + r.randi_range(2, 16), oy + r.randi_range(3, T - 3), r.randi_range(6, 12), 1, C.water_l)
+				"^", "v":  # cliff face (v: with a waterfall)
+					_fill(img, ox, oy, T, T, C.stone_d)
+					for y in range(4, T, 7):
+						_fill(img, ox, oy + y, T, 2, C.stone)
+						_fill(img, ox, oy + y, T, 1, C.stone_l)
+					_speckle(img, r, C.cave_d, 30, ox, oy)
+					_fill(img, ox, oy, T, 3, C.grass_d)
+					if KINDS[k] == "v":
+						_fill(img, ox + 6, oy + 1, 20, T - 1, C.water_l)
+						for i in 8:
+							_fill(img, ox + r.randi_range(6, 24), oy + r.randi_range(0, 20), 1, r.randi_range(6, 12), C.water)
 				"p":  # flower bed
 					_grass(img, ox, oy, r, 3)
 					_speckle(img, r, C.flower2, 10, ox + 4, oy + 4, 24, 24)

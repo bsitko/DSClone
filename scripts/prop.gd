@@ -73,8 +73,17 @@ func _ready() -> void:
 			var art_name: String = kind
 			if kind == "crack" and e.get("style", "") == "cave":
 				art_name = "crack_cave"
-			sprite.texture = Art.make_prop(art_name)
-			sprite.offset = Vector2(0, -16)
+			if Palette.has(str(e.get("art", ""))):
+				# a pre-rendered piece, e.g. a boulder rolled in front of a cave: break it to get in
+				art_name = str(e.art)
+				sprite.texture = Palette.texture(art_name)
+				sprite.centered = false
+				sprite.scale = Vector2(0.5, 0.5)
+				var r := Palette.rect(art_name, float(e.get("x", 0)), float(e.get("y", 0)))
+				sprite.position = r.position - Vector2((float(e.get("x", 0)) + 0.5) * 32.0, (float(e.get("y", 0)) + 1.0) * 32.0 - 8.0)
+			else:
+				sprite.texture = Art.make_prop(art_name)
+				sprite.offset = Vector2(0, -16)
 		"chest":
 			rect.size = Vector2(22, 12)
 			shape.position = Vector2(0, -8)

@@ -32,6 +32,10 @@
     "nell": [
      6,
      14
+    ],
+    "brook": [
+     15.5,
+     18
     ]
    },
    "screens": {
@@ -945,6 +949,15 @@
      "h": 1,
      "to": "nell_cottage",
      "spawn": "door"
+    },
+    {
+     "type": "warp",
+     "x": 15,
+     "y": 19,
+     "w": 2,
+     "h": 1,
+     "to": "brook",
+     "spawn": "north"
     }
    ],
    "tiles": [
@@ -966,8 +979,8 @@
     "T.ff..ff..~~~~~....=====================",
     "T.........~~~~~....=====================",
     "T.........~~~~~....==..................T",
-    "T..................==..................T",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+    "T...........-..==..==..................T",
+    "TTTTTTTTTTTT-TT==TTTTTTTTTTTTTTTTTTTTTTT"
    ],
    "backdrop": "art/village/ground.jpg",
    "music": "village_theme",

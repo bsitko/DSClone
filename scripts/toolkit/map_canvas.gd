@@ -145,7 +145,8 @@ func _draw_tiles() -> void:
 					draw_line(Vector2(x * T + 3, y * T + 4 + i * 8), Vector2(x * T + T - 3, y * T + 4 + i * 8), Color(0.3, 0.2, 0.1, 0.7), 2)
 
 const LETTER_TINT := {"T": "2f7a2f", "~": "2f82ab", "=": "b08a55", "r": "b8503d", "h": "cfc0a0", "w": "f3d88a",
-	"d": "8d5c34", "f": "a07045", "R": "948c85", "#": "6c655f", "X": "4a3f38", "o": "a07045", "s": "c48d5c", "p": "ef7b6a", "b": "8d5c34"}
+	"d": "8d5c34", "f": "a07045", "R": "948c85", "#": "6c655f", "X": "4a3f38", "o": "a07045", "s": "c48d5c", "p": "ef7b6a", "b": "8d5c34",
+	"-": "3a9ac4", ",": "9ab8b0", "^": "7a7268", "v": "d8eef4"}
 
 func _draw_letters() -> void:
 	# a light wash so the tile layout reads even over the baked picture

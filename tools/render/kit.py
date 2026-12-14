@@ -645,3 +645,46 @@ DECOR = {
     "cart_wrecked": cart_wrecked, "sacks": sacks, "mail_sacks": sacks, "torch": torch, "campfire": campfire,
     "bones": bones, "crystal": crystal,
 }
+
+
+# ---------------------------------------------------------------- by the water
+def waterwheel(tx, ty):
+    """An old undershot mill wheel standing in the stream, its axle running back into the mill wall:
+    two rims, spokes and paddles, dark and slick where the water reaches."""
+    cx, cy, _ = W_(tx, ty - 0.2)
+    r = 0.95
+    zc = r - 0.22                      # the bottom paddles dip into the water
+    wood, oak, iron = M("wood"), M("oak"), M("iron")
+    objs = []
+    for side in (-0.22, 0.22):
+        rim = cyl((cx, cy + side, zc), r, 0.07, oak, rot=(math.pi / 2, 0, 0), verts=40)
+        hole = cyl((cx, cy + side, zc), r - 0.1, 0.2, oak, rot=(math.pi / 2, 0, 0), verts=40)
+        bm = rim.modifiers.new("ring", 'BOOLEAN'); bm.object = hole; bm.operation = 'DIFFERENCE'
+        hole.hide_render = True; hole.hide_viewport = True
+        objs.append(rim)
+        for k in range(8):
+            a = k * math.tau / 8 + 0.2
+            objs.append(box((cx + math.cos(a) * r * 0.48, cy + side, zc + math.sin(a) * r * 0.48), (r * 0.95, 0.06, 0.07), wood,
+                            rot=(0, -a, 0)))
+    for k in range(16):
+        a = k * math.tau / 16
+        objs.append(box((cx + math.cos(a) * (r - 0.05), cy, zc + math.sin(a) * (r - 0.05)), (0.05, 0.52, 0.24), wood, rot=(0, -a, 0)))
+    objs.append(cyl((cx, cy - 0.1, zc), 0.08, 1.3, iron, rot=(math.pi / 2, 0, 0), verts=10))
+    objs.append(box((cx, cy + 0.6, zc * 0.5), (0.3, 0.25, zc + 0.15), M("fieldstone")))   # the pier the axle rests on
+    return objs
+
+
+def cave_mouth(tx, ty, w=1.2):
+    """A low dark opening at the foot of a cliff face, ringed with fallen stone."""
+    cx, cy, _ = W_(tx, ty - 0.55)
+    rr = random.Random(int(tx * 13 + ty))
+    m = tex_mat("cavehole", "#0c0a08", "#050403", rough=1.0, var=0.2, bump=0)
+    hole = ball((cx, cy - 0.02, 0.05), 0.55 * w, m, scale=(1.0, 0.2, 1.25), subdiv=3)
+    objs = [hole]
+    for k in range(7):
+        a = math.pi * (k / 6)
+        objs.extend(rock(tx + math.cos(a) * 0.62 * w, ty - 0.45 + rr.uniform(-0.05, 0.1), rr.uniform(0.12, 0.2), seed=k + int(tx)))
+    return objs
+
+
+DECOR.update({"waterwheel": waterwheel, "cave_mouth": cave_mouth})

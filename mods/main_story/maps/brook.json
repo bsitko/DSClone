@@ -1,0 +1,304 @@
+{
+ "maps": {
+  "brook": {
+   "name": "Bramble Water",
+   "ambient": "fff6e8",
+   "life": "butterflies",
+   "flow_from": "north",
+   "spawns": {
+    "north": [
+     15.5,
+     1
+    ],
+    "ravine": [
+     42.5,
+     1
+    ],
+    "falls": [
+     56,
+     5
+    ],
+    "start": [
+     15.5,
+     1
+    ]
+   },
+   "screens": {
+    "0,0": "brook_meadow",
+    "1,0": "old_mill",
+    "2,0": "bramble_falls",
+    "0,1": "reed_marsh",
+    "1,1": "the_ford",
+    "2,1": "stony_glade"
+   },
+   "ambience": "brook",
+   "entities": [
+    {
+     "type": "warp",
+     "x": 15,
+     "y": 0,
+     "w": 2,
+     "h": 1,
+     "to": "village",
+     "spawn": "brook"
+    },
+    {
+     "type": "warp",
+     "x": 42,
+     "y": 0,
+     "w": 2,
+     "h": 1,
+     "to": "whisperwood",
+     "spawn": "ravine",
+     "if": "flag pig_in_woods",
+     "blocked": "Deadfall and thorn choke the top of the ravine. Not without a good reason to climb it."
+    },
+    {
+     "type": "sign",
+     "x": 17,
+     "y": 7,
+     "text": "Bramble Water. Out of Mossbury's pond, past the old mill, down to the reed marsh. Do not wash socks upstream of the mill. By order of the Miller (deceased)."
+    },
+    {
+     "type": "sign",
+     "x": 24,
+     "y": 3,
+     "art": "none",
+     "text": "The old Tollen mill. The door is nailed shut and the wheel seized years back. Somebody has scratched a very rude drawing of the miller into the frame."
+    },
+    {
+     "type": "decor",
+     "art": "waterwheel",
+     "x": 27,
+     "y": 4,
+     "flat": true
+    },
+    {
+     "type": "sign",
+     "x": 44,
+     "y": 4,
+     "text": "Bramble Falls. Locals say the water sings at night. Locals also say a lot of things after the Tipsy Turnip closes."
+    },
+    {
+     "type": "decor",
+     "art": "cave_mouth",
+     "x": 56,
+     "y": 4,
+     "flat": true
+    },
+    {
+     "type": "crack",
+     "id": "falls_boulder",
+     "art": "boulder",
+     "x": 56,
+     "y": 4,
+     "secret": true,
+     "hint": "A boulder sits snug against the cliff. Cold air breathes out round its edges.",
+     "do": [
+      {
+       "do": "set_flag",
+       "flag": "falls_grotto_open"
+      }
+     ]
+    },
+    {
+     "type": "warp",
+     "x": 56,
+     "y": 4,
+     "w": 1,
+     "h": 1,
+     "to": "falls_grotto",
+     "spawn": "door",
+     "if": "flag falls_grotto_open"
+    },
+    {
+     "type": "chest",
+     "id": "island_chest",
+     "x": 48,
+     "y": 15,
+     "do": [
+      {
+       "do": "give_gold",
+       "amount": 15
+      },
+      {
+       "do": "give_item",
+       "item": "tonic"
+      }
+     ]
+    },
+    {
+     "type": "decor",
+     "art": "log",
+     "x": 10,
+     "y": 9
+    },
+    {
+     "type": "decor",
+     "art": "stump",
+     "x": 20,
+     "y": 8
+    },
+    {
+     "type": "decor",
+     "art": "crate_stack",
+     "x": 20,
+     "y": 3
+    },
+    {
+     "type": "decor",
+     "art": "sacks",
+     "x": 27,
+     "y": 2
+    },
+    {
+     "type": "decor",
+     "art": "bench",
+     "x": 36,
+     "y": 12
+    },
+    {
+     "type": "decor",
+     "art": "bush_small",
+     "x": 2,
+     "y": 9
+    },
+    {
+     "type": "decor",
+     "art": "bush_small",
+     "x": 38,
+     "y": 15
+    },
+    {
+     "type": "decor",
+     "art": "log",
+     "x": 46,
+     "y": 9
+    },
+    {
+     "type": "decor",
+     "art": "mushrooms",
+     "x": 55,
+     "y": 9
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "x": 9,
+     "y": 11
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "x": 47,
+     "y": 10
+    }
+   ],
+   "tiles": [
+    "TTTTTTTTTTTT-TT==TTTTTTTTTTTTTTTTTTTTTTTTT==TTTTTTT--TTTTTTT",
+    "TTTT........-..==TTT.rrrrrr.........TTTTTT==TTTTTTT--TTTTTTT",
+    "TTTT...R....-..==TTT.rrrrrr.........TTTT..==.^^^^^^vv^^^^^^^",
+    "TTTT..R.....--.==....hwhdwh.........TTTT..==.^^^^^^vv^^^^^^^",
+    "T...........---bb.......=.................==....-------....T",
+    "T...........---bb-----------~~~~~~~.......==....-------....T",
+    "T..ffffff....--bb----------~~~~~~~~~......==....---......R.T",
+    "T..............==.......=..~~~~~~~~~--....==.------..R.....T",
+    "T..............==========...~~~~~~~----,,,,,-----..........T",
+    "T.......T......==............~~~~...---,,,,,--.............T",
+    "TTT............==.......======bb=========..................T",
+    "TTT............==========.....bb...........................T",
+    "T.....~~~~~~...===...T.R....-----.............^^^^^^..=....T",
+    "T...~~~~~~~~~~..==......R------..TT.R....R............=....T",
+    "T..~~~~~~~~~~~..==.----------....TT.........R..~~~~...=.TTTT",
+    "---~~~~~~~~~~~-,,,,------.TT.................R~~..,...=.TTTT",
+    "---~~~~~~~~~~~-,,,,-.............=.............~~~~..=..TTTT",
+    "T...~~~~~~~~~~...====================================...TTTT",
+    "TTTTT~~~~~TTTTTTT...................TTTTT...............TTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+   ],
+   "draft": true
+  },
+  "falls_grotto": {
+   "name": "Behind Bramble Falls",
+   "ambient": "8a96a8",
+   "life": "dust",
+   "dark": true,
+   "flow_from": "north",
+   "spawns": {
+    "door": [
+     8.5,
+     8
+    ]
+   },
+   "screens": {
+    "0,0": "grotto"
+   },
+   "ambience": "cave_drips",
+   "entities": [
+    {
+     "type": "warp",
+     "x": 8,
+     "y": 9,
+     "w": 2,
+     "h": 1,
+     "to": "brook",
+     "spawn": "falls"
+    },
+    {
+     "type": "chest",
+     "id": "grotto_chest",
+     "x": 14,
+     "y": 3,
+     "do": [
+      {
+       "do": "give_gold",
+       "amount": 30
+      },
+      {
+       "do": "give_item",
+       "item": "tonic"
+      }
+     ]
+    },
+    {
+     "type": "sign",
+     "x": 4,
+     "y": 4,
+     "art": "none",
+     "text": "Scratched into the wet rock: 'R + M. The water keeps secrets better than you do.' Below it, in a different hand: 'It really does not.'"
+    },
+    {
+     "type": "decor",
+     "art": "bones",
+     "x": 12,
+     "y": 6
+    },
+    {
+     "type": "decor",
+     "art": "crystal",
+     "x": 3,
+     "y": 3
+    },
+    {
+     "type": "decor",
+     "art": "crystal",
+     "x": 15,
+     "y": 5
+    }
+   ],
+   "tiles": [
+    "####################",
+    "####___~~~~~__######",
+    "###___~~~~~~~___####",
+    "##____~~~~~~~____###",
+    "##______~~~______###",
+    "##_______________###",
+    "###______________###",
+    "####_____R____######",
+    "#######______#######",
+    "########__##########"
+   ],
+   "draft": true
+  }
+ }
+}
