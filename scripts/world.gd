@@ -40,6 +40,8 @@ var draft := false
 var ground: Node2D
 var water_fx: Sprite2D      # moving water over the ground picture (see shaders/water.gdshader)
 var water_clock := 0.0
+var scenery: Array = []        # [{sprite, rect}] pre-rendered pieces you can walk behind
+var see_through := ShaderMaterial.new()
 var water_clock_manual := false   # tests step the water's clock themselves
 var cast: Node2D
 var entities: Node2D
@@ -150,6 +152,7 @@ func _build(map_id: String) -> void:
 		if c is StaticBody2D:
 			c.queue_free()
 	triggers.clear()
+	scenery.clear()
 	warps.clear()
 	flagged.clear()
 	occupied.clear()
@@ -419,6 +422,8 @@ func _spawn_entity_now(e: Dictionary) -> Node:
 				holder.position = Vector2(float(e.x), float(e.base_y))
 				holder.add_child(sp)
 				entities.add_child(holder)
+				scenery.append({"sprite": sp, "base": float(e.base_y),
+					"rect": Rect2(Vector2(float(e.x), float(e.y)), tex.get_size() * sp.scale)})
 				return holder
 		"warp", "trigger":
 			var r := Rect2(float(e.get("x", 0)) * T, float(e.get("y", 0)) * T, float(e.get("w", 1)) * T, float(e.get("h", 1)) * T)
@@ -546,6 +551,7 @@ func world_ready() -> bool:
 	return player != null and not sliding
 
 func _process(delta: float) -> void:
+	_see_through()
 	if water_fx.visible and not water_clock_manual:
 		water_clock += delta
 		(water_fx.material as ShaderMaterial).set_shader_parameter("now", water_clock)
@@ -581,6 +587,21 @@ func _physics_process(_delta: float) -> void:
 				if e.has("event"):
 					Game.fire(e.event)
 		t.inside = inside
+
+## Trees, roofs and walls in front of the player get a soft see-through spot round him.
+func _see_through() -> void:
+	if see_through.shader == null:
+		see_through.shader = preload("res://shaders/see_through.gdshader")
+	if player == null or not is_instance_valid(player):
+		return
+	var mid: Vector2 = player.global_position - Vector2(0, 16)
+	see_through.set_shader_parameter("hole", mid)
+	for s in scenery:
+		var sp: Sprite2D = s.sprite
+		if not is_instance_valid(sp):
+			continue
+		var front: bool = s.base > player.global_position.y and (s.rect as Rect2).grow(-4).has_point(mid)
+		sp.material = see_through if front else null
 
 ## Wading through a ford: rings spread round your legs and the water splashes as you go.
 var _wade_t := 0.0
