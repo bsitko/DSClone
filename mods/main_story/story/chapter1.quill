@@ -3,9 +3,14 @@
 #
 # One long, slow day of odd jobs, from a hungover morning to dusk at the edge of the woods.
 # Wren is broke, hungover and bitter, and better than he lets on.
+# Why he's bitter is seeded, never told outright: the day Edric's bailiffs took the Pickett farm, his
+# betrothed Cecily Dunn's father called the match off (and bought the ox). Flag `knows_cecily` is set
+# once the player has heard of her, which opens a question for Jory.
 # The crown's business only brushes past Mossbury (a royal rider at the well, a stranger in a
 # black coat watching the road) until the very last scene, at dusk, in Whisperwood.
 # Kindness is counted quietly (add kindness) and the village remembers.
+# Every odd job is one Wren already promised and let slide (some since spring). The village has been
+# waiting on him for months, and they say so. Even the pig only gets out through the fence he never mended.
 # The light follows the day: `time afternoon` after the rider, `time evening` for the pig job,
 # `time dusk` when the pig reaches the woods (the colors are in data.json, start.times).
 
@@ -58,6 +63,7 @@ on start
     > Mossbury. A nothing village at the edge of the kingdom of Bramblemoor, eight months after the old king died.
     > Nobody in Mossbury has ever met a king. They mostly noticed because the ale went up a penny.
     > Wren Pickett wakes in the attic of the Tipsy Turnip with a head like a kicked bucket.
+    > Half of Mossbury is waiting on a job he promised to do. Some of them have been waiting since spring.
     fade in 2
     > The other half of the bed is empty. So is his purse.
     Wren: She said her name was Rosie. Or Posy. Something with an "osie".
@@ -79,7 +85,9 @@ Marla: There he is. The Prince of Mossbury. Your highness owes me for the room, 
     Marla: The one you sang through. Not out of. Through.
 * Put it on the tab?
     Marla: Wren, love, you ARE the tab.
-Marla: Here's how it goes. You work it off. Water first. Three buckets from the well for the trough and the kitchen.
+Marla: Here's how it goes. You work it off. Starting with the water you promised me on Tuesday. And on Wednesday.
+Wren: I was going to do that.
+Marla: You were going to do a lot of things, love. Three buckets from the well, for the trough and the kitchen.
 start quest tab
 Marla: And Wren? Your "lady friend" left a message. She said thanks for the coppers.
 Wren: Generous of her to tell me.
@@ -107,7 +115,7 @@ Marla: Here. Two coppers for the rats. Don't spend them on a woman with an "osie
     set kind_marla
     Marla: ...Don't you go soft on me, Wren Pickett. It's unsettling.
     Marla: The attic's yours till the end of the week. No charge. And no singing.
-Marla: Folk around here always need a hand. Brannoc, Granny Fennick, Old Nell. Go be useful.
+Marla: Now. Half this village has been waiting on you since spring. Brannoc, Granny Fennick, Old Nell. Go and keep a promise or two.
 
 == done
 if quest ribbon done
@@ -117,17 +125,32 @@ else if flag kind_marla
 else
     Marla: Turnip ale? Paid for this time? Look at you. Practically a lord.
 if not flag courier_gone
+    * [not flag asked_marla_past] Was I always like this, Marla?
+        -> past
     * The man in the black coat. Who is he?
         Marla: Don't know, don't care. He pays in silver and he doesn't sing through windows. That makes him my favourite man in Mossbury.
         Marla: Asked me which way the royal post rides. I said, love, the only post I know is the one you tie the drunks to.
     * Nothing. Just looking at you.
         Marla: Look somewhere else. Look at the wall. The wall's free.
 else
+    * [not flag asked_marla_past] Was I always like this, Marla?
+        -> past
     * What did you make of that royal rider?
         Marla: Didn't even stop for an ale. Young as a spring lamb. Somebody's mother's worrying about that one.
         Marla: And Silver Coat left right behind him. Paid up first, I'll give him that. First man ever to leave my tavern owing nothing.
     * Nothing. Just looking at you.
         Marla: Look somewhere else. Look at the wall. The wall's free.
+
+== past
+set asked_marla_past
+set knows_cecily
+Marla: Like what? Broke? Sour? Smelling of somebody else's hay?
+Wren: All of it.
+Marla: No. You used to be a sweet, dull farm boy. You had an ox, and a girl, and a plan, and you'd tell anybody about all three.
+Marla: Then you lost the lot in one afternoon. Farm, ox, and Cecily Dunn. You walked in that door and asked for whatever makes you stop thinking.
+Marla: I gave you ale. Should've given you a clip round the ear.
+Wren: Ale was the right call. Ale's always the right call.
+Marla: I liked you better dull, Wren Pickett. Drink up.
 
 == ribbon
 > You hold out the green ribbon. Marla looks at it like it might bite.
@@ -150,16 +173,38 @@ add jobs
 > She ties it in her hair before you've reached the door. She thinks you didn't see.
 
 on wren_chest
-    if has farm_notice
+    if has farm_notice and has cecily_letter
         > Your clothes chest. One shirt, one spare sock, and your father's old belt. That's the lot.
     else
         > Your clothes chest. One shirt, one spare sock, your father's old belt.
-        > And at the bottom, folded small, the notice. The paper that took the farm.
-        * Take it with you.
-            give item farm_notice
-            Wren: Don't know why I keep it. Something to hate that fits in a pocket.
-        * Leave it at the bottom, where it belongs.
-            > You leave it. It'll keep. It always does.
+        if not has farm_notice
+            > And at the bottom, folded small, the notice. The paper that took the farm.
+            * Take it with you.
+                give item farm_notice
+                Wren: Don't know why I keep it. Something to hate that fits in a pocket.
+            * Leave it at the bottom, where it belongs.
+                > You leave it. It'll keep. It always does.
+        if not has cecily_letter
+            > Under the sock, a letter on grey paper, tied with a bit of yellow ribbon gone pale. Cecily's.
+            * Take that too.
+                give item cecily_letter
+                set knows_cecily
+                play scene the_stile
+            * Leave it where it is.
+                Wren: Some letters you read once. Some you read as far as "sorry" and stop.
+
+# A short flashback, all narration in the dark, the first time Wren picks up Cecily's letter.
+on the_stile
+    cutscene
+    fade out 1
+    > Three autumns ago. Michaelmas.
+    > The bailiffs came up the farm track at noon, with a cart, a list, and a clerk who counted the ox. Twice.
+    > By suppertime Aldous Dunn had come over the stile from Hollow End to say his daughter would not be marrying a man with no land.
+    > He stayed for the auction, mind. He bought the ox.
+    > That night Cecily's little brother brought a letter over the stile. Wren read as far as "sorry". Then he walked to the Tipsy Turnip.
+    > He has more or less been there since.
+    fade in 1
+    Wren: Even the ox married up.
 
 on well
     if quest tab stage 0 and has bucket
@@ -179,7 +224,7 @@ on trough
         if buckets >= 3
             > Third bucket. Your arms have filed a complaint.
             Wren: That's the lot. Who needs that much water? Nobody in this village washes.
-            Marla: (from the tavern) WREN! The cellar! There are RATS coming up out of the cellar!
+            Marla: (from the tavern) WREN! The rats you said you'd see to last WEEK are coming up out of the cellar!
             quest tab stage 1
             notify Press Space to swing your sword. Rats bite back, so keep moving.
         else
@@ -211,8 +256,10 @@ if has charcoal -> sack
 if quest charcoal active -> remind
 Brannoc: Pickett. You look like something the dog brought back up.
 * Got any work?
-    Brannoc: I've got charcoal. It's in crates by the post station, because the burner can't count to "forge".
-    Brannoc: Three sacks. Carry them over and I'll pay you in coin, not advice.
+    Brannoc: Work? You've GOT work. The charcoal you said you'd fetch me on Monday is still in crates by the post station.
+    Brannoc: It's Saturday, Pickett. I've been forging with twigs.
+    Wren: Monday. Right. Something came up on Monday.
+    Brannoc: It was ale. Three sacks. Carry them over and I'll still pay you, in coin, not advice.
     start quest charcoal
 * Could you make me a better sword?
     Brannoc: With what money? Swords are found, lad. On dead men and in old barrows. Not in your purse.
@@ -285,6 +332,13 @@ Brannoc: Give it her. Don't say it's from me. Say it's from... an admirer.
     Brannoc: I'm not old.
 * Why not give it her yourself?
     Brannoc: Because then she'd look at me, and I'd have to say something. I've seen how that goes. Like hot iron in a bucket.
+* You're asking ME to help with courting?
+    set knows_cecily
+    Brannoc: You were promised once. The Dunn girl, from Hollow End. You'd know how it's done.
+    Wren: I know how it's undone. Her da called it off the day the bailiffs came. Stayed for the auction, mind. Bought our ox.
+    Brannoc: ...Hm.
+    Wren: Lovely ox. Duchess. I hope she's very happy.
+    Brannoc: Don't make a mess of mine, then.
 give item ribbon
 start quest ribbon
 
@@ -325,7 +379,9 @@ if has shovel -> shovel
 if quest shovel active -> remind
 Granny: Wren, dear. You look thin. And grey. And a little green. Are you eating?
 Wren: Mostly drinking, Granny.
-Granny: Well, while you're here: somebody's walked off with my shovel. Can't do my turnips without it.
+Granny: You said you'd dig over my turnip bed before the first frost, dear. That was two frosts ago.
+Wren: ...I did say that.
+Granny: You said it very nicely. So I went to do it myself, and somebody's walked off with my shovel.
 start quest shovel
 Granny: Ask the little ones. Children see everything, and steal the rest.
 
@@ -347,6 +403,10 @@ Granny: Dig it up. A man needs a good pan. Or a good club. It's both.
     set tea_with_granny
     > You stay. The tea is weak and the stories are long, and you don't mind as much as you thought you would.
     Granny: Your mother used to sit right there, you know. Before the farm. Before all that business.
+    Granny: And the Dunn girl beside her, with the yellow ribbons, mooning at you over her cup. Cecily.
+    set knows_cecily
+    Wren: Her da cured her of that. Took him one afternoon.
+    Granny: Some fathers want the best for their girls, dear. Most of them just want the most.
     Wren: Yeah. Well.
 * Thanks, Granny. Places to be.
     Granny: Off you go, then. Places. At your age I had places too.
@@ -469,7 +529,9 @@ if quest goat done -> done
 if quest goat active -> remind
 Nell: Wren Pickett. You'll do. Look up.
 > On the roof of Nell's cottage stands a goat. It looks down at you like it owns the place. It might.
-Nell: Butterball. Up there every week. I can't climb at my age and nobody else will.
+Nell: Butterball. Up there every week, off the woodpile. You said you'd shift that woodpile away from the wall. In April.
+Wren: Was it April?
+Nell: It was April, love. I know it's been a hard few years for you. The goat doesn't.
 * I'll get your goat down.
     Nell: Good lad. Mind the thatch.
 * What's in it for me?
@@ -555,7 +617,7 @@ if flag rook_gone and not flag hobb_rook
     Hobb: Best day's wages I've had. I didn't ask him a single thing. I'm very thorough.
     end
 if jobs >= 3
-    Hobb: You've been working, Pickett. Hauling and fetching. I don't like it.
+    Hobb: You've been working, Pickett. Doing every job you promised since spring, all in one day. I don't like it.
     Wren: Me working?
     Hobb: You being suspicious in a new way. Road east is shut, by the way. Goblin trouble.
 else
@@ -635,6 +697,8 @@ Jory: What'll it be?
     -> news
 * Show me what's in the pack.
     shop peddler
+* [flag knows_cecily and not flag asked_jory_cecily] Any word of Cecily Dunn, in Fordwick?
+    -> cecily
 * Nothing. Just passing.
     Jory: Mind how you pass. I've seen you pass. It's mostly falling.
 
@@ -656,7 +720,22 @@ Jory: And there's talk she'll marry her sister off to Duke Aurel, over the river
     Wren: ...Buy an egg off. I'd buy an egg off her. Respectfully.
 * A duke. Lucky her.
     Jory: Ha. Aurel's forty, and they say he counts his soldiers the way other men count sheep. To get to sleep.
+    Wren: Handed over to whoever's got the most soldiers. Round here it's whoever's got the most fields. Kings just do it bigger.
 Jory: Anyway. That's the news. Costs nothing, and worth about that.
+
+== cecily
+set asked_jory_cecily
+Jory: Cecily Dunn? Mistress Tallow, these three years. Married the bailiffs' clerk. Ink on his cuffs, nose like a quill.
+Wren: The one who counted our ox. Twice.
+Jory: He's gone up in the world. Clerks for some great lord's steward now, up north. Very good boots. Talks about them.
+Jory: She's a little lad, and another on the way. Asked after you, at the Michaelmas fair.
+* What did you tell her?
+    Jory: That you were alive. Technically.
+    Jory: She went quiet at that. Then she bought a ribbon she didn't need. Yellow.
+* I don't care what she asked.
+    Jory: Course you don't. That's why you asked me.
+Wren: Next time anybody asks, Jory, I'm dead. Tragically. Saving orphans.
+Jory: I'll say you choked on an ale. They'll believe that.
 
 # ------------------------------------------------------------ the stranger in the black coat
 
@@ -772,6 +851,9 @@ Wat: Pumpkins, turnips and one very clever pig. That's my life's work.
 == job
 Wat: Pickett. Word is you've been useful all day. Never thought I'd say it.
 Wat: Sun's getting low, and my pig's out. Gertrude. Third time this week. She's in the pumpkins, laughing at me.
+Wat: She gets out through the sty fence. The sty fence a certain somebody said he'd mend after harvest.
+Wren: Which harvest?
+Wat: LAST harvest.
 Wat: Two coppers to catch her and bring her home.
 * Two coppers? For a pig?
     Wat: She's only a little pig.
@@ -855,10 +937,11 @@ on pig_woods_3
     > Then you stop.
     > A cart lies on its side across the road. Royal blue, with the Queen's crown painted on the door.
     > Goblins are tearing through the mail sacks. One of them is wearing a letter as a hat.
-    > And beside the cart lies a man in the Queen's colors who is not going to get up again.
+    > And beside the cart lies a man in the Queen's colors. One of his hands is still moving, slowly, in the mud.
     if flag courier_seen
         > You know that tabard. You watched somebody's mum's stitching catch the light at the well this morning.
         Wren: ...Kit?
+    > Another goblin is poking a holly bush with a spear. The bush says "ow".
     Goblin: MORE SHINY! Oi. Who's that?
     Wren: Nobody. Just here for the pig.
     Goblin: GET HIM!
@@ -872,6 +955,66 @@ on kill goblin
         set goblins_gone
         Wren: Ha. HA. I won. I actually won a fight. Somebody write that down.
         Wren: ...Somebody being me. Gods, my hands are shaking.
+        play scene meg_in_the_holly
+
+# Somebody has been hiding in the holly since noon. She's Lady Isolde, the Queen's sister, though
+# nothing in Chapter 1 says so: she gives a false name, passes for a maid, and reads as a victim.
+# (Late in the game: she leaked the courier's route, and came to see what her leak had done.)
+# Sharp players get clues: the name she picks off the hedge, her hands, her reading, the handkerchief.
+on meg_in_the_holly
+    cutscene
+    > The holly bush says "ow" again, quieter. Then it stands up.
+    set isolde_here
+    walk isolde to holly_edge
+    face isolde wren
+    face wren isolde
+    > A young woman in a grey hood, with holly in her hair and mud to the knee. There's blood on her sleeve. Hers, by the look of it.
+    Woman: Are they gone? Are they all gone?
+    * They're gone. You're all right now.
+        add kindness
+        Woman: I'm not all right. I've been in a holly bush since noon. ...But thank you.
+    * Depends. Are you a goblin?
+        Woman: Do I LOOK like a goblin?
+        Wren: It's getting dark. I'm keeping an open mind.
+    Wren: Who are you, then?
+    Woman: I'm... Meg.
+    > She looks at the hedge.
+    Meg: Meg Hedge.
+    Wren: Meg Hedge.
+    Meg: It's a very common name. Where I'm from.
+    Meg: I was walking to Fordwick. The coach is a shilling. I heard the shouting and I hid, and one of them found me, and I hit it with a rock. Then I hid better.
+    > Then she sees the man in the road, and forgets you're there.
+    walk isolde to by_courier
+    face isolde up
+    Meg: He's breathing. Help me. Hold his head up. Gently.
+    walk wren to kit_head
+    face wren right
+    > You kneel in the mud and hold his head. She folds her cloak and presses it to his back, hard, as if she's done it before. Or read about it.
+    if flag courier_seen
+        Kit: Wren...? Well Wren?
+        Wren: Middle of the road, I said. Didn't I say keep to the middle of the road?
+        Kit: They were... in the middle of the road.
+        Kit: The letter... don't let the black coat... have it.
+        Meg: Shh. You did everything right. Everything.
+        Kit: Tell my mum... I didn't stop. Only for water.
+        Wren: I'll tell her you danced. Badly.
+    else
+        Courier: Satchel... the letter... don't let the black coat... have it.
+        Meg: Shh. You did everything right. Everything.
+        Courier: Tell my mum... I didn't stop. Not once.
+    wait 1.5
+    > He doesn't say anything else. After a while, Meg takes her cloak away and folds it, very carefully, though it's ruined.
+    Meg: They weren't supposed to...
+    Wren: Who weren't?
+    Meg: ...Goblins. They're supposed to steal sheep. Everyone says so.
+    > Her hands are shaking. Soft hands, you notice, under the mud. Not a washerwoman's. You notice hands. It's the only thing your misspent years have taught you.
+    set met_meg
+
+on meg_talk
+    if flag has_letter
+        Meg: Don't. Not now. Please.
+    else
+        Meg: His satchel. He was holding on to it. Whatever's in it, he died for it.
 
 on courier
     if not flag cart_found
@@ -891,6 +1034,14 @@ on courier
         > His hand is still closed tight around a leather satchel. Inside is one letter, heavy paper, sealed in red wax with a crown.
         > You can read a little. Your mother taught you, before the farm went. You make out maybe one word in three.
         > "Her Majesty". "Duke". "Alliance". And a name: "Isolde".
+        Wren: "Iz-old." Who's Iz-old when she's at home?
+        Meg: Ee-ZOL-da. ...It's said Ee-zolda. She's the Queen's sister.
+        Wren: You can read that?
+        Meg: I was in service. In a big house. They make you learn. For the... laundry lists.
+        Wren: A duke, an alliance and a lady's name, all under one seal. That's not a letter. That's a wedding.
+        Meg: ...Yes. That's what it is.
+        if flag knows_cecily
+            Wren: Somebody's handing a girl over for an army. Always the same deal. Only the size of the ox changes.
         give item sealed_letter
         set has_letter
         * Close his eyes.
@@ -898,6 +1049,7 @@ on courier
             > You close his eyes and drag him off the road, out of the mud. Somebody ought to.
         * Take his boots. He won't miss them.
             > They don't fit. Of course they don't fit.
+            Meg: Put. Them. Back.
         Wren: Right. A dead royal courier, a letter with the Queen's seal, and goblins who knew which cart to rob.
         Wren: And me, standing in the middle of it, holding the letter. Brilliant. Classic Pickett.
         if flag rook_gone
@@ -906,12 +1058,36 @@ on courier
                 Wren: ...Half of Mossbury, and me. For two coins. Gods, Wren.
             else if has rook_note
                 Wren: "Rider before noon. Blue. East. Wood road. R." Who in all the hells is R?
-        > Somewhere behind you, Gertrude the pig is eating the courier's bread.
-        Wren: And I STILL haven't been paid for the pig.
-        complete quest pig
-        set chapter1_done
-        notify Chapter 1 complete. Chapter 2, The Road, is being written.
-        save Rest a moment and save? (Chapter 1 complete)
+        Meg: Give it to me. I'll take it to Fordwick. I know people. In the big house.
+        * Hand it over. It's nothing but trouble.
+            > She reaches for it. Then her hand stops, an inch away, and she pulls it back like the wax is hot.
+            Meg: No. No, you keep it. Nobody's looking for you. Nobody's ever looking for you, are they?
+            Wren: Thanks. I think.
+        * Not a chance, Meg Hedge.
+            Wren: No offence, but I've known you a quarter of an hour and you've lied to me twice.
+            Meg: Three times.
+            Wren: ...Which was the third?
+            Meg: You'd have to guess.
+        play scene meg_slips_away
+
+on meg_slips_away
+    cutscene
+    > Somewhere behind you, Gertrude the pig is eating the courier's bread.
+    face wren right
+    Wren: Gertrude. GERTRUDE. Show some respect.
+    walk isolde to holly_edge
+    clear isolde_here
+    wait 1
+    face wren left
+    > When you turn round, Meg Hedge is gone. Only the holly, a thread of grey wool, and a handkerchief in the mud.
+    give item fine_handkerchief
+    > Good linen, with a letter stitched in the corner in blue silk. You can't read embroidery. You can barely read writing.
+    Wren: A dead courier, a royal letter, a pig, and a woman who lies for fun. Best day I've had in three years.
+    Wren: And I STILL haven't been paid for the pig.
+    complete quest pig
+    set chapter1_done
+    notify Chapter 1 complete. Chapter 2, The Road, is being written.
+    save Rest a moment and save? (Chapter 1 complete)
 
 on dead_horse
     if flag courier_seen

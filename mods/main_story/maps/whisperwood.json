@@ -52,6 +52,18 @@
     "ravine": [
      2.5,
      8
+    ],
+    "holly_edge": [
+     30.0,
+     4.9
+    ],
+    "by_courier": [
+     32.4,
+     4.6
+    ],
+    "kit_head": [
+     30.9,
+     4.1
     ]
    },
    "screens": {
@@ -474,6 +486,18 @@
      "h": 1,
      "to": "brook",
      "spawn": "ravine"
+    },
+    {
+     "type": "npc",
+     "id": "isolde",
+     "name": "Meg Hedge",
+     "x": 30,
+     "y": 5,
+     "if": "flag isolde_here",
+     "event": "meg_talk",
+     "look": {
+      "sheet": "art/isolde.png"
+     }
     }
    ],
    "tiles": [

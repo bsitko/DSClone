@@ -156,8 +156,31 @@
         "Folded and refolded until the creases have gone soft. Your mother read it to you once, slowly, at the kitchen table. You haven't needed it read since.",
         "\"NOTICE OF DISTRAINT. Whereas the holding called Pickett's Farm, with its house, barn, two fields and one ox, stands in debt to the creditor named below...\"",
         "\"...the said holding is SEIZED in full settlement, and the tenants are to quit it by Michaelmas. By the bailiffs of the Northern Reach.\"",
+        "Underneath, very neat: \"Written fair, and the stock counted, by O. Tallow, clerk.\" He counted the ox twice. You remember, because he made her stand still for it.",
         "The creditor's name has been left blank. Only a seal: black wax, pressed with some beast. A boar, maybe. Or a very fat dog.",
         "Your father signed for it with an X, because by then he'd stopped arguing. He died that winter. You've never thrown it out."
+      ]
+    },
+    "cecily_letter": {
+      "name": "Cecily's Letter",
+      "type": "letter",
+      "desc": "Grey paper, a pale yellow ribbon. You've read it as far as \"sorry\". That was far enough.",
+      "text": [
+        "Cecily's hand, round and careful. She learned her letters off the priest the same winter your mother taught you yours. She was better at it. She was better at most things.",
+        "\"Wren. My father... says... we... cannot... marry... now... the farm...\"",
+        "\"...I am... so... sorry...\"",
+        "There's a lot more under that, smaller and faster, as if she was running out of candle. A word that might be \"unless\". A word that might be \"moon\".",
+        "You've never got past \"sorry\". You've never needed to. Sorry is the gist."
+      ]
+    },
+    "fine_handkerchief": {
+      "name": "A Fine Handkerchief",
+      "type": "letter",
+      "desc": "Meg Hedge dropped it in the mud by the cart. Too good for a maid. Much too good.",
+      "text": [
+        "Good linen, soft as a lamb's ear, with a little lace at the edge. Mud on one corner. Blood on another, not much.",
+        "In the clean corner, a letter stitched in blue silk, all curls and flourishes. Could be an I. Could be a J. Could be a snake.",
+        "It smells of something that isn't Mossbury. Lavender, maybe. Or money."
       ]
     },
     "proclamation": {
