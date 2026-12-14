@@ -40,23 +40,26 @@
     {
      "type": "sprite",
      "image": "art/post_station/decor_2.png",
-     "x": 163.5,
-     "y": 18.0,
-     "base_y": 89.6
+     "x": 163.0,
+     "y": 18.67,
+     "base_y": 89.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/post_station/decor_4.png",
-     "x": 158.5,
-     "y": 104.5,
-     "base_y": 153.6
+     "x": 158.33,
+     "y": 105.0,
+     "base_y": 153.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/post_station/decor_6.png",
-     "x": 155.5,
+     "x": 155.0,
      "y": 183.0,
-     "base_y": 217.6
+     "base_y": 217.6,
+     "scale": 0.33333
     },
     {
      "type": "decor",
@@ -76,8 +79,8 @@
      "x": 12,
      "y": 2,
      "glint_y": 50,
-     "baked": true,
-     "event": "queen_portrait"
+     "event": "queen_portrait",
+     "baked": true
     },
     {
      "type": "decor",
@@ -193,30 +196,34 @@
     {
      "type": "sprite",
      "image": "art/fennick_cottage/decor_2.png",
-     "x": 153.0,
-     "y": 9.0,
-     "base_y": 89.6
+     "x": 153.67,
+     "y": 9.67,
+     "base_y": 89.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/fennick_cottage/decor_3.png",
-     "x": 413.0,
-     "y": 44.0,
-     "base_y": 121.6
+     "x": 412.67,
+     "y": 44.33,
+     "base_y": 121.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/fennick_cottage/decor_5.png",
-     "x": 259.5,
-     "y": 146.0,
-     "base_y": 185.6
+     "x": 259.0,
+     "y": 146.33,
+     "base_y": 185.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/fennick_cottage/decor_6.png",
-     "x": 164.0,
-     "y": 199.0,
-     "base_y": 217.6
+     "x": 164.33,
+     "y": 199.33,
+     "base_y": 217.6,
+     "scale": 0.33333
     },
     {
      "type": "decor",
@@ -288,8 +295,8 @@
      "x": 5,
      "y": 6,
      "glint_y": 18,
-     "baked": true,
-     "event": "granny_chest"
+     "event": "granny_chest",
+     "baked": true
     },
     {
      "type": "warp",
@@ -344,23 +351,26 @@
     {
      "type": "sprite",
      "image": "art/nell_cottage/decor_2.png",
-     "x": 165.0,
-     "y": 9.0,
-     "base_y": 89.6
+     "x": 164.67,
+     "y": 9.67,
+     "base_y": 89.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/nell_cottage/decor_3.png",
-     "x": 413.0,
-     "y": 44.0,
-     "base_y": 121.6
+     "x": 412.67,
+     "y": 44.33,
+     "base_y": 121.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/nell_cottage/decor_6.png",
-     "x": 164.5,
+     "x": 165.0,
      "y": 189.0,
-     "base_y": 217.6
+     "base_y": 217.6,
+     "scale": 0.33333
     },
     {
      "type": "decor",
