@@ -130,9 +130,9 @@ def fields(tiles, R, wob, blur, mask, flow_from="north"):
     land_n = 1 - _shift((wet > 0.5).astype(np.float32), 14, 0, 1)
     northbank = np.clip(blur(land_n, 5) * 1.5, 0, 1) * inside
     shore = np.clip(1 - dist / 5.0, 0, 1) * inside
-    foam = np.clip((streak * 0.5 + 0.2) * moving * (shore * 0.9 + np.clip(1 - depth * 2.5, 0, 1) * 0.5) * (1 - fordsoft * 0.75), 0, 1)
-    below_fall = np.clip(blur(_shift(fall_h, 12, 0, 0), 9) * 2.2 - 0.3, 0, 1) * inside
-    foam = np.maximum(foam, below_fall * np.clip(streak * 0.4 + 0.75, 0, 1))
+    foam = np.clip((streak * 0.5 + 0.1) * np.clip(moving * 1.4 - 0.4, 0, 1) * (shore * 0.45 + np.clip(1 - depth * 2.5, 0, 1) * 0.3) * (1 - fordsoft * 0.8), 0, 1)
+    below_fall = np.clip(blur(_shift(fall_h, 10, 0, 0), 7) * 2.0 - 0.4, 0, 1) * inside
+    foam = np.maximum(foam, below_fall * np.clip(streak * 0.5 + 0.55, 0, 1))
     return dict(wet=wet, inside=inside, depth=depth, moving=moving, ty=ty, tx=tx, streak=streak,
                 ripple=ripple, foam=foam, northbank=northbank, shore=shore, below_fall=below_fall)
 
