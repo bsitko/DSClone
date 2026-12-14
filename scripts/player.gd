@@ -15,6 +15,9 @@ var cast_t := 0.0
 var hurt_t := 0.0
 var knock := Vector2.ZERO
 var frozen := false
+var script_to = null   # cut scenes walk Wren on their own
+var script_speed := 50.0
+var script_cb: Callable
 var light: PointLight2D
 # stamina: swings spend it, it refills after a short breather; an empty bar means a weak, slow flail
 const SWING_COST := 11.0
@@ -72,6 +75,9 @@ func _physics_process(delta: float) -> void:
 	_tick_stamina(delta)
 	sprite.modulate = Color(1, 0.5, 0.5) if hurt_t > 0.3 else Color.WHITE
 	sprite.visible = not (hurt_t > 0 and int(hurt_t * 20) % 2 == 0)
+	if script_to != null:
+		_script_step(delta)
+		return
 	if frozen or Game.in_dialogue or world.ui_blocking():
 		velocity = Vector2.ZERO
 		sprite.frame = facing * sprite.hframes
@@ -105,6 +111,34 @@ func _physics_process(delta: float) -> void:
 		sprite.position = dir_vec() * 3.0
 	else:
 		sprite.position = Vector2.ZERO
+
+func script_walk(to: Vector2, speed: float, cb: Callable) -> void:
+	script_to = to
+	script_speed = speed
+	script_cb = cb
+
+func script_face(f: int) -> void:
+	facing = f
+	sprite.frame = f * sprite.hframes
+
+## Walked by a cut scene: straight there, through anything, with the walk cycle.
+func _script_step(delta: float) -> void:
+	var to: Vector2 = script_to - global_position
+	if to.length() < 2.0:
+		global_position = script_to
+		script_to = null
+		anim_t = 0.0
+		sprite.frame = facing * sprite.hframes
+		_place_carry(0)
+		if script_cb.is_valid():
+			script_cb.call()
+		return
+	global_position += to.normalized() * min(to.length(), script_speed * delta)
+	facing = (2 if to.x < 0 else 3) if abs(to.x) > abs(to.y) else (1 if to.y < 0 else 0)
+	anim_t += delta * (script_speed / SPEED) * (11.0 if walk_frames() > 2 else 8.0)
+	var f := 1 + int(anim_t) % walk_frames()
+	sprite.frame = facing * sprite.hframes + f
+	_place_carry(f)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if frozen or Game.in_dialogue or world.ui_blocking():
