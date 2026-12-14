@@ -302,6 +302,11 @@ static func draw_entity(ci: CanvasItem, e: Dictionary, mod_id: String, tex_fn: C
 					return
 			ci.draw_circle(foot + Vector2(0, -8), 9, Color("8c372b"))
 		"chest", "dig", "crack", "bush":
+			var pic: String = str(e.get("art", ""))
+			if kind == "crack" and Palette.has(pic) and Palette.texture(pic) != null:
+				# a breakable boulder, barrel, crate or weak fence: its pre-rendered picture
+				ci.draw_texture_rect(Palette.texture(pic), Palette.rect(pic, x, y), false)
+				return
 			var name: String = kind
 			if kind == "crack" and e.get("style", "") == "cave":
 				name = "crack_cave"
