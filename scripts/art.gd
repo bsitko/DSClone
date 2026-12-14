@@ -3,10 +3,13 @@ extends RefCounted
 ## Every texture here can later be swapped for hand-made art: maps and packs only refer to names.
 
 const T := 32
-const KINDS := [".", "=", "~", "T", "h", "r", "w", "d", "f", "#", "_", "b", "R", "F", "p", "-", ",", "^", "v", "C", "O", "G", ":", "m"]
+const KINDS := [".", "=", "~", "T", "h", "r", "w", "d", "f", "#", "_", "b", "R", "F", "p", "-", ",", "^", "v", "C", "O", "G", ":", "m",
+	"k", "%", "L", "A", "n", "j", "W", "Y", "M", "S"]
 # X: interior wall, o: furniture; - flowing water, ^ cliff, v waterfall (a ford "," is walkable)
 # C castle wall, O castle tower, G gate (walk through), : paving, m shop window
-const SOLID := ["~", "T", "h", "r", "w", "d", "f", "#", "R", "X", "o", "-", "^", "v", "C", "O", "m"]
+# rocks: k stony ground, % scree, L bare rock (all walkable), A outcrop, n rocky slope (solid)
+# fences: f rail, j split-rail, W wattle, Y dry-stone wall; open ground: M meadow, S sand
+const SOLID := ["~", "T", "h", "r", "w", "d", "f", "#", "R", "X", "o", "-", "^", "v", "C", "O", "m", "A", "n", "j", "W", "Y"]
 const VARIANTS := 4
 
 const C := {
@@ -229,6 +232,85 @@ static func make_atlas() -> ImageTexture:
 						_fill(img, ox + 6, oy + 1, 20, T - 1, C.water_l)
 						for i in 8:
 							_fill(img, ox + r.randi_range(6, 24), oy + r.randi_range(0, 20), 1, r.randi_range(6, 12), C.water)
+				"k":  # stony ground: brown earth, stones poking through
+					_fill(img, ox, oy, T, T, Color("7a6448"))
+					_speckle(img, r, Color("5c4a34"), 60, ox, oy)
+					for i in 6:
+						var x := ox + r.randi_range(2, T - 6)
+						var y := oy + r.randi_range(2, T - 5)
+						_fill(img, x, y, 4, 3, C.stone)
+						_fill(img, x, y, 3, 1, C.stone_l)
+						_fill(img, x, y + 2, 4, 1, C.stone_d)
+					_speckle(img, r, C.grass_d, 8, ox, oy)
+				"%":  # scree: loose grey chips
+					_fill(img, ox, oy, T, T, Color("6c665c"))
+					for i in 40:
+						var x := ox + r.randi_range(0, T - 3)
+						var y := oy + r.randi_range(0, T - 3)
+						var col: Color = [C.stone, C.stone_l, Color("857a68"), C.stone_d][r.randi_range(0, 3)]
+						_fill(img, x, y, r.randi_range(2, 3), 2, col)
+				"L":  # bare rock: big pale slabs, dark joints, a little moss
+					_fill(img, ox, oy, T, T, Color("a39c8c"))
+					_speckle(img, r, Color("8e877a"), 50, ox, oy)
+					_speckle(img, r, Color("c2baa6"), 20, ox, oy)
+					var jx := r.randi_range(8, 22)
+					for y in T:
+						img.set_pixel(ox + clampi(jx + int(sin(y * 0.4 + v) * 2.0), 0, T - 1), oy + y, Color("3e382c"))
+					var jy := r.randi_range(8, 22)
+					for x in T:
+						img.set_pixel(ox + x, oy + clampi(jy + int(cos(x * 0.3 + v) * 2.0), 0, T - 1), Color("4c6a2a"))
+				"A", "n":  # rock outcrop / rocky slope: piled grey blocks over scree
+					_fill(img, ox, oy, T, T, Color("6c665c"))
+					_speckle(img, r, C.stone_d, 40, ox, oy)
+					for i in (4 if KINDS[k] == "A" else 7):
+						var w := r.randi_range(9, 15) if KINDS[k] == "A" else r.randi_range(5, 9)
+						var x := ox + r.randi_range(0, T - w)
+						var y := oy + r.randi_range(0, T - 10)
+						_fill(img, x, y, w, 9, C.stone)
+						_fill(img, x, y, w, 2, C.stone_l)
+						_fill(img, x, y + 7, w, 2, C.stone_d)
+					if KINDS[k] == "n":
+						_fill(img, ox, oy, T, 3, C.grass_d)
+				"j", "W", "Y":  # split-rail, wattle, dry-stone wall
+					_grass(img, ox, oy, r, 1)
+					match KINDS[k]:
+						"j":
+							for i in 4:
+								var y := oy + 10 + i * 4
+								for x in T:
+									img.set_pixel(ox + x, y + int((x % 16) / 4) * (1 if i % 2 == 0 else -1) / 2, Color("8e8676") if i % 2 == 0 else Color("6a6254"))
+						"W":
+							_fill(img, ox, oy + 9, T, 17, Color("6a4e32"))
+							for y in range(9, 26, 2):
+								for x in range(((y / 2) % 2) * 3, T, 6):
+									_fill(img, ox + x, oy + y, 3, 1, Color("8e6c48"))
+							for x in range(1, T, 6):
+								_fill(img, ox + x, oy + 6, 2, 21, Color("4a3624"))
+						"Y":
+							_fill(img, ox, oy + 8, T, 19, C.stone_d)
+							for row in 3:
+								var off := (row % 2) * 5
+								for x in range(-off, T, 10):
+									var x0: int = max(x + 1, 0)
+									var x1: int = min(x + 9, T)
+									if x1 > x0:
+										_fill(img, ox + x0, oy + 9 + row * 6, x1 - x0, 5, C.stone)
+										_fill(img, ox + x0, oy + 9 + row * 6, x1 - x0, 1, C.stone_l)
+							_speckle(img, r, C.grass_d, 6, ox, oy + 8, T, 4)
+				"M":  # meadow: long grass and flowers
+					_grass(img, ox, oy, r, 3)
+					for i in 14:
+						var x := ox + r.randi_range(0, T - 1)
+						var y := oy + r.randi_range(4, T - 1)
+						_fill(img, x, y - 4, 1, 4, C.grass_l if i % 2 else Color("b8b05a"))
+					_speckle(img, r, C.flower1, 4, ox, oy)
+					_speckle(img, r, C.flower4, 3, ox, oy)
+					_speckle(img, r, C.flower3, 3, ox, oy)
+				"S":  # sandy ground
+					_fill(img, ox, oy, T, T, Color("cdb88e"))
+					_speckle(img, r, Color("b09a70"), 60, ox, oy)
+					_speckle(img, r, Color("e2d2aa"), 40, ox, oy)
+					_speckle(img, r, C.grass_d, 5, ox, oy)
 				"p":  # flower bed
 					_grass(img, ox, oy, r, 3)
 					_speckle(img, r, C.flower2, 10, ox + 4, oy + 4, 24, 24)

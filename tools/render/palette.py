@@ -17,6 +17,8 @@ import trees
 import furn  # registers furniture in kit.DECOR
 import castle
 castle.register(kit.DECOR)
+import rocks
+import fences
 
 args = [a for a in sys.argv[1:] if not a.endswith('.py')]
 if "--" in sys.argv:
@@ -31,7 +33,8 @@ os.makedirs(OUT, exist_ok=True)
 SIZE = {"hearth": (3, 1), "bar_counter": (5, 1), "shelves": (5, 1), "trestle_table": (3, 1), "stairs": (2, 3),
         "bed": (2, 2), "trough": (2, 1), "pigeonholes": (4, 1), "post_counter": (4, 1), "loom": (2, 1),
         "stall": (2, 1), "waterwheel": (2, 2), "cave_mouth": (3, 2), "cart": (2, 1), "laundry": (2, 1), "cart_wrecked": (2, 1), "house": (6, 3),
-        "house_shop": (4, 3), "castle_wall": (3, 1), "castle_tower": (2, 2), "castle_gate": (4, 1), "fountain": (3, 3)}
+        "house_shop": (4, 3), "castle_wall": (3, 1), "castle_tower": (2, 2), "castle_gate": (4, 1), "fountain": (3, 3),
+        "fence_split_rail": (3, 1), "fence_wattle": (3, 1), "wall_drystone": (3, 1)}
 SIZED = {"hearth", "bar_counter", "shelves", "trestle_table", "stairs", "bed", "trough", "pigeonholes", "post_counter", "loom"}
 INDOOR = {"hearth", "bar_counter", "shelves", "trestle_table", "stool", "stairs", "bed",
           "chamber_pot", "bottles", "trapdoor", "hatch", "clothes_chest", "trough", "pigeonholes", "post_counter",
@@ -74,7 +77,21 @@ def build(name):
     if name.startswith("tree_"):
         return trees.make(name, AX + 0.5, AY + 0.7, name[5:], size=0.95, seed=AX * 31 + AY)
     if name == "boulder":
-        return kit.rock(AX + 0.5, AY + 0.6, 0.45, seed=3)
+        return rocks.boulder(AX, AY, 3)
+    if name == "outcrop":
+        # one tile of outcrop, as drafts show each A tile: a plinth with a block or two on it
+        objs = []
+        rocks.outcrops(["." * 3, ".A.", "." * 3], lambda n, o, b: objs.extend(o))
+        dx, dy = AX - 1, AY - 1
+        for o in objs:
+            o.location.x += dx
+            o.location.y -= dy * K
+        return objs
+    if name in ("fence_split_rail", "fence_wattle", "wall_drystone"):
+        fn = {"fence_split_rail": fences.split_rail, "fence_wattle": fences.wattle, "wall_drystone": fences.drystone}[name]
+        return fn((AX + 0.1, AY + 0.6), (AX + 2.9, AY + 0.6), seed=4)
+    if name in fences.WEAK:
+        return fences.breakable(name, AX, AY)
     if name == "fence":
         return kit.fence_line((AX + 0.1, AY + 0.6), (AX + 2.9, AY + 0.6), seed=4)
     if name == "fountain":
@@ -86,7 +103,8 @@ def build(name):
 
 
 def names():
-    out = ["house", "house_timber", "house_shop", "castle_wall", "castle_tower", "castle_gate", "tree_oak", "tree_beech", "tree_birch", "boulder", "fence"]
+    out = ["house", "house_timber", "house_shop", "castle_wall", "castle_tower", "castle_gate", "tree_oak", "tree_beech", "tree_birch", "boulder", "fence",
+           "outcrop", "fence_split_rail", "fence_wattle", "wall_drystone"] + list(fences.WEAK)
     out += sorted(k for k in kit.DECOR if k not in ("sign",)) + ["sign"]
     return out
 
@@ -96,6 +114,8 @@ def group(name):
         return "Buildings"
     if name.startswith("castle_"):
         return "Castle"
+    if name in ("outcrop",) or name.startswith("weak_") or name.startswith("fence_") or name == "wall_drystone":
+        return "Rocks and fences"
     if name.startswith("tree_") or name in ("boulder", "fence", "bush_small", "stump", "log", "mushrooms", "rock",
                                              "sunflower", "flower_pot", "flower_box", "crystal", "bones", "waterwheel", "cave_mouth"):
         return "Nature"

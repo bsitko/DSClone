@@ -72,8 +72,8 @@
  "boulder": {
   "group": "Nature",
   "h": 1,
-  "ox": -4,
-  "oy": 5,
+  "ox": -5,
+  "oy": 2,
   "w": 1
  },
  "bush_small": {
@@ -180,6 +180,20 @@
   "ox": -2,
   "oy": -31,
   "w": 1
+ },
+ "fence_split_rail": {
+  "group": "Rocks and fences",
+  "h": 1,
+  "ox": 4,
+  "oy": -17,
+  "w": 3
+ },
+ "fence_wattle": {
+  "group": "Rocks and fences",
+  "h": 1,
+  "ox": 4,
+  "oy": -16,
+  "w": 3
  },
  "flower_box": {
   "group": "Nature",
@@ -291,6 +305,13 @@
   "h": 1,
   "ox": 14,
   "oy": 32,
+  "w": 1
+ },
+ "outcrop": {
+  "group": "Rocks and fences",
+  "h": 1,
+  "ox": -23,
+  "oy": -8,
   "w": 1
  },
  "pigeonholes": {
@@ -461,12 +482,47 @@
   "oy": 10,
   "w": 1
  },
+ "wall_drystone": {
+  "group": "Rocks and fences",
+  "h": 1,
+  "ox": -7,
+  "oy": -8,
+  "w": 3
+ },
  "waterwheel": {
   "group": "Nature",
   "h": 2,
   "ox": -29,
   "oy": -53,
   "w": 2
+ },
+ "weak_fence": {
+  "group": "Rocks and fences",
+  "h": 1,
+  "ox": -6,
+  "oy": -30,
+  "w": 1
+ },
+ "weak_split_rail": {
+  "group": "Rocks and fences",
+  "h": 1,
+  "ox": -13,
+  "oy": 21,
+  "w": 1
+ },
+ "weak_wall": {
+  "group": "Rocks and fences",
+  "h": 1,
+  "ox": -14,
+  "oy": -4,
+  "w": 1
+ },
+ "weak_wattle": {
+  "group": "Rocks and fences",
+  "h": 1,
+  "ox": -2,
+  "oy": -14,
+  "w": 1
  },
  "well": {
   "group": "Props",

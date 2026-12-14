@@ -345,7 +345,7 @@ func _draw_cast_shadows() -> void:
 		return  # shadows are already baked into the render
 	var shade := Color(0.08, 0.05, 0.14, 0.26)
 	var soft := Color(0.08, 0.05, 0.14, 0.12)
-	var tall := ["h", "w", "d", "m", "#", "C", "O"]
+	var tall := ["h", "w", "d", "m", "#", "C", "O", "n"]   # (outcrops A are palette pieces with their own shadow)
 	for y in map_size.y:
 		var row: String = tiles[y]
 		for x in map_size.x:
@@ -370,7 +370,7 @@ func _draw_cast_shadows() -> void:
 				_cast_oval(Vector2(px + 20, py + T + 1), Vector2(15, 6))
 			elif ch == "T" and right_open:
 				_cast_oval(Vector2(px + T + 4, py + 26), Vector2(9, 5))
-			if ch == "f" and below_open:
+			if ch in ["f", "j", "W", "Y"] and below_open:
 				cast.draw_rect(Rect2(px + 3, py + 27, T, 4), soft)
 			if ch == "~" and above != "~" and above != "#":
 				cast.draw_rect(Rect2(px, py, T, 4), Color(0.05, 0.2, 0.3, 0.25))  # bank edge
