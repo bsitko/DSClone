@@ -8,7 +8,12 @@ var out := "user://shots"
 func snap(name: String, frames := 1) -> void:
 	for i in 8:
 		await get_tree().process_frame
+	main.world.water_clock_manual = frames > 1
 	for f in frames:
+		if frames > 1:
+			main.world.water_clock = f / 15.0
+			(main.world.water_fx.material as ShaderMaterial).set_shader_parameter("now", main.world.water_clock)
+			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		var img := get_viewport().get_texture().get_image()
 		img.save_png("%s/%s.png" % [out, name if frames == 1 else "%s_f%02d" % [name, f]])
@@ -29,8 +34,7 @@ func _ready() -> void:
 	main = load("res://scripts/main.gd").new()
 	add_child(main)
 	Mods.enabled = {"main_story": true, "lost_sock": false}
-	main.new_game()
-	Game.end_dialogue()
+	main.play_at("brook:north")      # a fresh game without the opening scene
 	await get_tree().process_frame
 	var only := OS.get_environment("SHOTS")
 	var shots := [["brook_meadow", "brook", 15.5, 3.0], ["old_mill", "brook", 22.0, 8.8], ["bramble_falls", "brook", 46.0, 7.0],

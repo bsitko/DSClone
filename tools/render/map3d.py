@@ -427,6 +427,9 @@ def wt_scene():
         bx, by, _ = kit.W_(fx, fy)
         sz = r.uniform(0.04, 0.12)
         objs.append(ball((bx, by, -0.1), sz, kit.M("stone"), scale=(1.4, 1.1, 0.45), subdiv=2, displace=0.0))
+    if any("_" in row for row in tiles):
+        objs.append(wt.water_plane(bpy, W, H, K, 0.012, wt.water_material(bpy, to_image, WF, lin)))
+        return objs        # underground: a still, dark pool, no reeds or lilies
     # reeds and rushes along still water and slow banks; lily pads out on the pond
     reeds = [wt.reed(bpy, mesh_from, vcol_mat, lin, "reedproto%d" % k, 90 + k, n=r.randint(10, 18), height=r.uniform(0.7, 1.0)) for k in range(5)]
     for rd in reeds:

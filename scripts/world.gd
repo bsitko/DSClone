@@ -39,6 +39,8 @@ var backdrop: Texture2D
 var draft := false
 var ground: Node2D
 var water_fx: Sprite2D      # moving water over the ground picture (see shaders/water.gdshader)
+var water_clock := 0.0
+var water_clock_manual := false   # tests step the water's clock themselves
 var cast: Node2D
 var entities: Node2D
 var player
@@ -542,6 +544,11 @@ func _cue_spot(a: Dictionary):
 
 func world_ready() -> bool:
 	return player != null and not sliding
+
+func _process(delta: float) -> void:
+	if water_fx.visible and not water_clock_manual:
+		water_clock += delta
+		(water_fx.material as ShaderMaterial).set_shader_parameter("now", water_clock)
 
 func _physics_process(_delta: float) -> void:
 	if player == null or map.is_empty():
