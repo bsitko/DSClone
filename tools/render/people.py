@@ -90,6 +90,46 @@ PEOPLE = {
                           tails=0.3, height=0.86, girth=1.1, hairdo="bald"),
 }
 
+# The court and the war: the King, the Queen, Lord Edric Varne and his men, and the Queen's knights.
+# Royal colors are the Queen's blue and gold; Varne's are black and blood red with a pale boar badge.
+PEOPLE.update({
+    # the King (old Osric in a flashback, or a living king): long crimson robe, ermine collar and mantle, crown, grey beard
+    "king": dict(skin="#dcaa8a", hair="#bfb8ae", eyes="#2a2420", beard="#cfc8bc", coat="#7a1e22", trim="#c9a040", shirt="#e6dcc6",
+                 legs="#3a2a2e", boots="#2a1c14", belt="#5a3418", mantle="#2c3a6a", fur="#efe9dc", crown="#b01a2a",
+                 tails=0.95, flare=0.1, height=1.0, girth=1.12, hairdo="long"),
+    # the Queen: deep blue gown, gold girdle, ermine collar, crown over a white veil-cap
+    "queen": dict(skin="#e8c2a2", hair="#5a3a22", eyes="#2a2420", coat="#2f4a7a", trim="#c9a040", shirt="#ece4d4",
+                  legs="#2f4a7a", boots="#2a1c14", belt="#c9a040", mantle="#5a2030", fur="#efe9dc", crown="#2a5ab0", coif=True,
+                  tails=0.97, flare=0.12, height=0.95, girth=0.95, hairdo="bun"),
+    # Lord Edric Varne, the rival claimant: black doublet, blood-red sleeves and hose, black fur-collared cloak,
+    # close dark beard, a lord's sword
+    "edric": dict(skin="#d4a684", hair="#1e1612", eyes="#2a2018", beard="#4a3428", coat="#1e1c1e", trim="#7a1a1a", shirt="#d8d0c0",
+                  legs="#5a1818", boots="#16100c", belt="#2a1a10", mantle="#141214", fur="#3a2e26", tabard="#1e1c1e", charge="#d8cfc0",
+                  tails=0.4, height=1.06, girth=1.02, hairdo="short", sword=True),
+    # a black boar knight: mail and plate, black-and-red tabard with the pale badge, open bascinet, sword and shield
+    "boar_knight": dict(skin="#c99a78", hair="#2a1e16", eyes="#2a2018", coat="#80858c", trim="#5a1818",
+                        shirt="#d8ccb0", legs="#6a6e74", boots="#1e1610", belt="#2a1a10", tabard="#1a181a", charge="#d8cfc0",
+                        mail=True, plate=True, steel="#8c9198", bascinet=True, shield=("#1a181a", "#7a1a1a"), sword=True,
+                        tails=0.42, height=1.06, girth=1.1, hairdo="bald"),
+    # one of Varne's men-at-arms: padded gambeson, kettle hat, black tabard, a sword
+    "varne_man": dict(skin="#d2a07a", hair="#4a3424", eyes="#2a2018", beard="#4a3424", coat="#6e6250", trim="#4a4234",
+                      shirt="#d8ccb0", legs="#3e3630", boots="#2a1e14", belt="#2a1a10", tabard="#1e1c1e", charge="#8a1e1e",
+                      helmet=True, sword=True, tails=0.36, height=1.0, girth=1.08, hairdo="short"),
+    # Varne's bailiff, the debt collector who took the Pickett farm: sober black-brown coat, felt cap, ash staff, keys
+    "bailiff": dict(skin="#d8ae8e", hair="#5a5048", eyes="#2a2420", coat="#3a2e28", trim="#1e1a18", shirt="#d8d0c0",
+                    legs="#2e2824", boots="#1a120c", belt="#2a1a10", felt="#1e1a1a", keys=True, cudgel=True,
+                    tails=0.62, height=1.02, girth=1.14, hairdo="short"),
+    # a knight of the Queen: bright plate over mail, blue tabard with a gold badge, open bascinet, sword and shield
+    "queen_knight": dict(skin="#e0b494", hair="#8a6a42", eyes="#2a2018", coat="#8c9198", trim="#c9a040", shirt="#d8ccb0",
+                         legs="#7a7e84", boots="#2a1c12", belt="#3a2616", tabard="#2f4a7a", charge="#d9b24a",
+                         mail=True, plate=True, steel="#c4cad2", bascinet=True, shield=("#2f4a7a", "#d9b24a"), sword=True,
+                         tails=0.42, height=1.05, girth=1.08, hairdo="bald"),
+    # a royal man-at-arms: blue and gold tabard over a gambeson, kettle hat, sword
+    "royal_guard": dict(skin="#c68e63", hair="#2b1f1a", eyes="#2a2018", coat="#a89a7a", trim="#7a6e54", shirt="#d8ccb0",
+                        legs="#3a3430", boots="#33241a", belt="#3a2616", tabard="#2f4a7a", charge="#d9b24a", helmet=True, sword=True,
+                        tails=0.34, height=1.0, girth=1.05, hairdo="short"),
+})
+
 # ---------------------------------------------------------------- poses
 # Angles in radians. Legs: thigh swing forward (+) / back (-), knee bend. Arms: shoulder swing
 # forward (+), elbow bend, and how far the arm lifts out sideways.
@@ -188,6 +228,8 @@ def build(p, pose, uid):
     skin = M("skin", "skin", rough=0.7, scale=3, var=0.15, bump=0.0)
     coat = M("coat", "coat", rough=0.95, scale=7, var=0.4, bump=0.35, bump_scale=70)
     folds = M("folds", "coat", rough=0.95, scale=9, var=0.6, bump=0.6, bump_scale=70, grain='X')
+    if p.get("mail"):   # a mail hauberk instead of a cloth coat: dull riveted rings
+        coat = folds = M("mail", "coat", rough=0.5, metal=0.85, scale=90, var=0.55, bump=1.0, bump_scale=260)
     shirt = M("shirt", "shirt", rough=0.9, scale=8, var=0.25, bump=0.2, bump_scale=90)
     trim = M("trim", "trim", rough=0.9, scale=5, var=0.3, bump=0.1)
     legs_m = M("legs", "legs", rough=0.9, scale=6, var=0.35, bump=0.2)
@@ -224,11 +266,12 @@ def build(p, pose, uid):
     # coat tails: a flared skirt below the belt
     tl = p["tails"] * h
     bot = j["pelvis"].z - tl
-    t = cyl((0, 0.01, (j["pelvis"].z + 0.06 + bot) / 2), 0.17 * g + tl * 0.3, j["pelvis"].z + 0.06 - bot, folds,
+    fl = p.get("flare", 0.3)   # how much the skirt widens toward the hem
+    t = cyl((0, 0.01, (j["pelvis"].z + 0.06 + bot) / 2), 0.17 * g + tl * fl, j["pelvis"].z + 0.06 - bot, folds,
             r2=0.17 * g, verts=28)
     t.scale = (1.0, 0.78, 1.0)
     objs.append(t)
-    hem = cyl((0, 0.01, bot + 0.02), 0.172 * g + tl * 0.3, 0.03, trim, verts=28)
+    hem = cyl((0, 0.01, bot + 0.02), 0.172 * g + tl * fl, 0.03, trim, verts=28)
     hem.scale = (1.0, 0.8, 1.0)
     objs.append(hem)
     bz = j["pelvis"].z + 0.06
@@ -352,6 +395,38 @@ def build(p, pose, uid):
         im = tex_mat("helm", "#9aa0a8", "#4e535a", rough=0.35, metal=1.0, var=0.4, bump=0.1)
         objs.append(ball((0, head.y + 0.02, hz + 0.06), R * 1.12, im, scale=(1.0, 1.0, 0.8), subdiv=3))
         objs.append(cyl((0, head.y + 0.02, hz + 0.05), R * 1.6, 0.025, im, verts=28))
+    if p.get("bascinet"):   # a pointed open-faced bascinet; the mail aventail hangs from it (added below)
+        im = tex_mat("bascinet", "#a9afb6", "#4e535a", rough=0.3, metal=1.0, var=0.4, bump=0.1)
+        objs.append(lathe((0, head.y + 0.025, hz + 0.03), [(R * 1.14, 0.0), (R * 1.13, 0.07), (R * 0.95, 0.15), (R * 0.6, 0.22),
+                                                            (R * 0.25, 0.27), (0.01, 0.3)], im, verts=28))
+        objs.append(cyl((0, head.y + 0.025, hz + 0.045), R * 1.17, 0.03, tex_mat("helm_rim", "#6e7278", rough=0.4, metal=1.0, var=0.3, bump=0),
+                        verts=28))
+        # mail around the cheeks, chin and throat, open in front for the face
+        am = tex_mat("aventail" + uid, p["coat"] if p.get("mail") else "#7c8086", "#3a3c40", rough=0.5, metal=0.85, scale=90,
+                     var=0.55, bump=1.0, bump_scale=260)
+        av = cyl((0, head.y + 0.02, hz - 0.08), R * 1.13, 0.26, am, r2=R * 1.15, verts=28)
+        cut = box((0, head.y - R * 0.9, hz - 0.04), (0.2, R * 1.2, 0.2), am)
+        mod = av.modifiers.new("cut", 'BOOLEAN')
+        mod.object = cut
+        mod.operation = 'DIFFERENCE'
+        bpy.context.view_layer.objects.active = av
+        bpy.ops.object.modifier_apply(modifier="cut")
+        bpy.data.objects.remove(cut, do_unlink=True)
+        objs.append(av)
+    if "crown" in p:     # a gold circlet with fleurons, set with a few stones
+        gold = tex_mat("crown_gold", "#f2c650", "#9a6e1a", rough=0.22, metal=1.0, scale=3, var=0.3, bump=0)
+        gem = tex_mat("crown_gem", p["crown"], rough=0.1, var=0.1, bump=0)
+        cz0 = hz + (0.07 if "felt" in p else 0.085)
+        bpy.ops.mesh.primitive_torus_add(location=(0, head.y + 0.025, cz0), major_radius=R * 0.98, minor_radius=0.011)
+        o = bpy.context.object
+        o.scale = (1.0, 1.0, 1.5)
+        objs.append(smooth(assign(o, gold)))
+        for i in range(8):
+            a = i * math.tau / 8
+            x, y = math.sin(a) * R * 1.0, head.y + 0.025 - math.cos(a) * R * 1.0
+            objs.append(ball((x, y, cz0 + 0.03), 0.013, gold, scale=(1.0, 1.0, 2.0), subdiv=2))
+            if i % 2 == 0:
+                objs.append(ball((x * 1.03, (y - head.y - 0.025) * 1.03 + head.y + 0.025, cz0), 0.009, gem, subdiv=2))
     # realistic proportions: shrink everything on the head around its center
     k = 0.84
     for o in objs[head_start:]:
@@ -403,6 +478,76 @@ def build(p, pose, uid):
         blade = limb(tuple(H + d * 0.08), tuple(H + d * 0.68), 0.055, 0.012, steel, verts=4)
         blade.scale = (1.0, 0.4, 1.0)
         objs.append(blade)
+    if p.get("bascinet"):   # the mail aventail: a mail cape from the helmet's rim over the shoulders
+        am = bpy.data.materials["aventail" + uid]
+        av = cyl((0, n.y + 0.01, n.z - 0.02), 0.24 * g, 0.16, am, r2=0.1, verts=28)
+        av.scale = (1.0, 0.75, 1.0)
+        objs.append(av)
+    if p.get("plate"):      # plate harness pieces over the mail: breastplate, pauldrons, couters, vambraces, greaves
+        pm = tex_mat("plate" + uid, p.get("steel", "#b8bec6"), "#50555c", rough=0.28, metal=1.0, scale=3, var=0.35, bump=0.05)
+        bp = ball((0, j["chest"].y - 0.035, j["chest"].z - 0.04), 0.19 * g, pm, scale=(1.0, 0.72, 1.15), subdiv=3)
+        bp.rotation_euler = (-pose["lean"], 0, 0)
+        objs.append(bp)
+        for s, sx in (("L", -1), ("R", 1)):
+            sh = j["sh" + s]
+            objs.append(ball(tuple(sh + Vector((sx * 0.015, 0, 0.01))), 0.08 * g, pm, scale=(1.0, 1.1, 0.7), subdiv=3))
+            objs.append(ball(tuple(j["el" + s]), 0.06 * g, pm, subdiv=2))
+            objs.append(limb(tuple(j["el" + s].lerp(j["wr" + s], 0.15)), tuple(j["wr" + s]), 0.064 * g, 0.056 * g, pm, verts=14))
+            objs.append(limb(tuple(j["knee" + s].lerp(j["ankle" + s], 0.12)), tuple(j["ankle" + s].lerp(j["knee" + s], 0.28)),
+                             0.074 * g, 0.066 * g, pm, verts=14))
+            objs.append(ball(tuple(j["knee" + s] + Vector((0, -0.03, 0))), 0.066 * g, pm, scale=(1.0, 0.9, 1.1), subdiv=2))
+            # a gauntlet cuff over the hand
+            objs.append(limb(tuple(j["wr" + s] - j["fore" + s] * 0.01), tuple(j["wr" + s] + j["fore" + s] * 0.05),
+                             0.05, 0.044, pm, verts=12))
+    if "charge" in p and "tabard" in p:   # the badge sewn on the tabard, chest and back (a pale shield shape)
+        cm = tex_mat("charge" + uid, p["charge"], rough=0.85, scale=8, var=0.3, bump=0.2)
+        for sy in (-1, 1):
+            o = box((0, sy * (0.13 * g + 0.025), j["chest"].z - 0.04), (0.13, 0.012, 0.15), cm, rot=(sy * 0.08, 0, 0))
+            objs.append(o)
+            objs.append(ball((0, sy * (0.13 * g + 0.025), j["chest"].z - 0.115), 0.065, cm, scale=(1.0, 0.18, 0.7), subdiv=2))
+    if "mantle" in p:       # a long cloak from the shoulders to the heels, with a fur collar
+        mm = M("mantle", "mantle", rough=0.9, scale=7, var=0.4, bump=0.45, bump_scale=70, grain='Z')
+        back = cyl((0, n.y + 0.1, (n.z - 0.02 + 0.08) / 2), 0.36 * g, n.z - 0.1, mm, r2=0.2 * g, verts=32)
+        back.scale = (1.0, 0.55, 1.0)
+        objs.append(back)
+        # cut the front open: the cloak shows only behind and at the sides (a thin front panel would hide the clothes)
+        bpy.ops.object.select_all(action='DESELECT')
+        cut = box((0, n.y - 0.25, (n.z + 0.08) / 2), (0.4 * g, 0.5, n.z + 0.2), mm)
+        mod = back.modifiers.new("cut", 'BOOLEAN')
+        mod.object = cut
+        mod.operation = 'DIFFERENCE'
+        bpy.context.view_layer.objects.active = back
+        bpy.ops.object.modifier_apply(modifier="cut")
+        bpy.data.objects.remove(cut, do_unlink=True)
+        if "fur" in p:
+            fm = M("fur", "fur", rough=1.0, scale=60, var=0.5, bump=0.9, bump_scale=120, grain='Z')
+            fc = cyl((0, n.y + 0.02, n.z - 0.05), 0.26 * g, 0.12, fm, r2=0.12, verts=28)
+            fc.scale = (1.0, 0.78, 1.0)
+            objs.append(fc)
+            for i in range(9):   # ermine tails: little dark flecks in the white fur
+                a = (i - 4) * 0.34
+                objs.append(ball((math.sin(a) * 0.235 * g, n.y + 0.02 - math.cos(a) * 0.18 * g, n.z - 0.09 + (i % 2) * 0.04),
+                                 0.012, tex_mat("ermine", "#1a1614", var=0.1, bump=0), scale=(0.7, 0.7, 1.6), subdiv=1))
+    if "shield" in p:       # a heater shield on the left forearm, painted in the wearer's colors
+        field, ch = p["shield"]
+        sm = tex_mat("shield" + uid, field, rough=0.7, scale=5, var=0.35, bump=0.2)
+        cm = tex_mat("shield_ch" + uid, ch, rough=0.7, scale=5, var=0.3, bump=0.1)
+        w, f = j["wrL"], j["foreL"]
+        c = w - f * 0.12 + Vector((-0.07, 0, 0))
+        yaw = math.atan2(f.y, f.z)
+        sh = box(tuple(c), (0.03, 0.3, 0.36), sm, rot=(-yaw + math.pi, 0, 0))
+        objs.append(smooth(sh, 1))
+        tip = ball(tuple(c), 0.2, sm, scale=(0.12, 0.75, 1.0), subdiv=2)
+        tip.rotation_euler = (-yaw + math.pi, 0, 0)
+        objs.append(tip)
+        bar = box(tuple(c + Vector((-0.022, 0, 0))), (0.012, 0.08, 0.3), cm, rot=(-yaw + math.pi, 0, 0))
+        objs.append(bar)
+    if p.get("cudgel"):     # a bailiff's ash staff with an iron-shod head, in the right hand
+        wood = tex_mat("cudgel", "#7a5a38", "#3e2a18", rough=0.6, scale=40, grain='Z', bump=0.3)
+        H = j["handR"]
+        d = rot_x(j["foreR"], -1.1).normalized()
+        objs.append(limb(tuple(H - d * 0.12), tuple(H + d * 0.55), 0.022, 0.03, wood))
+        objs.append(ball(tuple(H + d * 0.56), 0.04, tex_mat("iron", "#4a4743", "#24221f", rough=0.4, metal=0.8, var=0.4, bump=0.1), subdiv=2))
     return objs
 
 

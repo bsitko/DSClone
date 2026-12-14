@@ -135,6 +135,12 @@ func _ready() -> void:
 				l.position = Vector2(0, -sz.y * 0.7)
 				l.name = "Light"
 				add_child(l)
+	if kind == "decor" and int(e.get("h", 1)) > 1 and collision_layer != 0 and not DecorArt.WALKABLE.has(str(e.get("art", ""))) and not str(e.get("art", "")) in ["stairs", "trapdoor", "hatch"]:
+		# a big piece (a fountain, a bed): solid over its whole footprint, not just its front edge
+		var fw := float(e.get("w", 1))
+		var fh := float(e.get("h", 1))
+		rect.size = Vector2(fw * 32.0 - 6.0, fh * 32.0 - 12.0)
+		shape.position = Vector2((fw - 1.0) * 16.0, -24.0 + fh * 16.0 - 2.0)
 	shape.shape = rect
 	add_child(shape)
 	if e.get("baked", false) and world.backdrop:

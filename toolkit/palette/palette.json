@@ -41,6 +41,20 @@
   "oy": 18,
   "w": 1
  },
+ "bench_back": {
+  "group": "Props",
+  "h": 1,
+  "ox": -15,
+  "oy": -12,
+  "w": 1
+ },
+ "bench_stone": {
+  "group": "Props",
+  "h": 1,
+  "ox": -15,
+  "oy": 16,
+  "w": 1
+ },
  "bones": {
   "group": "Nature",
   "h": 1,
@@ -89,6 +103,27 @@
   "ox": -91,
   "oy": -38,
   "w": 2
+ },
+ "castle_gate": {
+  "group": "Castle",
+  "h": 1,
+  "ox": -21,
+  "oy": -333,
+  "w": 4
+ },
+ "castle_tower": {
+  "group": "Castle",
+  "h": 2,
+  "ox": -34,
+  "oy": -359,
+  "w": 2
+ },
+ "castle_wall": {
+  "group": "Castle",
+  "h": 1,
+  "ox": -16,
+  "oy": -251,
+  "w": 3
  },
  "cauldron": {
   "group": "Props",
@@ -160,6 +195,13 @@
   "oy": 9,
   "w": 1
  },
+ "fountain": {
+  "group": "Props",
+  "h": 3,
+  "ox": -3,
+  "oy": -3,
+  "w": 3
+ },
  "hatch": {
   "group": "Furniture",
   "h": 1,
@@ -187,6 +229,13 @@
   "ox": -43,
   "oy": -153,
   "w": 6
+ },
+ "house_shop": {
+  "group": "Buildings",
+  "h": 3,
+  "ox": -42,
+  "oy": -153,
+  "w": 4
  },
  "house_timber": {
   "group": "Buildings",

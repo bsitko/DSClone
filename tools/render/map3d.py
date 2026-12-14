@@ -19,6 +19,8 @@ import kit
 import trees
 import furn
 import water as wt
+import castle
+castle.register(kit.DECOR)
 import time
 T0 = time.time()
 def log(*a):
@@ -89,6 +91,9 @@ rng = np.random.default_rng(3)
 yy, xx = np.mgrid[0:H * R, 0:W * R] / R
 wob = sum(np.sin(xx * f + rng.uniform(0, 6)) * np.cos(yy * f * 0.8 + rng.uniform(0, 6)) for f in (1.7, 3.1, 5.3)) * 0.12
 path = np.clip((blur(mask("=b"), 6) - 0.5 + wob) * 3 + 0.5, 0, 1)
+# flagstone paving (town squares, courtyards): crisp edges with a slightly ragged border
+pave = np.clip((blur(mask(":G"), 2) - 0.5 + wob * 0.35) * 6 + 0.5, 0, 1)
+path = path * (1 - pave)
 # ponds, streams, fords, cliffs and waterfalls: see water.py
 HAS_WATER = any(c in row for row in tiles for c in wt.WET + wt.FALL)
 WF = wt.fields(tiles, R, wob, blur, mask, mp.get("flow_from", "north")) if HAS_WATER else None
@@ -124,7 +129,7 @@ def blobs(n, rmin, rmax, seed):
         m = np.maximum(m, np.clip((1 - d) * 3, 0, 1))
     return m
 near = np.clip(blur(np.maximum(mask("=bd"), mask("rhw") * 0.5), 20) * 3, 0, 1)
-dirt = np.clip(blobs(int(W * H / 18), 0.3, 0.9, 11) * (0.35 + near) + np.clip(blur(path, 10) * 1.6 - 0.2, 0, 1) * 0.45, 0, 1) * (1 - path) * (1 - np.clip(wetm * 2, 0, 1)) * (1 - cliffm)
+dirt = (1 - pave) * np.clip(blobs(int(W * H / 18), 0.3, 0.9, 11) * (0.35 + near) + np.clip(blur(path, 10) * 1.6 - 0.2, 0, 1) * 0.45, 0, 1) * (1 - path) * (1 - np.clip(wetm * 2, 0, 1)) * (1 - cliffm)
 # tufts gather where mowers and feet don't reach: tree roots, flower beds, fences, walls, props
 feat = mask("Tpf") + mask("rhw") * 0.6
 for _e in mp.get("entities", []):
@@ -207,11 +212,59 @@ rut_c, _ = ramp(12, "#5a4428", "#7a6040")
 col = mix(img_node(to_image("rut", np.clip(rut * 0.8 + puddle * 0.9, 0, 1))), col, rut_c)
 col = mix(img_node(to_image("bank", bank)), col, mud_c)
 col = mix(img_node(to_image("cave", cave)), col, cave_c)
+pave_h = None
+if pave.any():
+    # flagstones laid in courses, each stone its own tone, dark gritty joints with a little moss
+    pg = nt.nodes.new("ShaderNodeNewGeometry")
+    pw = nt.nodes.new("ShaderNodeTexNoise"); pw.inputs["Scale"].default_value = 1.6
+    nt.links.new(pg.outputs["Position"], pw.inputs["Vector"])
+    psc = nt.nodes.new("ShaderNodeVectorMath"); psc.operation = 'SCALE'; psc.inputs[3].default_value = 0.07
+    nt.links.new(pw.outputs["Color"], psc.inputs[0])
+    pad = nt.nodes.new("ShaderNodeVectorMath"); pad.operation = 'ADD'
+    nt.links.new(pg.outputs["Position"], pad.inputs[0]); nt.links.new(psc.outputs[0], pad.inputs[1])
+    # irregular stone setts: each voronoi cell one stone, its own tone; joints from the distance to an edge
+    vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.feature = 'F1'; vor.inputs["Scale"].default_value = 3.2
+    vor.inputs["Randomness"].default_value = 0.85
+    nt.links.new(pad.outputs[0], vor.inputs["Vector"])
+    vedge = nt.nodes.new("ShaderNodeTexVoronoi"); vedge.feature = 'DISTANCE_TO_EDGE'; vedge.inputs["Scale"].default_value = 3.2
+    vedge.inputs["Randomness"].default_value = 0.85
+    nt.links.new(pad.outputs[0], vedge.inputs["Vector"])
+    jr = nt.nodes.new("ShaderNodeMapRange"); jr.inputs["From Min"].default_value = 0.02; jr.inputs["From Max"].default_value = 0.12
+    nt.links.new(vedge.outputs["Distance"], jr.inputs["Value"])
+    stone_r = nt.nodes.new("ShaderNodeValToRGB")
+    els = stone_r.color_ramp.elements
+    els[0].color = (*lin("#6e685c"), 1); els[1].color = (*lin("#bdb4a0"), 1)
+    e2 = els.new(0.5); e2.color = (*lin("#968c78"), 1)
+    nt.links.new(vor.outputs["Color"], stone_r.inputs[0])
+    joint_c, _ = ramp(30, "#3e3828", "#5a5038", 6)
+    jm = nt.nodes.new("ShaderNodeMix"); jm.data_type = 'RGBA'
+    nt.links.new(jr.outputs["Result"], jm.inputs["Factor"]); nt.links.new(joint_c, jm.inputs[6]); nt.links.new(stone_r.outputs[0], jm.inputs[7])
+    pb_ = jr   # joints sink (used for the bump below)
+    ptone, _ = ramp(2.6, "#7a7466", "#c4bcaa", 2)
+    pm = nt.nodes.new("ShaderNodeMix"); pm.data_type = 'RGBA'; pm.blend_type = 'MULTIPLY'; pm.inputs["Factor"].default_value = 0.45
+    nt.links.new(jm.outputs[2], pm.inputs[6]); nt.links.new(ptone, pm.inputs[7])
+    pgrit, _ = ramp(60, "#6a6454", "#b0a894", 8)
+    pm2 = nt.nodes.new("ShaderNodeMix"); pm2.data_type = 'RGBA'; pm2.blend_type = 'OVERLAY'; pm2.inputs["Factor"].default_value = 0.35
+    nt.links.new(pm.outputs[2], pm2.inputs[6]); nt.links.new(pgrit, pm2.inputs[7])
+    pstain, _ = ramp(0.8, "#5a5040", "#ffffff", 3)
+    pm3 = nt.nodes.new("ShaderNodeMix"); pm3.data_type = 'RGBA'; pm3.blend_type = 'MULTIPLY'; pm3.inputs["Factor"].default_value = 0.35
+    nt.links.new(pm2.outputs[2], pm3.inputs[6]); nt.links.new(pstain, pm3.inputs[7])
+    col = mix(img_node(to_image("pave", pave)), col, pm3.outputs[2])
+    pave_h = (pb_.outputs["Result"], img_node(to_image("pave_h", pave)))
 if HAS_WATER:
     col = wt.bed_colors(nt, ramp, mix, img_node, to_image, WF, col)
 nt.links.new(col, bsdf.inputs["Base Color"])
 bn = nt.nodes.new("ShaderNodeBump"); bn.inputs["Strength"].default_value = 0.5
-nt.links.new(sand_f, bn.inputs["Height"]); nt.links.new(bn.outputs["Normal"], bsdf.inputs["Normal"])
+if pave_h is not None:
+    # joints sink between the stones
+    inv = nt.nodes.new("ShaderNodeMath"); inv.operation = 'MULTIPLY'; inv.inputs[1].default_value = 1.0
+    nt.links.new(pave_h[0], inv.inputs[0])
+    hm_ = nt.nodes.new("ShaderNodeMix"); hm_.data_type = 'FLOAT'
+    nt.links.new(pave_h[1], hm_.inputs["Factor"]); nt.links.new(sand_f, hm_.inputs[2]); nt.links.new(inv.outputs[0], hm_.inputs[3])
+    nt.links.new(hm_.outputs[0], bn.inputs["Height"])
+else:
+    nt.links.new(sand_f, bn.inputs["Height"])
+nt.links.new(bn.outputs["Normal"], bsdf.inputs["Normal"])
 if G.get("grain"):
     nt.links.new(gb2.outputs["Normal"], bn.inputs["Normal"])
 # water: glossy dark green-blue where the water mask is
@@ -227,7 +280,7 @@ nt.links.new(ms.outputs[0], nt.nodes["Material Output"].inputs[0])
 ground.data.materials.append(gm)
 
 # grass tufts everywhere except paths, water, buildings and caves
-blocked = np.maximum.reduce([path, water, np.clip(wetm * 1.5, 0, 1), bank * 0.7, cave, cliffm, mask("rhwdF"), dirt * 1.3])
+blocked = np.maximum.reduce([path, water, np.clip(wetm * 1.5, 0, 1), bank * 0.7, cave, cliffm, mask("rhwdmFCO"), dirt * 1.3, pave])
 if any("_" in row for row in tiles):
     blocked = np.ones_like(blocked)   # underground: no grass at all, not even at a pool edge
 bpy.context.view_layer.objects.active = ground
@@ -324,14 +377,14 @@ def wt_bridges():
     wood, oak = kit.M("wood"), kit.M("oak")
     for y in range(H):
         for x in range(W):
-            if tiles[y][x] != "b" or (x, y) in seen_b:
+            if tiles[y][x] != "b" or (x, y) in seen_b or (x, y) in DRAWBRIDGES:
                 continue
             stack, comp = [(x, y)], []
             seen_b.add((x, y))
             while stack:
                 cx, cy = stack.pop(); comp.append((cx, cy))
                 for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
-                    if (nx, ny) not in seen_b and at(nx, ny) == "b":
+                    if (nx, ny) not in seen_b and at(nx, ny) == "b" and (nx, ny) not in DRAWBRIDGES:
                         seen_b.add((nx, ny)); stack.append((nx, ny))
             xs = [c[0] for c in comp]; ys = [c[1] for c in comp]
             x0, x1, y0, y1 = min(xs), max(xs) + 1, min(ys), max(ys) + 1
@@ -475,20 +528,69 @@ hi = 0
 log("ground ready")
 for y in range(H):
     for x in range(W):
-        if not INTERIOR and tiles[y][x] in "rhwd" and (x, y) not in seen:
+        if not INTERIOR and tiles[y][x] in "rhwdm" and (x, y) not in seen:
             stack, comp = [(x, y)], []
             seen.add((x, y))
             while stack:
                 cx, cy = stack.pop(); comp.append((cx, cy))
                 for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
-                    if (nx, ny) not in seen and at(nx, ny) in "rhwd":
+                    if (nx, ny) not in seen and at(nx, ny) in "rhwdm":
                         seen.add((nx, ny)); stack.append((nx, ny))
             xs = [c[0] for c in comp]; ys = [c[1] for c in comp]
             x0, x1, y0, y1 = min(xs), max(xs) + 1, min(ys), max(ys)
             doors = [cx + 0.5 for (cx, cy) in comp if tiles[cy][cx] == "d"]
             wins = [cx + 0.5 for (cx, cy) in comp if tiles[cy][cx] == "w"]
-            add("house%d" % hi, kit.house(x0 + 0.05, x1 - 0.05, y0 + 1.3, y1 + 0.85, doors, wins, style=hi % 2, seed=hi), y1 + 0.9)
+            shops = [cx + 0.5 for (cx, cy) in comp if tiles[cy][cx] == "m"]
+            add("house%d" % hi, kit.house(x0 + 0.05, x1 - 0.05, y0 + 1.3, y1 + 0.85, doors, wins, style=hi % 2, seed=hi, shops=shops), y1 + 0.9)
             hi += 1
+
+# ---------------------------------------------------------------- castles: walls (C), towers (O), gates (G), drawbridges
+DRAWBRIDGES = set()
+if not INTERIOR and any(c in row for row in tiles for c in "COG"):
+    outside = castle.outside_mask(tiles)
+    gates = []      # (x0, x1, y) runs of gate tiles along a row
+    for y in range(H):
+        x = 0
+        while x < W:
+            if tiles[y][x] == "G":
+                x2 = x
+                while x2 + 1 < W and tiles[y][x2 + 1] == "G":
+                    x2 += 1
+                gates.append((x, x2 + 1, y))
+                x = x2 + 1
+            else:
+                x += 1
+    under_gate = set()
+    for (gx0, gx1, gy) in gates:
+        under_gate |= {(gx0 - 1, gy), (gx1, gy)}
+        add("gate_%d_%d" % (gx0, gy), castle.gatehouse(gx0, gx1, gy, tiles, gx0 * 7 + gy), gy + 1.25)
+        # bridge tiles straight south of the gate: a drawbridge on chains
+        comp, yy = [], gy + 1
+        while yy < min(H, gy + 3) and not all(at(cx, yy) == "b" for cx in range(gx0, gx1)) and not any(at(cx, yy) in wt.WET for cx in range(gx0, gx1)):
+            yy += 1     # a strip of bank between the gate and the moat
+        while yy < H and all(at(cx, yy) == "b" for cx in range(gx0, gx1)):
+            comp += [(cx, yy) for cx in range(gx0, gx1)]
+            yy += 1
+        if comp:
+            DRAWBRIDGES |= set(comp)
+            low.extend(castle.drawbridge(gx0, gx1, min(c[1] for c in comp), yy - 1, gy + 1.3, gx0 + gy))
+    for y in range(H):
+        for x in range(W):
+            if tiles[y][x] == "C" and (x, y) not in under_gate:
+                add("castle_%d" % y, castle.wall_tile(tiles, outside, x, y, x * 13 + y), y + 0.97)
+    seen_o = set()
+    for y in range(H):
+        for x in range(W):
+            if tiles[y][x] == "O" and (x, y) not in seen_o:
+                stack, comp = [(x, y)], []
+                seen_o.add((x, y))
+                while stack:
+                    cx, cy = stack.pop(); comp.append((cx, cy))
+                    for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                        if (nx, ny) not in seen_o and at(nx, ny) == "O":
+                            seen_o.add((nx, ny)); stack.append((nx, ny))
+                xs = [c[0] for c in comp]; ys = [c[1] for c in comp]
+                add("tower_%d_%d" % (x, y), castle.tower(min(xs), min(ys), max(xs) + 1, max(ys) + 1, x * 5 + y), max(ys) + 0.94)   # behind the wall ends, which hide its flanks
 
 # ---------------------------------------------------------------- trees, fences, rocks, flower beds, bridges
 prng = random.Random(7)
@@ -577,7 +679,7 @@ for i, e in enumerate([e for e in mp.get("entities", []) if e.get("type") != "sp
     tx, ty = float(e["x"]) + 0.5, float(e["y"]) + 0.75
     kw = {k: e[k] for k in ("w", "h") if k in e}
     objs = kit.DECOR[art](tx, ty, **kw)
-    if art in ("stairs", "trapdoor", "hatch", "bottles") or e.get("flat"):
+    if art in ("stairs", "trapdoor", "hatch", "bottles", "fountain") or e.get("flat"):
         low.extend(objs)   # things you walk on or past: part of the ground picture
     else:
         base = float(e["y"]) + float(e.get("h", 1)) - 0.2
@@ -613,7 +715,8 @@ s.render.filepath = os.path.join(TMP, "ground.png")
 log('rendering ground')
 bpy.ops.render.render(write_still=True)
 log('ground done')
-if HAS_WATER or cliffm.any():
+FOUNTAINS = [e for e in mp.get("entities", []) if e.get("art") == "fountain" and "x" in e]
+if HAS_WATER or cliffm.any() or FOUNTAINS:
     # which pixels show water, and which falling water: the game makes those shimmer and run
     white = bpy.data.materials.new("fxmask_surf"); white.use_nodes = True
     em = white.node_tree.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value = (1, 0, 0, 1)
@@ -649,10 +752,14 @@ if HAS_WATER or cliffm.any():
     pxs = np.array(im.pixels[:], dtype=np.float32).reshape(im.size[1], im.size[0], 4)[::-1]
     f4 = PX // R
     pxs = pxs[:H * R * f4, :W * R * f4].reshape(H * R, f4, W * R, f4, 4).mean(axis=(1, 3))
-    surf_v = np.clip(pxs[..., 0] * pxs[..., 3], 0, 1) * np.clip(wetm * 1.3 - 0.1, 0, 1)
+    wet_ok = np.clip(wetm * 1.3 - 0.1, 0, 1)
+    for e in FOUNTAINS:   # a fountain's basin and bowl count as water too (they shimmer; the spill pours)
+        fx_, fy_ = int(e["x"]), int(e["y"])
+        wet_ok[max(0, (fy_ - 2) * R):(fy_ + 3) * R, max(0, fx_ * R):(fx_ + 3) * R] = 1
+    surf_v = np.clip(pxs[..., 0] * pxs[..., 3], 0, 1) * wet_ok
     fall_v = np.clip(pxs[..., 1] * pxs[..., 3], 0, 1)
     if WF is None:
-        WF = {"tx": np.zeros_like(surf_v), "ty": np.ones_like(surf_v), "moving": np.ones_like(surf_v), "foam": np.zeros_like(surf_v)}
+        WF = {"tx": np.zeros_like(surf_v), "ty": np.ones_like(surf_v), "moving": np.zeros_like(surf_v), "foam": np.zeros_like(surf_v)}
     g = np.clip(0.5 + WF["tx"] * 0.5 * (0.15 + WF["moving"] * 0.85), 0, 1)
     bb = np.clip(0.5 + WF["ty"] * 0.5 * (0.15 + WF["moving"] * 0.85), 0, 1)
     g = g * (1 - fall_v) + 0.5 * fall_v

@@ -3,6 +3,9 @@
 The toolkit is the map editor and story editor for Bramblemoor. It comes in the same download as the
 game: double-click **Bramblemoor Toolkit** (keep it in the same folder as Bramblemoor).
 
+A friendlier step-by-step guide with pictures: [Bramblemoor Toolkit: how it all works](https://claude.ai/artifact/7ykbnenfrkKsbyaywwXAAj)
+(also under **Help** in the toolkit).
+
 ## Where your changes go
 
 Pressing **Save** writes your changes into a folder called `mods` next to the game. Files there
@@ -29,6 +32,31 @@ replaces the village), and everything you haven't touched still comes from the g
   - A *waterfall* goes in a cliff row: put stream tiles above it and below it. Water flows away from
     waterfalls; with none on the map it flows in from the edge chosen under *Name, music and light*.
   - In the game the water moves: current streaks run downstream, ponds shimmer, waterfalls pour and foam churns.
+- **Castles and squares** (palette group): castles are painted like fences and water, and the bake builds them.
+  - *Castle wall*: paint it in any shape. It becomes a tall curtain wall with a walkway and battlements.
+    Battlements and arrow slits face outward (away from the enclosed courtyard); the courtyard side gets a low parapet.
+  - *Tower*: paint a 2 x 2 or 3 x 3 block where walls meet or end. It becomes one round tower with a shingle roof.
+  - *Gate*: paint 1 to 3 tiles in a wall that runs east-west. It becomes a gatehouse with an arched passage,
+    a raised portcullis, banners and torches. You can walk into it: use **Door** on a gate tile to build the
+    room behind it (it suggests "Castle Hall" with stone walls) or to send it to another map, such as a courtyard.
+  - *Moat* is pond water; *Drawbridge*: paint bridge tiles across the moat right in front of a gate (a strip of
+    ground between is fine) and they become a plank drawbridge hanging on chains.
+  - *Paving*: flagstones for town squares, courtyards and lanes.
+  - *Small shop*: drops a 4 x 3 shop with an open counter either side of the door (goods on the counter,
+    a propped shutter or striped awning, a hanging sign). Use **Door** on it to build the shop inside.
+    *Shop window* paints a counter into any house's front wall.
+  - *Fountain* (3 x 3): its water shimmers and pours in the game. *Benches* are save spots (sit to save).
+  - Walls are about three tiles tall on screen and towers higher, so the ground just behind a wall is hidden:
+    keep places the player walks a few rows clear of a wall's back.
+- **Show** (the row above the map): untick a layer to hide it so you can see and edit what's underneath.
+  The layers are *1 Trees & rocks*, *2 Buildings* (cottages, castle walls, fences, cave walls), *3 Props*
+  (props, furniture, signs, chests and other story things), *4 People* (people and creatures) and *5 Ways & spots*
+  (ways to other maps, story triggers, arrival spots). The number keys 1 to 5 switch them on and off; 0 shows everything.
+  - Hidden things can't be clicked, so you can select and drag whatever they were covering.
+  - Hidden trees and buildings leave a faint outline, so you still see where they stand.
+  - The baked picture is one painting with the trees and buildings in it, so while either is hidden the map
+    shows its plain tiles. Tick it again (or press 0) to get the picture back.
+  - *Baked picture*, *Tile types* and *Grid* on the same row change how the map is drawn.
 - **House**: click to drop a 6 x 3 cottage, or drag to make it bigger or smaller.
 - **Door**: click a cottage's door. Choose *Make a new room behind this door* and the toolkit makes the
   room, the way in and the way back out. Or send the door to any other map.

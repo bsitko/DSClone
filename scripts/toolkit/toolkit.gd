@@ -9,6 +9,9 @@ const StoryEditor := preload("res://scripts/toolkit/story_editor.gd")
 const BakeWindow := preload("res://scripts/toolkit/bake_window.gd")
 const TK := preload("res://scripts/toolkit/tk_theme.gd")
 
+## The step-by-step guide to the toolkit, with pictures (a shared document, opens in the browser).
+const GUIDE_URL := "https://claude.ai/artifact/7ykbnenfrkKsbyaywwXAAj"
+
 var doc = PackDoc.new()
 var pack_pick: OptionButton
 var tabs: TabContainer
@@ -69,7 +72,7 @@ func _ready() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
 	bar.add_child(_button("Open mods folder", func(): OS.shell_open(ProjectSettings.globalize_path(Mods.overlay_root())), "Where your edits are saved"))
-	bar.add_child(_button("Help", _help))
+	bar.add_child(_button("Help", _help, "How the toolkit works, and a link to the full guide with pictures"))
 	# ---- tabs
 	tabs = TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -259,6 +262,7 @@ func _help() -> void:
 • Pick a map on the left. Wheel zooms, right-drag or middle-drag pans.
 • Pick something in the Palette, then click on the map. Ground, trees, water and fences are tiles you paint; props, furniture, people and creatures are placed. Right-click or Esc goes back to Select.
 • House: click to drop a cottage, or drag to size it. Door: click a cottage's door to make a room behind it (both ways are linked for you) or to send it to another map.
+• Show: untick a layer (or press 1 to 5) to hide trees, buildings, props, people or markers and edit what's underneath. 0 shows everything.
 • Grow: the arrows add a column or row of screens (20 x 10 tiles each) to that side.
 • Select something to change it on the right (what it says, who a person talks to, when it appears). Del deletes, arrow keys nudge, Ctrl+Z undoes.
 
@@ -272,5 +276,10 @@ SAVING AND PLAYING
 • Save writes your changes into the 'mods' folder next to the game. They override the game's own files. To undo everything, delete that folder.
 • Play from the start starts a new game; Play this map starts right on the map you're editing."""
 	dlg.add_child(l)
+	dlg.ok_button_text = "Close"
+	dlg.add_button("Open the full guide (with pictures)", true, "guide")
+	dlg.custom_action.connect(func(action):
+		if action == "guide":
+			OS.shell_open(GUIDE_URL))
 	add_child(dlg)
 	dlg.popup_centered()
