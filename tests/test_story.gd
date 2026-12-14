@@ -23,6 +23,19 @@ func talk(npc: String, pick := 0) -> void:
 	Game.start_dialogue(npc)
 	talk_through(pick)
 
+## Talk, picking choices in order from `picks` (the last one repeats).
+func talk_picks(npc: String, picks: Array) -> void:
+	Game.start_dialogue(npc)
+	var i := 0
+	var guard := 0
+	while Game.in_dialogue and guard < 200:
+		guard += 1
+		if Game._choices.is_empty():
+			Game.dialogue_advance(-1)
+		else:
+			Game.dialogue_advance(picks[min(i, picks.size() - 1)])
+			i += 1
+
 func _ready() -> void:
 	await get_tree().process_frame
 	print("Mods found: ", Mods.available.map(func(m): return m.id))
@@ -43,6 +56,13 @@ func _ready() -> void:
 	ok(Game.in_dialogue, "opening narration plays")
 	talk_through()
 	ok(Game.map_id == "tavern_attic", "Wren wakes in the tavern attic")
+	Game.fire("wren_chest")
+	talk_through()
+	ok(Game.inventory.has("farm_notice") and Game.inventory.has("cecily_letter") and Game.flags.get("knows_cecily", false), "Wren's chest: the farm notice and Cecily's letter")
+	ok(not Game.in_cutscene and not Game.busy(), "the flashback at the stile ends and Wren can move")
+	Game.read_letter("cecily_letter")
+	ok(Game.in_dialogue, "Cecily's letter can be read")
+	talk_through()
 	ok(main.world.warps.size() == 1, "the attic has a way down")
 	main.world.load_map("tavern", "stairs")
 	await get_tree().physics_frame
@@ -122,6 +142,8 @@ func _ready() -> void:
 	# Jory's letter for Granny, Brannoc's ribbon for Marla
 	talk("jory")
 	ok(Game.quests.has("letter") and Game.inventory.has("davey_letter"), "Jory hands over Granny's letter")
+	talk_picks("jory", [2, 0])
+	ok(Game.flags.get("asked_jory_cecily", false), "Jory has news of Cecily, once Wren has thought of her")
 	talk("fennick")
 	ok(Game.quests.letter.done and Game.inventory.has("pasty") and Game.flags.get("read_davey_twice", false), "Wren reads Granny her letter, twice")
 	talk("brannoc")

@@ -3,6 +3,9 @@
 #
 # One long, slow day of odd jobs, from a hungover morning to dusk at the edge of the woods.
 # Wren is broke, hungover and bitter, and better than he lets on.
+# Why he's bitter is seeded, never told outright: the day Edric's bailiffs took the Pickett farm, his
+# betrothed Cecily Dunn's father called the match off (and bought the ox). Flag `knows_cecily` is set
+# once the player has heard of her, which opens a question for Jory.
 # The crown's business only brushes past Mossbury (a royal rider at the well, a stranger in a
 # black coat watching the road) until the very last scene, at dusk, in Whisperwood.
 # Kindness is counted quietly (add kindness) and the village remembers.
@@ -117,17 +120,32 @@ else if flag kind_marla
 else
     Marla: Turnip ale? Paid for this time? Look at you. Practically a lord.
 if not flag courier_gone
+    * [not flag asked_marla_past] Was I always like this, Marla?
+        -> past
     * The man in the black coat. Who is he?
         Marla: Don't know, don't care. He pays in silver and he doesn't sing through windows. That makes him my favourite man in Mossbury.
         Marla: Asked me which way the royal post rides. I said, love, the only post I know is the one you tie the drunks to.
     * Nothing. Just looking at you.
         Marla: Look somewhere else. Look at the wall. The wall's free.
 else
+    * [not flag asked_marla_past] Was I always like this, Marla?
+        -> past
     * What did you make of that royal rider?
         Marla: Didn't even stop for an ale. Young as a spring lamb. Somebody's mother's worrying about that one.
         Marla: And Silver Coat left right behind him. Paid up first, I'll give him that. First man ever to leave my tavern owing nothing.
     * Nothing. Just looking at you.
         Marla: Look somewhere else. Look at the wall. The wall's free.
+
+== past
+set asked_marla_past
+set knows_cecily
+Marla: Like what? Broke? Sour? Smelling of somebody else's hay?
+Wren: All of it.
+Marla: No. You used to be a sweet, dull farm boy. You had an ox, and a girl, and a plan, and you'd tell anybody about all three.
+Marla: Then you lost the lot in one afternoon. Farm, ox, and Cecily Dunn. You walked in that door and asked for whatever makes you stop thinking.
+Marla: I gave you ale. Should've given you a clip round the ear.
+Wren: Ale was the right call. Ale's always the right call.
+Marla: I liked you better dull, Wren Pickett. Drink up.
 
 == ribbon
 > You hold out the green ribbon. Marla looks at it like it might bite.
@@ -150,16 +168,38 @@ add jobs
 > She ties it in her hair before you've reached the door. She thinks you didn't see.
 
 on wren_chest
-    if has farm_notice
+    if has farm_notice and has cecily_letter
         > Your clothes chest. One shirt, one spare sock, and your father's old belt. That's the lot.
     else
         > Your clothes chest. One shirt, one spare sock, your father's old belt.
-        > And at the bottom, folded small, the notice. The paper that took the farm.
-        * Take it with you.
-            give item farm_notice
-            Wren: Don't know why I keep it. Something to hate that fits in a pocket.
-        * Leave it at the bottom, where it belongs.
-            > You leave it. It'll keep. It always does.
+        if not has farm_notice
+            > And at the bottom, folded small, the notice. The paper that took the farm.
+            * Take it with you.
+                give item farm_notice
+                Wren: Don't know why I keep it. Something to hate that fits in a pocket.
+            * Leave it at the bottom, where it belongs.
+                > You leave it. It'll keep. It always does.
+        if not has cecily_letter
+            > Under the sock, a letter on grey paper, tied with a bit of yellow ribbon gone pale. Cecily's.
+            * Take that too.
+                give item cecily_letter
+                set knows_cecily
+                play scene the_stile
+            * Leave it where it is.
+                Wren: Some letters you read once. Some you read as far as "sorry" and stop.
+
+# A short flashback, all narration in the dark, the first time Wren picks up Cecily's letter.
+on the_stile
+    cutscene
+    fade out 1
+    > Three autumns ago. Michaelmas.
+    > The bailiffs came up the farm track at noon, with a cart, a list, and a clerk who counted the ox. Twice.
+    > By suppertime Aldous Dunn had come over the stile from Hollow End to say his daughter would not be marrying a man with no land.
+    > He stayed for the auction, mind. He bought the ox.
+    > That night Cecily's little brother brought a letter over the stile. Wren read as far as "sorry". Then he walked to the Tipsy Turnip.
+    > He has more or less been there since.
+    fade in 1
+    Wren: Even the ox married up.
 
 on well
     if quest tab stage 0 and has bucket
@@ -285,6 +325,13 @@ Brannoc: Give it her. Don't say it's from me. Say it's from... an admirer.
     Brannoc: I'm not old.
 * Why not give it her yourself?
     Brannoc: Because then she'd look at me, and I'd have to say something. I've seen how that goes. Like hot iron in a bucket.
+* You're asking ME to help with courting?
+    set knows_cecily
+    Brannoc: You were promised once. The Dunn girl, from Hollow End. You'd know how it's done.
+    Wren: I know how it's undone. Her da called it off the day the bailiffs came. Stayed for the auction, mind. Bought our ox.
+    Brannoc: ...Hm.
+    Wren: Lovely ox. Duchess. I hope she's very happy.
+    Brannoc: Don't make a mess of mine, then.
 give item ribbon
 start quest ribbon
 
@@ -347,6 +394,10 @@ Granny: Dig it up. A man needs a good pan. Or a good club. It's both.
     set tea_with_granny
     > You stay. The tea is weak and the stories are long, and you don't mind as much as you thought you would.
     Granny: Your mother used to sit right there, you know. Before the farm. Before all that business.
+    Granny: And the Dunn girl beside her, with the yellow ribbons, mooning at you over her cup. Cecily.
+    set knows_cecily
+    Wren: Her da cured her of that. Took him one afternoon.
+    Granny: Some fathers want the best for their girls, dear. Most of them just want the most.
     Wren: Yeah. Well.
 * Thanks, Granny. Places to be.
     Granny: Off you go, then. Places. At your age I had places too.
@@ -635,6 +686,8 @@ Jory: What'll it be?
     -> news
 * Show me what's in the pack.
     shop peddler
+* [flag knows_cecily and not flag asked_jory_cecily] Any word of Cecily Dunn, in Fordwick?
+    -> cecily
 * Nothing. Just passing.
     Jory: Mind how you pass. I've seen you pass. It's mostly falling.
 
@@ -656,7 +709,22 @@ Jory: And there's talk she'll marry her sister off to Duke Aurel, over the river
     Wren: ...Buy an egg off. I'd buy an egg off her. Respectfully.
 * A duke. Lucky her.
     Jory: Ha. Aurel's forty, and they say he counts his soldiers the way other men count sheep. To get to sleep.
+    Wren: Handed over to whoever's got the most soldiers. Round here it's whoever's got the most fields. Kings just do it bigger.
 Jory: Anyway. That's the news. Costs nothing, and worth about that.
+
+== cecily
+set asked_jory_cecily
+Jory: Cecily Dunn? Mistress Tallow, these three years. Married the bailiffs' clerk. Ink on his cuffs, nose like a quill.
+Wren: The one who counted our ox. Twice.
+Jory: He's gone up in the world. Clerks for some great lord's steward now, up north. Very good boots. Talks about them.
+Jory: She's a little lad, and another on the way. Asked after you, at the Michaelmas fair.
+* What did you tell her?
+    Jory: That you were alive. Technically.
+    Jory: She went quiet at that. Then she bought a ribbon she didn't need. Yellow.
+* I don't care what she asked.
+    Jory: Course you don't. That's why you asked me.
+Wren: Next time anybody asks, Jory, I'm dead. Tragically. Saving orphans.
+Jory: I'll say you choked on an ale. They'll believe that.
 
 # ------------------------------------------------------------ the stranger in the black coat
 
@@ -891,6 +959,9 @@ on courier
         > His hand is still closed tight around a leather satchel. Inside is one letter, heavy paper, sealed in red wax with a crown.
         > You can read a little. Your mother taught you, before the farm went. You make out maybe one word in three.
         > "Her Majesty". "Duke". "Alliance". And a name: "Isolde".
+        Wren: A duke, an alliance and a lady's name, all under one seal. That's not a letter. That's a wedding.
+        if flag knows_cecily
+            Wren: Somebody's handing a girl over for an army. Always the same deal. Only the size of the ox changes.
         give item sealed_letter
         set has_letter
         * Close his eyes.
