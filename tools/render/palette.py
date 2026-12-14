@@ -15,6 +15,8 @@ from common import *
 import kit
 import trees
 import furn  # registers furniture in kit.DECOR
+import castle
+castle.register(kit.DECOR)
 
 args = [a for a in sys.argv[1:] if not a.endswith('.py')]
 if "--" in sys.argv:
@@ -28,7 +30,8 @@ os.makedirs(OUT, exist_ok=True)
 # footprint (w, h) in tiles for things that are bigger than one tile
 SIZE = {"hearth": (3, 1), "bar_counter": (5, 1), "shelves": (5, 1), "trestle_table": (3, 1), "stairs": (2, 3),
         "bed": (2, 2), "trough": (2, 1), "pigeonholes": (4, 1), "post_counter": (4, 1), "loom": (2, 1),
-        "stall": (2, 1), "waterwheel": (2, 2), "cave_mouth": (3, 2), "cart": (2, 1), "laundry": (2, 1), "cart_wrecked": (2, 1), "house": (6, 3)}
+        "stall": (2, 1), "waterwheel": (2, 2), "cave_mouth": (3, 2), "cart": (2, 1), "laundry": (2, 1), "cart_wrecked": (2, 1), "house": (6, 3),
+        "house_shop": (4, 3), "castle_wall": (3, 1), "castle_tower": (2, 2), "castle_gate": (4, 1), "fountain": (3, 3)}
 SIZED = {"hearth", "bar_counter", "shelves", "trestle_table", "stairs", "bed", "trough", "pigeonholes", "post_counter", "loom"}
 INDOOR = {"hearth", "bar_counter", "shelves", "trestle_table", "stool", "stairs", "bed",
           "chamber_pot", "bottles", "trapdoor", "hatch", "clothes_chest", "trough", "pigeonholes", "post_counter",
@@ -47,12 +50,35 @@ def build(name):
         w, h = SIZE["house"]
         return kit.house(AX + 0.05, AX + w - 0.05, AY - h + 1 + 1.3, AY + h - 1 + 0.85 - 2 + 0, [AX + 2.5], [AX + 0.5, AX + 4.5],
                          style=1, seed=2)
+    if name == "house_shop":
+        w, h = SIZE["house_shop"]
+        return kit.house(AX + 0.05, AX + w - 0.05, AY - h + 1 + 1.3, AY + 0.85, [AX + 2.5], [], style=1, seed=3,
+                         shops=[AX + 1.5, AX + 3.5])
+    if name in ("castle_wall", "castle_gate"):
+        tiles = ["." * CW for _ in range(CH)]
+        row = list(tiles[AY])
+        for x in range(AX, AX + SIZE[name][0]):
+            row[x] = "C"
+        if name == "castle_gate":
+            row[AX + 1] = row[AX + 2] = "G"
+        tiles[AY] = "".join(row)
+        out = castle.outside_mask(tiles)
+        if name == "castle_gate":
+            return castle.gatehouse(AX + 1, AX + 3, AY, tiles, 1)
+        objs = []
+        for x in range(AX, AX + 3):
+            objs += castle.wall_tile(tiles, out, x, AY, x)
+        return objs
+    if name == "castle_tower":
+        return castle.tower(AX, AY - 1, AX + 2, AY + 1, 2)
     if name.startswith("tree_"):
         return trees.make(name, AX + 0.5, AY + 0.7, name[5:], size=0.95, seed=AX * 31 + AY)
     if name == "boulder":
         return kit.rock(AX + 0.5, AY + 0.6, 0.45, seed=3)
     if name == "fence":
         return kit.fence_line((AX + 0.1, AY + 0.6), (AX + 2.9, AY + 0.6), seed=4)
+    if name == "fountain":
+        return kit.DECOR[name](AX + 0.5, AY + 0.75)
     kw = {}
     if name in SIZED:
         kw = {"w": SIZE[name][0]} if name not in ("stairs", "bed") else {"w": SIZE[name][0], "h": SIZE[name][1]}
@@ -60,7 +86,7 @@ def build(name):
 
 
 def names():
-    out = ["house", "house_timber", "tree_oak", "tree_beech", "tree_birch", "boulder", "fence"]
+    out = ["house", "house_timber", "house_shop", "castle_wall", "castle_tower", "castle_gate", "tree_oak", "tree_beech", "tree_birch", "boulder", "fence"]
     out += sorted(k for k in kit.DECOR if k not in ("sign",)) + ["sign"]
     return out
 
@@ -68,6 +94,8 @@ def names():
 def group(name):
     if name.startswith("house"):
         return "Buildings"
+    if name.startswith("castle_"):
+        return "Castle"
     if name.startswith("tree_") or name in ("boulder", "fence", "bush_small", "stump", "log", "mushrooms", "rock",
                                              "sunflower", "flower_pot", "flower_box", "crystal", "bones", "waterwheel", "cave_mouth"):
         return "Nature"
@@ -112,7 +140,7 @@ for name in names():
         crop = im.crop(box)
     crop.save(os.path.join(OUT, name + ".png"), optimize=True)
     w, h = SIZE.get(name, (1, 1))
-    top_tile = AY - (h - 1) if name.startswith("house") else AY
+    top_tile = AY - (h - 1) if name.startswith("house") or name == "castle_tower" else AY
     meta[name] = {"ox": box[0] - AX * PX, "oy": box[1] - top_tile * PX, "w": w, "h": h, "group": group(name)}
     json.dump(meta, open(path, "w"), indent=1, sort_keys=True)
     print("rendered", name, flush=True)

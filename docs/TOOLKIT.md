@@ -29,6 +29,22 @@ replaces the village), and everything you haven't touched still comes from the g
   - A *waterfall* goes in a cliff row: put stream tiles above it and below it. Water flows away from
     waterfalls; with none on the map it flows in from the edge chosen under *Name, music and light*.
   - In the game the water moves: current streaks run downstream, ponds shimmer, waterfalls pour and foam churns.
+- **Castles and squares** (palette group): castles are painted like fences and water, and the bake builds them.
+  - *Castle wall*: paint it in any shape. It becomes a tall curtain wall with a walkway and battlements.
+    Battlements and arrow slits face outward (away from the enclosed courtyard); the courtyard side gets a low parapet.
+  - *Tower*: paint a 2 x 2 or 3 x 3 block where walls meet or end. It becomes one round tower with a shingle roof.
+  - *Gate*: paint 1 to 3 tiles in a wall that runs east-west. It becomes a gatehouse with an arched passage,
+    a raised portcullis, banners and torches. You can walk into it: use **Door** on a gate tile to build the
+    room behind it (it suggests "Castle Hall" with stone walls) or to send it to another map, such as a courtyard.
+  - *Moat* is pond water; *Drawbridge*: paint bridge tiles across the moat right in front of a gate (a strip of
+    ground between is fine) and they become a plank drawbridge hanging on chains.
+  - *Paving*: flagstones for town squares, courtyards and lanes.
+  - *Small shop*: drops a 4 x 3 shop with an open counter either side of the door (goods on the counter,
+    a propped shutter or striped awning, a hanging sign). Use **Door** on it to build the shop inside.
+    *Shop window* paints a counter into any house's front wall.
+  - *Fountain* (3 x 3): its water shimmers and pours in the game. *Benches* are save spots (sit to save).
+  - Walls are about three tiles tall on screen and towers higher, so the ground just behind a wall is hidden:
+    keep places the player walks a few rows clear of a wall's back.
 - **House**: click to drop a 6 x 3 cottage, or drag to make it bigger or smaller.
 - **Door**: click a cottage's door. Choose *Make a new room behind this door* and the toolkit makes the
   room, the way in and the way back out. Or send the door to any other map.
