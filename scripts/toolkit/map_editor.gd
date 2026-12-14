@@ -433,7 +433,7 @@ func _fill_palette() -> void:
 				if tex:
 					var at := AtlasTexture.new()
 					at.atlas = tex
-					at.region = Rect2(0, 0, 160, 160)
+					at.region = Rect2(0, 0, tex.get_height() / 4, tex.get_height() / 4)
 					icon = at
 				_pal(nm.capitalize(), icon, {"entity": {"type": "npc", "id": nm, "name": nm.capitalize(), "talk": "", "look": {"sheet": rel}}})
 		"Creatures":
@@ -447,7 +447,7 @@ func _fill_palette() -> void:
 					if tex:
 						var at := AtlasTexture.new()
 						at.atlas = tex
-						at.region = Rect2(0, 0, 160, 160)
+						at.region = Rect2(0, 0, tex.get_height() / 4, tex.get_height() / 4)
 						icon = at
 				_pal(str(def.get("name", en)), icon, {"entity": {"type": "enemy", "enemy": en}})
 		"Story things":
@@ -493,7 +493,7 @@ func _sheets() -> Array:
 		for f in d.get_files():
 			if f.ends_with(".png") and not f.begins_with("carry_") and not seen.has(f):
 				var tex: Texture2D = Mods.texture(doc.id, "art/" + f)
-				if tex and tex.get_height() == 640:
+				if tex and tex.get_height() in [640, 960] and tex.get_width() >= tex.get_height() / 4 * 9:   # character sheets: 4 rows of 9 frames, 160 or 240 px
 					seen[f] = true
 					out.append("art/" + f)
 	out.sort()
