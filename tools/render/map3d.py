@@ -18,6 +18,7 @@ from common import *
 import kit
 import trees
 import furn
+import water as wt
 import time
 T0 = time.time()
 def log(*a):
@@ -88,8 +89,12 @@ rng = np.random.default_rng(3)
 yy, xx = np.mgrid[0:H * R, 0:W * R] / R
 wob = sum(np.sin(xx * f + rng.uniform(0, 6)) * np.cos(yy * f * 0.8 + rng.uniform(0, 6)) for f in (1.7, 3.1, 5.3)) * 0.12
 path = np.clip((blur(mask("=b"), 6) - 0.5 + wob) * 3 + 0.5, 0, 1)
-water = np.clip((blur(mask("~"), 5) - 0.45 + wob * 0.6) * 4 + 0.5, 0, 1)
-bank = np.clip(blur(water, 6) * 2.2, 0, 1) * (1 - water)
+# ponds, streams, fords, cliffs and waterfalls: see water.py
+HAS_WATER = any(c in row for row in tiles for c in wt.WET + wt.FALL)
+WF = wt.fields(tiles, R, wob, blur, mask, mp.get("flow_from", "north")) if HAS_WATER else None
+wetm = WF["wet"] if HAS_WATER else np.zeros((H * R, W * R), np.float32)
+cliffm = mask(wt.CLIFF + wt.FALL)
+bank = np.clip(blur(wetm, 6) * 2.2, 0, 1) * (1 - wetm)
 cave = mask("_R#")
 # roads are worn, not swept: two wheel ruts, a darker damp edge, the odd puddle
 pb = blur(mask("="), 14)
@@ -105,7 +110,7 @@ def _pud(n, seed):
         m = np.maximum(m, np.clip((1 - d) * 4, 0, 1))
     return m
 puddle = _pud(int(W * H / 25), 21) * np.clip(path * 1.3 - 0.3, 0, 1)
-water = np.maximum(water, puddle * 0.85)
+water = puddle * 0.85     # road puddles: a glossy film on the ground (ponds and streams get real water)
 # bare dirt spots: a few soft blobs of worn earth, more of them near paths and doors
 grain = blur(rng.random(path.shape).astype(np.float32), 3) - 0.5
 grain = grain / (np.abs(grain).max() + 1e-6) * 0.5
@@ -118,7 +123,7 @@ def blobs(n, rmin, rmax, seed):
         m = np.maximum(m, np.clip((1 - d) * 3, 0, 1))
     return m
 near = np.clip(blur(np.maximum(mask("=bd"), mask("rhw") * 0.5), 20) * 3, 0, 1)
-dirt = np.clip(blobs(int(W * H / 18), 0.3, 0.9, 11) * (0.35 + near) + np.clip(blur(path, 10) * 1.6 - 0.2, 0, 1) * 0.45, 0, 1) * (1 - path) * (1 - mask("~"))
+dirt = np.clip(blobs(int(W * H / 18), 0.3, 0.9, 11) * (0.35 + near) + np.clip(blur(path, 10) * 1.6 - 0.2, 0, 1) * 0.45, 0, 1) * (1 - path) * (1 - np.clip(wetm * 2, 0, 1)) * (1 - cliffm)
 # tufts gather where mowers and feet don't reach: tree roots, flower beds, fences, walls, props
 feat = mask("Tpf") + mask("rhw") * 0.6
 for _e in mp.get("entities", []):
@@ -199,6 +204,8 @@ rut_c, _ = ramp(12, "#5a4428", "#7a6040")
 col = mix(img_node(to_image("rut", np.clip(rut * 0.8 + puddle * 0.9, 0, 1))), col, rut_c)
 col = mix(img_node(to_image("bank", bank)), col, mud_c)
 col = mix(img_node(to_image("cave", cave)), col, cave_c)
+if HAS_WATER:
+    col = wt.bed_colors(nt, ramp, mix, img_node, to_image, WF, col)
 nt.links.new(col, bsdf.inputs["Base Color"])
 bn = nt.nodes.new("ShaderNodeBump"); bn.inputs["Strength"].default_value = 0.5
 nt.links.new(sand_f, bn.inputs["Height"]); nt.links.new(bn.outputs["Normal"], bsdf.inputs["Normal"])
@@ -217,7 +224,7 @@ nt.links.new(ms.outputs[0], nt.nodes["Material Output"].inputs[0])
 ground.data.materials.append(gm)
 
 # grass tufts everywhere except paths, water, buildings and caves
-blocked = np.maximum.reduce([path, water, bank * 0.7, cave, mask("rhwdF"), dirt * 1.3])
+blocked = np.maximum.reduce([path, water, np.clip(wetm * 1.5, 0, 1), bank * 0.7, cave, cliffm, mask("rhwdF"), dirt * 1.3])
 bpy.context.view_layer.objects.active = ground
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=min(240, W * 5)); bpy.ops.object.mode_set(mode='OBJECT')
 vg = ground.vertex_groups.new(name="grass")
@@ -304,6 +311,148 @@ if REGION and not FULL_REGION:
     log("region done")
     sys.exit(0)
 
+
+# ---------------------------------------------------------------- water, banks, cliffs, falls, bridges
+def wt_bridges():
+    """Plank bridges over the water from b tiles: a deck across the gap, posts, and a rail on the far side."""
+    objs, seen_b = [], set()
+    wood, oak = kit.M("wood"), kit.M("oak")
+    for y in range(H):
+        for x in range(W):
+            if tiles[y][x] != "b" or (x, y) in seen_b:
+                continue
+            stack, comp = [(x, y)], []
+            seen_b.add((x, y))
+            while stack:
+                cx, cy = stack.pop(); comp.append((cx, cy))
+                for nx, ny in ((cx + 1, cy), (cx - 1, cy), (cx, cy + 1), (cx, cy - 1)):
+                    if (nx, ny) not in seen_b and at(nx, ny) == "b":
+                        seen_b.add((nx, ny)); stack.append((nx, ny))
+            xs = [c[0] for c in comp]; ys = [c[1] for c in comp]
+            x0, x1, y0, y1 = min(xs), max(xs) + 1, min(ys), max(ys) + 1
+            # which way you walk across: toward the side with land
+            wet_ns = sum(at(cx, y0 - 1) in wt.WET for cx in range(x0, x1)) + sum(at(cx, y1) in wt.WET for cx in range(x0, x1))
+            wet_ew = sum(at(x0 - 1, cy) in wt.WET for cy in range(y0, y1)) + sum(at(x1, cy) in wt.WET for cy in range(y0, y1))
+            ew = wet_ns >= wet_ew      # water north/south of it: you cross east-west
+            r = random.Random(x * 31 + y)
+            if ew:
+                a, b = x0 - 0.35, x1 + 0.35
+                n = int((b - a) / 0.22)
+                for k in range(n):
+                    px = a + (k + 0.5) * (b - a) / n
+                    t = (px - a) / (b - a)
+                    z = 0.14 + 0.12 * math.sin(t * math.pi)
+                    lx, ly, _ = kit.W_(px, (y0 + y1) / 2)
+                    objs.append(box((lx, ly, z), (0.2, (y1 - y0) * K * 0.92, 0.06), wood, rot=(r.uniform(-0.03, 0.03), 0, r.uniform(-0.03, 0.03))))
+                for ex in (a + 0.1, b - 0.1):
+                    for ey in (y0 + 0.08, y1 - 0.08):
+                        objs.append(cyl(kit.W_(ex, ey, 0.05), 0.07, 0.6, oak, verts=8))
+                # rail along the north side only, so nobody looks as if they walk through it
+                for kx in range(int(math.ceil(b - a)) + 1):
+                    px = a + 0.15 + kx * (b - a - 0.3) / max(1, int(math.ceil(b - a)))
+                    t = (px - a) / (b - a)
+                    objs.append(cyl(kit.W_(px, y0 + 0.12, 0.45 + 0.12 * math.sin(t * math.pi)), 0.045, 0.62, oak, verts=6))
+                L = b - a
+                objs.append(cyl(kit.W_((a + b) / 2, y0 + 0.12, 0.78), 0.04, L, oak, rot=(0, math.pi / 2, 0), verts=6))
+            else:
+                a, b = y0 - 0.35, y1 + 0.35
+                n = int((b - a) / 0.22)
+                for k in range(n):
+                    py = a + (k + 0.5) * (b - a) / n
+                    lx, ly, _ = kit.W_((x0 + x1) / 2, py)
+                    objs.append(box((lx, ly, 0.16), ((x1 - x0) * 0.92, 0.2 * K, 0.06), wood, rot=(r.uniform(-0.03, 0.03), r.uniform(-0.03, 0.03), 0)))
+                for side in (x0 + 0.08, x1 - 0.08):
+                    for kx in range(int(math.ceil(b - a)) + 1):
+                        py = a + 0.15 + kx * (b - a - 0.3) / max(1, int(math.ceil(b - a)))
+                        objs.append(cyl(kit.W_(side, py, 0.45), 0.045, 0.62, oak, verts=6))
+                    lx, ly, _ = kit.W_(side, (a + b) / 2)
+                    objs.append(cyl((lx, ly, 0.76), 0.04, (b - a) * K, oak, rot=(math.pi / 2, 0, 0), verts=6))
+    return objs
+
+
+def wt_scene():
+    """The water surface, the falls and cliffs, and what grows and lies along the banks."""
+    objs = []
+    r = random.Random(17)
+    nr = np.random.default_rng(17)
+    def px_at(fx, fy, a):
+        return a[int(np.clip(fy * R, 0, H * R - 1)), int(np.clip(fx * R, 0, W * R - 1))]
+    # cliffs and the water pouring over them
+    for si, seg in enumerate(wt.cliff_runs(tiles)):
+        x0, x1, y0, y1 = seg
+        cl = x0 == 0 or at(x0 - 1, y1) in "T#^v"
+        cr = x1 == W or at(x1, y1) in "T#^v"
+        falls = [x for x in range(x0, x1) if any(tiles[yy][x] == wt.FALL for yy in range(y0, y1 + 1))]
+        face, h, base_y = wt.cliff_face(bpy, mesh_from, tex_mat, K, seg, si, cl, cr, falls, lin)
+        objs.append(face)
+        runs = []
+        for x in falls:
+            if runs and runs[-1][1] == x:
+                runs[-1][1] = x + 1
+            else:
+                runs.append([x, x + 1])
+        for xa_, xb_ in runs:
+            objs.extend(wt.waterfall(bpy, mesh_from, lin, K, xa_, xb_, h, base_y, si * 10 + xa_))
+        # fallen rocks along the foot of the face, where it meets dry ground
+        for x in range(x0, x1):
+            if at(x, y1 + 1) not in wt.WET and r.random() < 0.45:
+                objs.extend(kit.rock(x + r.uniform(0.2, 0.8), y1 + 1.05, r.uniform(0.18, 0.32), seed=si * 50 + x))
+    if not HAS_WATER:
+        return objs
+    # stones in the current: some breaking the surface with foam around them
+    rocks = []
+    for i in range(int(W * H * 0.35)):
+        fx, fy = r.uniform(0.3, W - 0.3), r.uniform(0.3, H - 0.3)
+        d, mv, sh = px_at(fx, fy, WF["depth"]), px_at(fx, fy, WF["moving"]), px_at(fx, fy, WF["shore"])
+        if not px_at(fx, fy, WF["inside"]) or mv < 0.5:
+            continue
+        if sh > 0.3 and r.random() < 0.6:
+            rocks.append((fx, fy, r.uniform(0.08, 0.16), -0.06))       # bank stones, half sunk
+        elif 0.25 < d < 0.75 and r.random() < 0.12:
+            rocks.append((fx, fy, r.uniform(0.15, 0.24), -0.12))       # a rock mid-stream
+    for (fx, fy, sz, z) in rocks:
+        bx, by, _ = kit.W_(fx, fy)
+        objs.append(ball((bx, by, z), sz, kit.M("stone"), scale=(1.3, 1.0, 0.7), subdiv=3, displace=0.06, seed=int(fx * 100 + fy)))
+        if z < -0.1:
+            yy, xx_ = np.mgrid[0:H * R, 0:W * R]
+            ring = np.exp(-(((xx_ / R - fx) / (sz * 2.2)) ** 2 + ((yy / R - fy) / (sz * 1.7)) ** 2))
+            WF["foam"] = np.maximum(WF["foam"], ring.astype(np.float32) * 0.8 * np.clip(WF["streak"] * 0.4 + 0.8, 0, 1))
+    # gravel and flat stones in the fords
+    for i in range(int(W * H * 2)):
+        fx, fy = r.uniform(0.3, W - 0.3), r.uniform(0.3, H - 0.3)
+        if at(int(fx), int(fy)) != wt.FORD or r.random() < 0.5:
+            continue
+        bx, by, _ = kit.W_(fx, fy)
+        sz = r.uniform(0.04, 0.12)
+        objs.append(ball((bx, by, -0.1), sz, kit.M("stone"), scale=(1.4, 1.1, 0.45), subdiv=2, displace=0.0))
+    # reeds and rushes along still water and slow banks; lily pads out on the pond
+    reeds = [wt.reed(bpy, mesh_from, vcol_mat, lin, "reedproto%d" % k, 90 + k, n=r.randint(10, 18), height=r.uniform(0.7, 1.0)) for k in range(5)]
+    for rd in reeds:
+        rd.location = (0, 0, -60)
+    for i in range(int(W * H * 4)):
+        fx, fy = r.uniform(0.3, W - 0.3), r.uniform(0.3, H - 0.3)
+        w_, mv = px_at(fx, fy, wetm), px_at(fx, fy, WF["moving"])
+        if not (0.15 < w_ < 0.75) or r.random() < 0.55 + mv * 0.4:
+            continue
+        if at(int(fx), int(fy)) in "b=":
+            continue
+        src = r.choice(reeds)
+        o = src.copy(); bpy.context.collection.objects.link(o)
+        bx, by, _ = kit.W_(fx, fy)
+        o.location = (bx, by, -0.08 * w_); o.rotation_euler = (0, 0, r.uniform(0, 6.28)); s_ = r.uniform(0.7, 1.15)
+        o.scale = (s_, s_, s_)
+        objs.append(o)
+    for i in range(int(W * H * 0.6)):
+        fx, fy = r.uniform(0.3, W - 0.3), r.uniform(0.3, H - 0.3)
+        if px_at(fx, fy, WF["depth"]) < 0.3 or px_at(fx, fy, WF["moving"]) > 0.15 or r.random() < 0.5:
+            continue
+        bx, by, _ = kit.W_(fx, fy)
+        for k in range(r.randint(1, 3)):
+            objs.extend(wt.lily(bpy, mesh_from, vcol_mat, lin, "lily%d_%d" % (i, k), bx + r.uniform(-0.25, 0.25), by + r.uniform(-0.2, 0.2), 0.02, r.uniform(0.09, 0.15), i * 5 + k))
+    objs.append(wt.water_plane(bpy, W, H, K, 0.012, wt.water_material(bpy, to_image, WF, lin)))
+    return objs
+
+
 low = []          # low things baked into the ground picture
 groups = {}       # sprite name -> (objects, base tile y)
 def add(name, objs, base_y):
@@ -362,10 +511,6 @@ for y in range(H):
         elif c == "p":
             low.extend(kit.bush("bed%d_%d" % (x, y), x + 0.5, y + 0.5, 0.55, seed=x + y * 40,
                                 flowers=[(kit.FLOWERS[(x + y) % 6], 0.3)]))
-        elif c == "b":
-            bx, by, _ = kit.W_(x + 0.5, y + 0.5)
-            for k in range(5):
-                low.append(box((bx - 0.4 + k * 0.2, by, 0.08), (0.18, K, 0.06), kit.M("wood")))
 # fences: horizontal runs of f
 for y in range(H):
     x = 0
@@ -380,6 +525,9 @@ for y in range(H):
             x += 1
 if INTERIOR:
     low.extend(furn.room(tiles, INTERIOR))
+low.extend(wt_bridges())
+if HAS_WATER or cliffm.any():
+    low.extend(wt_scene())
 # pebbles and stones kicked about on the roads
 if not INTERIOR:
     for i in range(int(W * H * 0.9)):
@@ -445,6 +593,57 @@ s.render.filepath = os.path.join(TMP, "ground.png")
 log('rendering ground')
 bpy.ops.render.render(write_still=True)
 log('ground done')
+if HAS_WATER or cliffm.any():
+    # which pixels show water, and which falling water: the game makes those shimmer and run
+    white = bpy.data.materials.new("fxmask_surf"); white.use_nodes = True
+    em = white.node_tree.nodes.new("ShaderNodeEmission"); em.inputs[0].default_value = (1, 0, 0, 1)
+    white.node_tree.links.new(em.outputs[0], white.node_tree.nodes["Material Output"].inputs[0])
+    fallm = bpy.data.materials.new("fxmask_fall"); fallm.use_nodes = True
+    em2 = fallm.node_tree.nodes.new("ShaderNodeEmission"); em2.inputs[0].default_value = (0, 1, 0, 1)
+    fallm.node_tree.links.new(em2.outputs[0], fallm.node_tree.nodes["Material Output"].inputs[0])
+    saved = {}
+    for o in bpy.context.scene.objects:
+        if o.type != 'MESH':
+            continue
+        if o.get("water"):
+            saved[o.name] = [sl.material for sl in o.material_slots]
+            for sl in o.material_slots:
+                sl.material = fallm if o.name.startswith("fall_") else white
+        else:
+            o.is_holdout = True
+    ps.settings.display_percentage = 0
+    s.render.film_transparent = True
+    samples0, den0 = s.cycles.samples, s.cycles.use_denoising
+    s.cycles.samples = 4; s.cycles.use_denoising = False
+    s.render.filepath = os.path.join(TMP, "water_mask.png")
+    bpy.ops.render.render(write_still=True)
+    s.cycles.samples, s.cycles.use_denoising = samples0, den0
+    for o in bpy.context.scene.objects:
+        if o.type == 'MESH':
+            o.is_holdout = False
+            if o.name in saved:
+                for sl, m_ in zip(o.material_slots, saved[o.name]):
+                    sl.material = m_
+    ps.settings.display_percentage = 100
+    im = bpy.data.images.load(os.path.join(TMP, "water_mask.png"))
+    pxs = np.array(im.pixels[:], dtype=np.float32).reshape(im.size[1], im.size[0], 4)[::-1]
+    f4 = PX // R
+    pxs = pxs[:H * R * f4, :W * R * f4].reshape(H * R, f4, W * R, f4, 4).mean(axis=(1, 3))
+    surf_v = np.clip(pxs[..., 0] * pxs[..., 3], 0, 1) * np.clip(wetm * 1.3 - 0.1, 0, 1)
+    fall_v = np.clip(pxs[..., 1] * pxs[..., 3], 0, 1)
+    if WF is None:
+        WF = {"tx": np.zeros_like(surf_v), "ty": np.ones_like(surf_v), "moving": np.ones_like(surf_v), "foam": np.zeros_like(surf_v)}
+    g = np.clip(0.5 + WF["tx"] * 0.5 * (0.15 + WF["moving"] * 0.85), 0, 1)
+    bb = np.clip(0.5 + WF["ty"] * 0.5 * (0.15 + WF["moving"] * 0.85), 0, 1)
+    g = g * (1 - fall_v) + 0.5 * fall_v
+    bb = bb * (1 - fall_v) + 1.0 * fall_v
+    a = np.clip(np.maximum(WF["foam"] * 0.5 * surf_v, fall_v), 0, 1)
+    fx = np.dstack([np.maximum(surf_v, fall_v), g, bb, a])
+    from PIL import Image as _PI
+    _PI.fromarray((np.clip(fx, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA").save(os.path.join(TMP, "water_fx.png"))
+    log('water fx saved')
+elif os.path.exists(os.path.join(TMP, "water_fx.png")):
+    os.remove(os.path.join(TMP, "water_fx.png"))
 
 s.render.film_transparent = True
 s.cycles.samples = (64 if CRISP else 24) if QUICK else (128 if CRISP else 48)
