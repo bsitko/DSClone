@@ -634,19 +634,20 @@ func _beside(other: Node2D, who) -> Vector2:
 	var r := _footprint(other)
 	var from: Vector2 = who.global_position if who != null else r.get_center() + Vector2(0, 40)
 	var cands: Array = []
-	var gap := 9.0
+	var person: bool = other == player or other.get("kind") == "npc"
+	var gap := 18.0 if person else 9.0   # people keep a polite distance; a pot you lean right over
 	var x := r.position.x + 6.0
 	while x <= r.end.x - 6.0 + 0.1:
 		cands.append([Vector2(x, r.end.y + gap + 4.0), 0.0])   # in front: the natural way to use a thing
-		cands.append([Vector2(x, r.position.y - gap + 2.0), 24.0])
+		cands.append([Vector2(x, r.position.y - gap + 2.0), 48.0])
 		x += 12.0
 	if cands.is_empty():
 		cands.append([Vector2(r.get_center().x, r.end.y + gap + 4.0), 0.0])
-		cands.append([Vector2(r.get_center().x, r.position.y - gap + 2.0), 24.0])
+		cands.append([Vector2(r.get_center().x, r.position.y - gap + 2.0), 48.0])
 	var y := r.position.y + 4.0
 	while y <= r.end.y + 4.0:
-		cands.append([Vector2(r.position.x - gap - 6.0, y), 8.0])
-		cands.append([Vector2(r.end.x + gap + 6.0, y), 8.0])
+		cands.append([Vector2(r.position.x - gap - 6.0, y), 0.0 if person else 30.0])   # face to face, side by side
+		cands.append([Vector2(r.end.x + gap + 6.0, y), 0.0 if person else 30.0])
 		y += 12.0
 	var best: Vector2 = cands[0][0]
 	var best_cost := INF
