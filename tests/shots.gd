@@ -40,7 +40,7 @@ func _ready() -> void:
 	Game.start_dialogue("marla")
 	for i in 2:
 		Game.dialogue_advance(-1)
-	main.world.hud.dlg_text.visible_characters = -1
+	main.world.hud.typing.visible_characters = -1
 	await snap("04_marla")
 	Game.end_dialogue()
 	main.world.load_map("village", "tavern")

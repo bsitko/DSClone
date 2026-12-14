@@ -14,7 +14,7 @@ func _ready() -> void:
 	Game.start_dialogue("marla")
 	for i in 3:
 		Game.dialogue_advance(-1)
-	main.world.hud.dlg_text.visible_characters = -1
+	main.world.hud.typing.visible_characters = -1
 	for i in 8:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw

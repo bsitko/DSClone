@@ -293,6 +293,8 @@ func interact() -> void:
 			if fleeing:
 				return
 			if e.has("talk"):
+				if not Game.busy():
+					Game.talker = self   # their lines go in a bubble over them
 				Game.start_dialogue(e.talk, e.get("name", ""))
 			elif e.has("event"):
 				Game.fire(e.event)
@@ -321,6 +323,8 @@ func interact() -> void:
 			Game.message.emit(e.get("hint", "A thick, dry bramble. It looks like it would burn."))
 		_:
 			if e.has("talk"):
+				if not Game.busy():
+					Game.talker = self   # their lines go in a bubble over them
 				Game.start_dialogue(e.talk, e.get("name", ""))
 			elif e.has("event") and not e.has("do"):
 				Game.fire(e.event)

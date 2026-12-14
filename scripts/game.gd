@@ -34,6 +34,10 @@ var time_of_day := ""          # the story's time of day, e.g. "afternoon" or "d
 
 var in_dialogue := false
 var in_cutscene := false          # a script ran `cutscene`: letterbox on, Wren not under your control
+var speech_scene := ""            # `speech bubbles` / `speech box` in the running script ("" = the story's default)
+var line_speech := ""             # the line on show: "box" or "bubble" if the line asked for one ("Name [box]: ...")
+var line_as := ""                 # the line on show: the id of the person to put its bubble over, if it named one
+var talker = null                 # the person Wren pressed E on, while their conversation runs
 var _waiting := false             # a script is paused on a cut scene step (someone walking, a wait, a fade)
 
 ## Cut scene steps that take time: the script waits for the world to call cue_done().
@@ -306,6 +310,8 @@ func run_action(a: Dictionary) -> void:
 			take_item(a.item, int(a.get("count", 1)))
 		"journal":
 			add_to_journal(str(a.item))
+		"speech":
+			speech_scene = "" if str(a.get("mode", "default")) == "default" else str(a.mode)
 		"give_gold":
 			s.gold = int(s.gold) + int(a.amount)
 			message.emit("Got %d gold." % int(a.amount))
@@ -485,6 +491,8 @@ func _continue() -> void:
 				_stack.append([step.then if check(step.cond) else step["else"], 0])
 			"line":
 				var who: String = step.who if step.who != "" else ""
+				line_speech = str(step.get("speech", ""))
+				line_as = str(step.get("as", ""))
 				_choices = []
 				if frame[1] < frame[0].size() and frame[0][frame[1]].t == "choice":
 					_choices = _visible(frame[0][frame[1]].options)
@@ -496,6 +504,8 @@ func _continue() -> void:
 				_choices = _visible(step.options)
 				if _choices.is_empty():
 					continue
+				line_speech = ""
+				line_as = ""
 				in_dialogue = true
 				dialogue_show.emit("", "", _choices.map(func(c): return c.text))
 				return
@@ -507,6 +517,16 @@ func cue_done() -> void:
 		return
 	_waiting = false
 	_continue()
+
+## How the line on show should appear: "bubble" over the speaker or "box" at the bottom. The line's own
+## [box]/[bubble] wins, then a `speech` command earlier in the script, then the story pack's setting
+## (data.json start → speech, set in the toolkit's Story tab). Narration and letters always use the box.
+func speech_style() -> String:
+	if line_speech != "":
+		return line_speech
+	if speech_scene != "":
+		return speech_scene
+	return "box" if str(Mods.start.get("speech", "bubbles")) == "box" else "bubble"
 
 func busy() -> bool:
 	return in_dialogue or in_cutscene or _waiting
@@ -532,6 +552,8 @@ func _finish() -> void:
 	_waiting = false
 	_stack = []
 	_choices = []
+	speech_scene = ""
+	talker = null
 	if was:
 		dialogue_closed.emit()
 	if in_cutscene:

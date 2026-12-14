@@ -4,7 +4,7 @@ extends SyntaxHighlighter
 
 const COMMANDS := ["give", "take", "set", "clear", "add", "start", "complete", "learn", "journal", "heal", "notify", "shop",
 	"warp", "talk", "play", "stop", "save", "quest", "stage", "reward", "end", "if", "else",
-	"cutscene", "walk", "run", "face", "turn", "wait", "pause", "fade", "time"]
+	"cutscene", "walk", "run", "face", "turn", "wait", "pause", "fade", "time", "speech"]
 
 const C_HEAD := Color("f07a5a")
 const C_SECTION := Color("6fb7e8")
@@ -64,8 +64,12 @@ func _get_line_syntax_highlighting(line: int) -> Dictionary:
 			out[sp] = {"color": C_TEXT}
 		return out
 	var colon := s.find(":")
-	if colon > 0 and colon < 30:
+	if colon > 0 and colon < 40:
 		out[ind] = {"color": C_SPEAKER}
+		var b := s.find("[")
+		if b > 0 and b < colon:
+			out[ind + b] = {"color": C_COND}   # [box], [bubble], [isolde]
+			out[ind + colon] = {"color": C_SPEAKER}
 		out[ind + colon + 1] = {"color": C_TEXT}
 		return out
 	out[ind] = {"color": C_TEXT}
