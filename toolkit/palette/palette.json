@@ -97,6 +97,13 @@
   "oy": -1,
   "w": 1
  },
+ "cave_mouth": {
+  "group": "Nature",
+  "h": 2,
+  "ox": -26,
+  "oy": -27,
+  "w": 3
+ },
  "chamber_pot": {
   "group": "Furniture",
   "h": 1,
@@ -404,6 +411,13 @@
   "ox": -3,
   "oy": 10,
   "w": 1
+ },
+ "waterwheel": {
+  "group": "Nature",
+  "h": 2,
+  "ox": -29,
+  "oy": -53,
+  "w": 2
  },
  "well": {
   "group": "Props",
