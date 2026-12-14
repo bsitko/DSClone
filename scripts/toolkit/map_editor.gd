@@ -28,6 +28,7 @@ var size_label: VBoxContainer
 var undo_stack := {}        # map id -> [snapshots]
 var redo_stack := {}
 var atlas: Texture2D
+var layer_checks := {}
 
 const GROUPS := ["Ground", "Water and cliffs", "Buildings", "Castles and squares", "Nature", "Props", "Furniture", "Rooms (inside)", "People", "Creatures", "Story things"]
 
@@ -127,27 +128,41 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
-	var show := MenuButton.new()
-	show.text = "View ▾"
-	show.flat = false
-	show.tooltip_text = "What to show on the map"
-	var pm := show.get_popup()
-	pm.add_check_item("Baked picture (off: plain tiles)", 0)
-	pm.add_check_item("Tile types over the picture", 1)
-	pm.add_check_item("Grid", 2)
-	pm.set_item_checked(0, true)
-	pm.set_item_checked(2, true)
-	pm.hide_on_checkable_item_selection = false
-	pm.id_pressed.connect(func(id):
-		pm.set_item_checked(id, not pm.is_item_checked(id))
-		canvas.show_render = pm.is_item_checked(0)
-		canvas.show_letters = pm.is_item_checked(1)
-		canvas.show_grid = pm.is_item_checked(2)
-		canvas.queue_redraw())
-	for k in ["normal", "hover", "pressed"]:
-		show.add_theme_stylebox_override(k, get_theme_stylebox(k, "Button"))
-	bar.add_child(show)
 	bar.add_child(_button("⤢ Fit", func(): canvas.fit(), "Zoom to see the whole map"))
+	# ---- layers: hide trees, buildings, people... to see and edit what's underneath
+	var lrow := HFlowContainer.new()
+	lrow.add_theme_constant_override("h_separation", 2)
+	mid.add_child(lrow)
+	var ll := TK.note("Show:", 14)
+	ll.autowrap_mode = TextServer.AUTOWRAP_OFF
+	lrow.add_child(ll)
+	var short := {"trees": "Trees & rocks", "buildings": "Buildings", "props": "Props", "people": "People", "markers": "Ways & spots"}
+	for i in Canvas.LAYERS.size():
+		var id: String = Canvas.LAYERS[i][0]
+		var cb := CheckBox.new()
+		cb.text = "%d %s" % [i + 1, short[id]]
+		cb.button_pressed = true
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.tooltip_text = "%s: untick to hide them so you can see and edit what's underneath.\nHidden things can't be clicked. Key %d switches this on and off, 0 shows everything." % [Canvas.LAYERS[i][1], i + 1]
+		cb.toggled.connect(set_layer.bind(id))
+		layer_checks[id] = cb
+		lrow.add_child(cb)
+	lrow.add_child(VSeparator.new())
+	for v in [["render", "Baked picture", true, "Off: show the plain tiles instead of the baked picture"],
+			["letters", "Tile types", false, "Colour each tile by its type (ground, water, wall...) over the picture"],
+			["grid", "Grid", true, "Tile grid lines"]]:
+		var cb := CheckBox.new()
+		cb.text = v[1]
+		cb.button_pressed = v[2]
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.tooltip_text = v[3]
+		cb.toggled.connect(func(on):
+			match v[0]:
+				"render": canvas.show_render = on
+				"letters": canvas.show_letters = on
+				"grid": canvas.show_grid = on
+			canvas.queue_redraw())
+		lrow.add_child(cb)
 	var hb: Array = TK.hint_bar()
 	mid.add_child(hb[0])
 	hint_label = hb[1]
@@ -175,6 +190,26 @@ func _ready() -> void:
 	inspector.add_theme_constant_override("separation", 8)
 	scroll.add_child(inspector)
 	set_tool("select")
+
+## Shows or hides one layer of the map (trees, buildings, props, people, markers).
+func set_layer(on: bool, id: String) -> void:
+	canvas.layers[id] = on
+	if layer_checks.has(id) and layer_checks[id].button_pressed != on:
+		layer_checks[id].set_pressed_no_signal(on)
+	# something hidden can't stay selected
+	if not on and canvas.selected >= 0 and canvas.selected < map.get("entities", []).size() and not canvas.shown(map.entities[canvas.selected]):
+		canvas.selected = -1
+		_show_inspector()
+	if not on and id == "markers":
+		canvas.sel_spawn = ""
+	if not on and id == "buildings":
+		canvas.sel_house = Rect2i()
+	canvas.queue_redraw()
+	var hidden: Array = []
+	for l in Canvas.LAYERS:
+		if not canvas.layers[l[0]]:
+			hidden.append(str(l[1]).to_lower())
+	status.emit("Hidden: %s. Press 0 to show everything." % ", ".join(hidden) if hidden.size() > 0 else "Showing every layer.")
 
 func _title(t: String) -> Control:
 	return TK.heading(t)
@@ -553,6 +588,12 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		copy_selected()
 	elif k.ctrl_pressed and k.keycode == KEY_V:
 		paste()
+	elif not k.ctrl_pressed and not k.alt_pressed and k.keycode >= KEY_1 and k.keycode < KEY_1 + Canvas.LAYERS.size():
+		var id: String = Canvas.LAYERS[k.keycode - KEY_1][0]
+		set_layer(not canvas.layers[id], id)
+	elif not k.ctrl_pressed and not k.alt_pressed and k.keycode == KEY_0:
+		for l in Canvas.LAYERS:
+			set_layer(true, l[0])
 	elif k.keycode == KEY_DELETE or k.keycode == KEY_BACKSPACE:
 		delete_selected()
 	elif k.keycode == KEY_ESCAPE:
