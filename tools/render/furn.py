@@ -61,13 +61,25 @@ def room(tiles, cfg):
     H, W = len(tiles), len(tiles[0])
     mats = _mats()
     wh = float(cfg.get("wall_h", 2.6))
-    wallm = mats["wallplank"] if cfg.get("walls", "plaster") == "plank" else mats["wallplaster"]
+    STONE = cfg.get("walls", "plaster") == "stone"     # castle halls, cellars, stone shops
+    if STONE:
+        import castle
+        wallm = castle.stone()
+    else:
+        wallm = mats["wallplank"] if cfg.get("walls", "plaster") == "plank" else mats["wallplaster"]
     rng = random.Random(5)
     parts = []
     at = lambda x, y: tiles[y][x] if 0 <= x < W and 0 <= y < H else 'X'
     floor = lambda c: c in ".osd"
     # floor boards: east-west planks, each slightly different, with gaps and the odd sunken one
-    for y in range(H):
+    if STONE:
+        # flagstone floor instead of boards
+        import castle
+        fl_ = [(x, y) for y in range(H) for x in range(W) if floor(at(x, y)) and at(x, y) != 'd']
+        for (x, y) in fl_:
+            bx, by, _ = W_(x + 0.5, y + 0.5)
+            parts.append(box((bx, by, 0.015), (1.0, K, 0.03), castle.paving_stone()))
+    for y in range(0 if not STONE else H, H):
         x = 0
         while x < W:
             if not floor(at(x, y)) or at(x, y) == 'd':
@@ -146,9 +158,9 @@ def room(tiles, cfg):
                 fy = cy - K / 2
                 parts.append(box((cx, fy - 0.03, 0.1), (1.02, 0.06, 0.2), M("beam")))       # skirting
                 parts.append(box((cx, fy - 0.04, wh - 0.1), (1.02, 0.1, 0.2), M("beam")))   # wall plate
-                if x % 3 == 0:
+                if x % 3 == 0 and not STONE:
                     parts.append(box((cx - 0.45, fy - 0.05, wh / 2), (0.16, 0.1, wh), M("beam")))   # timber post
-                if x % 6 == 1:
+                if x % 6 == 1 and not STONE:
                     parts.append(limb((cx - 0.4, fy - 0.04, 0.3), (cx + 0.6, fy - 0.04, wh - 0.3), 0.06, 0.06, M("beam")))  # brace
             if south_open:
                 parts.append(box((cx, wy, wh + 0.02), (1.0, T_, 0.04), mats["soot"]))

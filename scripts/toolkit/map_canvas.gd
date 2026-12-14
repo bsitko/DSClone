@@ -7,6 +7,7 @@ const DecorArt := preload("res://scripts/decor_art.gd")
 const Palette := preload("res://scripts/palette.gd")
 const T := 32.0
 const DRAFT_TILE := {"X": "#", "o": "F", "s": "F"}
+const HOUSE := ["r", "h", "w", "d", "m"]   # roof, wall, window, door, shop window
 
 signal picked(index: int)          # an entity was selected (-1: none)
 signal changed(bake: bool)         # the map was edited (bake: the picture needs redoing)
@@ -146,7 +147,7 @@ func _draw_tiles() -> void:
 
 const LETTER_TINT := {"T": "2f7a2f", "~": "2f82ab", "=": "b08a55", "r": "b8503d", "h": "cfc0a0", "w": "f3d88a",
 	"d": "8d5c34", "f": "a07045", "R": "948c85", "#": "6c655f", "X": "4a3f38", "o": "a07045", "s": "c48d5c", "p": "ef7b6a", "b": "8d5c34",
-	"-": "3a9ac4", ",": "9ab8b0", "^": "7a7268", "v": "d8eef4"}
+	"-": "3a9ac4", ",": "9ab8b0", "^": "7a7268", "v": "d8eef4", "C": "8a857a", "O": "a8a296", "G": "2b1f1a", ":": "b0a898", "m": "c8a050"}
 
 func _draw_letters() -> void:
 	# a light wash so the tile layout reads even over the baked picture
@@ -352,9 +353,9 @@ func _draw_tool_preview() -> void:
 					r.size = Vector2i(max(3, r.size.x), max(3, r.size.y))
 				draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), Color(1, 1, 1, 0.15))
 				draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), c, false, 2.0 / zoom)
-			elif tool == "house" and Palette.texture("house"):
-				draw_texture_rect(Palette.texture("house"), Palette.rect("house", hover.x, hover.y), false, Color(1, 1, 1, 0.6))
-				draw_rect(Rect2(Vector2(hover) * T, Vector2(6, 3) * T), c, false, 2.0 / zoom)
+			elif tool == "house" and Palette.texture(house_kind):
+				draw_texture_rect(Palette.texture(house_kind), Palette.rect(house_kind, hover.x, hover.y), false, Color(1, 1, 1, 0.6))
+				draw_rect(Rect2(Vector2(hover) * T, Vector2(4 if house_kind == "house_shop" else 6, 3) * T), c, false, 2.0 / zoom)
 			else:
 				draw_rect(Rect2(Vector2(hover) * T, Vector2(T, T)), c, false, 2.0 / zoom)
 		"place":
@@ -437,7 +438,7 @@ func _press(t: Vector2i, shift: bool) -> void:
 				return
 			sel_spawn = ""
 			var i := pick(t)
-			if i < 0 and in_map(t) and tiles[t.y][t.x] in ["r", "h", "w", "d"] and not map.has("interior"):
+			if i < 0 and in_map(t) and tiles[t.y][t.x] in HOUSE and not map.has("interior"):
 				sel_house = house_at(t)
 				_house_off = Vector2i.ZERO
 				_grab_offset = t
@@ -527,7 +528,7 @@ func _release(t: Vector2i) -> void:
 		"house":
 			var r := _span(_drag_from, t)
 			if not _moved:
-				r = Rect2i(_drag_from, Vector2i(6, 3))
+				r = Rect2i(_drag_from, Vector2i(4 if house_kind == "house_shop" else 6, 3))
 			r.size = Vector2i(max(3, r.size.x), max(3, r.size.y))
 			ed.snapshot()
 			stamp_house(r)
@@ -557,6 +558,9 @@ func _set_tile(t: Vector2i, ch: String) -> bool:
 	return true
 
 ## A cottage: roof rows, then the front wall with windows and a door in the middle.
+## house_kind "house_shop": open shop counters (m) instead of windows.
+var house_kind := "house"
+
 func stamp_house(r: Rect2i) -> void:
 	var front := r.end.y - 1
 	var door := r.position.x + r.size.x / 2
@@ -567,8 +571,10 @@ func stamp_house(r: Rect2i) -> void:
 				ch = "h"
 				if x == door:
 					ch = "d"
+				elif house_kind == "house_shop" and abs(x - door) == 1:
+					ch = "m"
 				elif x > r.position.x and x < r.end.x - 1 and abs(x - door) % 2 == 0:
-					ch = "w"
+					ch = "m" if house_kind == "house_shop" else "w"
 			_set_tile(Vector2i(x, y), ch)
 
 func spawn_at(t: Vector2i) -> String:
@@ -590,7 +596,7 @@ func house_at(t: Vector2i) -> Rect2i:
 		hi = Vector2i(max(hi.x, c.x), max(hi.y, c.y))
 		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var n: Vector2i = c + d
-			if in_map(n) and not seen.has(n) and tiles[n.y][n.x] in ["r", "h", "w", "d"]:
+			if in_map(n) and not seen.has(n) and tiles[n.y][n.x] in HOUSE:
 				seen[n] = true
 				stack.append(n)
 	return Rect2i(lo, hi - lo + Vector2i.ONE)
@@ -610,11 +616,11 @@ func move_house(off: Vector2i) -> void:
 		block.append(row)
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
-			if tiles[y][x] in ["r", "h", "w", "d"]:
+			if tiles[y][x] in HOUSE:
 				_set_tile(Vector2i(x, y), ".")
 	for j in block.size():
 		for i in block[j].length():
-			if block[j][i] in ["r", "h", "w", "d"]:
+			if block[j][i] in HOUSE:
 				_set_tile(dest.position + Vector2i(i, j), block[j][i])
 	var near := Rect2i(r.position, r.size + Vector2i(0, 2))
 	for e in map.entities:

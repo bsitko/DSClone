@@ -3,9 +3,10 @@ extends RefCounted
 ## Every texture here can later be swapped for hand-made art: maps and packs only refer to names.
 
 const T := 32
-const KINDS := [".", "=", "~", "T", "h", "r", "w", "d", "f", "#", "_", "b", "R", "F", "p", "-", ",", "^", "v"]
+const KINDS := [".", "=", "~", "T", "h", "r", "w", "d", "f", "#", "_", "b", "R", "F", "p", "-", ",", "^", "v", "C", "O", "G", ":", "m"]
 # X: interior wall, o: furniture; - flowing water, ^ cliff, v waterfall (a ford "," is walkable)
-const SOLID := ["~", "T", "h", "r", "w", "d", "f", "#", "R", "X", "o", "-", "^", "v"]
+# C castle wall, O castle tower, G gate (walk through), : paving, m shop window
+const SOLID := ["~", "T", "h", "r", "w", "d", "f", "#", "R", "X", "o", "-", "^", "v", "C", "O", "m"]
 const VARIANTS := 4
 
 const C := {
@@ -99,7 +100,7 @@ static func make_atlas() -> ImageTexture:
 								img.set_pixel(cx + x, cy + y, col)
 					_speckle(img, r, C.leaf_l, 14, ox + 6, oy + 2, 16, 10)
 					_speckle(img, r, C.leaf_d, 14, ox + 4, oy + 10, 24, 10)
-				"h", "w", "d":
+				"h", "w", "d", "m":
 					_fill(img, ox, oy, T, T, C.wood)
 					for y in range(0, T, 6):
 						_fill(img, ox, oy + y, T, 1, C.wood_d)
@@ -110,6 +111,12 @@ static func make_atlas() -> ImageTexture:
 						_fill(img, ox + 15, oy + 9, 2, 10, C.wood_d)
 						_fill(img, ox + 10, oy + 13, 12, 1, C.wood_d)
 						_fill(img, ox + 8, oy + 21, 16, 2, C.wood_l)
+					if KINDS[k] == "m":  # shop window: an open counter under an awning
+						_fill(img, ox + 3, oy + 8, 26, 14, C.bark_d)
+						_fill(img, ox + 1, oy + 4, 30, 5, C.roof)
+						_fill(img, ox + 2, oy + 20, 28, 4, C.wood_l)
+						for i in 4:
+							_fill(img, ox + 5 + i * 6, oy + 16, 4, 4, [C.flower1, C.roof_l, C.glass, C.leaf_l][i])
 					if KINDS[k] == "d":
 						_fill(img, ox + 7, oy + 4, 18, 28, C.bark_d)
 						_fill(img, ox + 9, oy + 6, 14, 26, C.bark)
@@ -142,6 +149,35 @@ static func make_atlas() -> ImageTexture:
 								_fill(img, x0, oy + row * 8 + 1, x1 - x0, 6, C.stone)
 								_fill(img, x0, oy + row * 8 + 1, x1 - x0, 1, C.stone_l)
 					_speckle(img, r, C.stone_d, 12, ox, oy)
+				"C", "O", "G":  # castle wall, tower, gate: big grey ashlar
+					_fill(img, ox, oy, T, T, C.stone_d)
+					for row in 3:
+						var off := (row % 2) * 10
+						for col in range(-1, 2):
+							var bx := ox + col * 20 + off
+							var x0: int = max(bx + 1, ox)
+							var x1: int = min(bx + 19, ox + T)
+							if x1 > x0:
+								_fill(img, x0, oy + row * 11 + 1, x1 - x0, 9, C.stone if KINDS[k] != "O" else C.stone_l)
+								_fill(img, x0, oy + row * 11 + 1, x1 - x0, 1, C.stone_l)
+					_speckle(img, r, C.stone_d, 14, ox, oy)
+					if KINDS[k] == "G":  # an arched way through
+						_fill(img, ox + 6, oy + 10, 20, 22, C.outline)
+						_fill(img, ox + 9, oy + 6, 14, 4, C.outline)
+						_fill(img, ox + 6, oy + 28, 20, 4, C.path_d)
+				":":  # paving: flagstones in rough courses
+					_fill(img, ox, oy, T, T, C.stone_d)
+					for row in 4:
+						var off := r.randi_range(0, 9)
+						var x := ox - off
+						while x < ox + T:
+							var w := r.randi_range(7, 12)
+							var x0: int = max(x + 1, ox)
+							var x1: int = min(x + w, ox + T)
+							if x1 > x0:
+								_fill(img, x0, oy + row * 8 + 1, x1 - x0, 6, C.stone if r.randf() < 0.6 else C.stone_l)
+							x += w
+					_speckle(img, r, C.stone_d, 16, ox, oy)
 				"_":
 					_fill(img, ox, oy, T, T, C.cave)
 					_speckle(img, r, C.cave_d, 60, ox, oy)

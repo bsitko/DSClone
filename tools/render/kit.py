@@ -105,9 +105,10 @@ def thatch_roof(cx, cy, length, half, z0, ridge, courses=7):
     return out
 
 
-def house(x0, x1, y_back, y_front, doors=(), windows=(), style=0, chimney=True, seed=0):
+def house(x0, x1, y_back, y_front, doors=(), windows=(), style=0, chimney=True, seed=0, shops=()):
     """A cottage occupying tiles x0..x1 (right edge), with its front wall standing on row y_front.
-    doors/windows: tile x positions (centers) along the front. style 0 fieldstone, 1 timber and plaster."""
+    doors/windows/shops: tile x positions (centers) along the front. style 0 fieldstone, 1 timber and
+    plaster. shops: open shop counters (castle.shop_front), and a hanging sign at the corner."""
     rng = random.Random(seed)
     parts = []
     wh = 3.0
@@ -120,7 +121,7 @@ def house(x0, x1, y_back, y_front, doors=(), windows=(), style=0, chimney=True, 
         parts.append(w_)
         parts.append(box((cx, cy, 0.22), (x1 - x0 + 0.1, depth + 0.1, 0.44), M("found")))
         posts = [x0 + 0.08, x1 - 0.08] + [x for x in [x0 + (x1 - x0) * k / 4 for k in (1, 2, 3)]
-                                          if all(abs(x - d) > 0.75 for d in doors) and all(abs(x - w) > 0.6 for w in windows)]
+                                          if all(abs(x - d) > 0.75 for d in doors) and all(abs(x - w) > 0.6 for w in list(windows) + list(shops))]
         for bx in posts:
             parts.append(box((bx, fy, wh / 2 + 0.2), (0.18, 0.1, wh - 0.4), M("beam")))
         parts.append(box((cx, fy, 0.5), (x1 - x0 + 0.1, 0.12, 0.15), M("beam")))
@@ -153,6 +154,12 @@ def house(x0, x1, y_back, y_front, doors=(), windows=(), style=0, chimney=True, 
             parts += foliage("wbox%d_%d" % (seed, int(wx * 10)), [((wx, fy - 0.22, 1.0), (0.45, 0.16, 0.12))], GREENS,
                              leaf=0.14, density=160, seed=int(wx * 7) + seed,
                              extra=[(rng.choice(FLOWERS), 0.2), (rng.choice(FLOWERS), 0.12)])
+    if shops:
+        import castle
+        for i, sx_ in enumerate(shops):
+            parts += castle.shop_front(sx_, fy, seed * 7 + i)
+        corner = x1 - 0.15 if (seed % 2 == 0 or not doors or min(doors) < (x0 + x1) / 2) else x0 + 0.15
+        parts += castle.shop_sign(corner, fy, seed)
     ov = 0.5
     ridge = wh + 1.2 + depth * 0.15
     half = depth / 2 + ov

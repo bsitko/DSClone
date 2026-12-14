@@ -237,6 +237,16 @@ func _ready() -> void:
 	var q3 = load("res://scripts/quill.gd").new()
 	var sd3: Dictionary = q3.parse("dialogue bell\nplay sound quest\nplay music village_theme\nstop music\n", "bell.quill")
 	ok(q3.errors.is_empty() and str(sd3).contains("village_theme"), "Quill play/stop commands")
+	# castles and town squares: walls and towers block, the gate and paving let you through,
+	# the gate and a shop door lead inside, and the fountain is solid over its whole basin
+	var Art = load("res://scripts/art.gd")
+	ok(Art.SOLID.has("C") and Art.SOLID.has("O") and Art.SOLID.has("m") and not Art.SOLID.has("G") and not Art.SOLID.has(":"), "castle walls and towers are solid, gates and paving are not")
+	main.world.load_map("castle_town", "start")
+	await get_tree().physics_frame
+	ok(main.world.warps.any(func(w): return w.e.to == "castle_hall") and main.world.warps.any(func(w): return w.e.to == "bakery"), "the castle gate and the bakery lead inside")
+	main.world.load_map("castle_hall", "door")
+	await get_tree().physics_frame
+	ok(main.world.warps.size() == 1 and main.world.warps[0].e.to == "castle_town", "the castle hall has a way back out")
 	print("\n%s: %d failure(s)" % ["PASS" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)
 

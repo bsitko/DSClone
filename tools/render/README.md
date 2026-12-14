@@ -10,6 +10,8 @@ camera looking north and down at 45 degrees, lit by a sun in the upper left.
 - `sheet.py` packs those frames into a sprite sheet and adds a dark outline around the figure.
 - `water.py` (used by `map3d.py`) builds ponds, streams, fords, riverbanks, cliffs and waterfalls, and the
   water picture (`art/<map>/water.png`) the game animates. `WATER=deep|clear|brown` picks the water's look.
+- `castle.py` (used by `map3d.py`) builds castle walls (`C`), round towers (`O`), gatehouses (`G`) and drawbridges,
+  shop fronts (`m` in a house wall), flagstone paving (`:`), the fountain and town benches.
 - `pack.py` crops a screen render into sprites and writes them into a story pack's map.
 
 Colors are given as `#rrggbb` (as you would pick them on screen) and converted with `lin()`. Surfaces use

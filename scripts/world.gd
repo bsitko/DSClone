@@ -345,7 +345,7 @@ func _draw_cast_shadows() -> void:
 		return  # shadows are already baked into the render
 	var shade := Color(0.08, 0.05, 0.14, 0.26)
 	var soft := Color(0.08, 0.05, 0.14, 0.12)
-	var tall := ["h", "w", "d", "#"]
+	var tall := ["h", "w", "d", "m", "#", "C", "O"]
 	for y in map_size.y:
 		var row: String = tiles[y]
 		for x in map_size.x:

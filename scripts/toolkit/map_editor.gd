@@ -29,7 +29,7 @@ var undo_stack := {}        # map id -> [snapshots]
 var redo_stack := {}
 var atlas: Texture2D
 
-const GROUPS := ["Ground", "Water and cliffs", "Buildings", "Nature", "Props", "Furniture", "Rooms (inside)", "People", "Creatures", "Story things"]
+const GROUPS := ["Ground", "Water and cliffs", "Buildings", "Castles and squares", "Nature", "Props", "Furniture", "Rooms (inside)", "People", "Creatures", "Story things"]
 
 func _ready() -> void:
 	atlas = Art.make_atlas()
@@ -112,6 +112,8 @@ func _ready() -> void:
 		b.text = t[1]
 		b.tooltip_text = t[2]
 		b.toggle_mode = true
+		if t[0] == "house":
+			b.pressed.connect(func(): canvas.house_kind = "house")
 		b.pressed.connect(set_tool.bind(t[0]))
 		tool_buttons[t[0]] = b
 		bar.add_child(b)
@@ -234,7 +236,7 @@ func open_map(mid: String) -> void:
 	canvas.set_map(map, doc.id)
 	# inside rooms want furniture, outside wants the ground and nature
 	var g: String = GROUPS[group_pick.selected]
-	if map.has("interior") and g in ["Ground", "Water and cliffs", "Buildings", "Nature"]:
+	if map.has("interior") and g in ["Ground", "Water and cliffs", "Buildings", "Castles and squares", "Nature"]:
 		group_pick.select(GROUPS.find("Furniture"))
 		_fill_palette()
 	elif not map.has("interior") and g in ["Furniture", "Rooms (inside)"]:
@@ -335,8 +337,8 @@ func set_tool(t: String) -> void:
 	var hints := {"select": "SELECT: click a person or thing to change it on the right, or drag it to move it. Delete key removes it. Move around the map: mouse wheel zooms, hold the right button and drag.",
 		"paint": "PAINTING %s: click or drag on the map. Pick another ground in the palette, or press Esc (or right-click) when you're done." % what.to_upper(),
 		"rect": "▭ FILL BOX with %s: drag a box on the map. Esc when you're done." % what,
-		"house": "⌂ HOUSE: click where the top-left corner of the roof goes to drop a cottage, or drag to make it bigger. Then use Door on its door to build the room inside.",
-		"door": "DOOR: click a door (the brown d tile on the front of a house). You can build a new room behind it, linked both ways, or send it to another map.",
+		"house": ("⌂ SHOP: click where the top-left corner of the roof goes to drop a small shop (open counters either side of the door), or drag to make it bigger. Then use Door on its door to build the shop inside." if canvas.house_kind == "house_shop" else "⌂ HOUSE: click where the top-left corner of the roof goes to drop a cottage, or drag to make it bigger. Then use Door on its door to build the room inside."),
+		"door": "DOOR: click a door (the brown d tile on the front of a house) or a castle gate (G). You can build a new room behind it, linked both ways, or send it to another map.",
 		"spawn": "⚑ ARRIVAL SPOT: click where the player should appear, then give it a name. Doors and scripts send the player to spots by name.",
 		"place": "PLACING %s: click on the map. Hold Shift to place several. Esc or right-click when you're done." % _placing_name().to_upper(),
 		"zone": "Drag a box on the map for the zone (for example across the edge where the road leaves). Then pick where it leads on the right."}
@@ -353,7 +355,8 @@ func cancel_tool() -> void:
 const TILE_NAMES := {".": "grass (floor inside)", "=": "dirt road", "~": "pond water", "b": "bridge", "p": "flower bed",
 	"-": "stream (flowing water)", ",": "ford (shallow, walk through)", "^": "cliff", "v": "waterfall",
 	"T": "tree", "R": "boulder", "f": "fence", "#": "rock wall", "_": "cave floor", "F": "wooden floor",
-	"r": "roof", "h": "house wall", "w": "window", "d": "door", "X": "room wall", "o": "furniture (solid floor)", "s": "stairs"}
+	"r": "roof", "h": "house wall", "w": "window", "d": "door", "X": "room wall", "o": "furniture (solid floor)", "s": "stairs",
+	"C": "castle wall", "O": "castle tower", "G": "castle gate", ":": "paving (flagstones)", "m": "shop window"}
 
 func _tile_icon(ch: String) -> Texture2D:
 	var at := AtlasTexture.new()
@@ -369,7 +372,7 @@ func _fill_palette() -> void:
 	var g: String = GROUPS[group_pick.selected]
 	match g:
 		"Ground":
-			for ch in [".", "=", "~", "b", "p", "_", "#", "F"]:
+			for ch in [".", "=", ":", "~", "b", "p", "_", "#", "F"]:
 				_pal(TILE_NAMES[ch].capitalize(), _tile_icon(ch), {"tile": ch})
 		"Water and cliffs":
 			# banks come by themselves: mud and reeds along still water, stones and foam along streams
@@ -381,9 +384,32 @@ func _fill_palette() -> void:
 			_pal("Waterfall (in a cliff)", _tile_icon("v"), {"tile": "v"})
 			_pal("Boulder", Palette.texture("boulder"), {"tile": "R"})
 		"Buildings":
-			_pal("Cottage", Palette.texture("house"), {"house": true})
-			for ch in ["r", "h", "w", "d"]:
+			_pal("Cottage", Palette.texture("house"), {"house": "house"})
+			_pal("Small shop", Palette.texture("house_shop"), {"house": "house_shop"})
+			for ch in ["r", "h", "w", "m", "d"]:
 				_pal(TILE_NAMES[ch].capitalize(), _tile_icon(ch), {"tile": ch})
+		"Castles and squares":
+			# walls, towers and gates are painted like fences; the render builds battlements,
+			# round towers and the gatehouse from their shape
+			_pal("Castle wall", Palette.texture("castle_wall") if Palette.has("castle_wall") else _tile_icon("C"), {"tile": "C"})
+			_pal("Tower (paint 2x2 or 3x3)", Palette.texture("castle_tower") if Palette.has("castle_tower") else _tile_icon("O"), {"tile": "O"})
+			_pal("Gate (1-3 tiles in a wall)", Palette.texture("castle_gate") if Palette.has("castle_gate") else _tile_icon("G"), {"tile": "G"})
+			_pal("Moat (pond water)", _tile_icon("~"), {"tile": "~"})
+			_pal("Drawbridge (bridge before a gate)", _tile_icon("b"), {"tile": "b"})
+			_pal("Paving (flagstones)", _tile_icon(":"), {"tile": ":"})
+			_pal("Small shop", Palette.texture("house_shop"), {"house": "house_shop"})
+			_pal("Shop window", _tile_icon("m"), {"tile": "m"})
+			for n in ["fountain", "bench_back", "bench_stone", "bench", "stall", "lantern", "banner", "torch", "flower_box", "barrel", "well"]:
+				if Palette.has(n):
+					var e := {"type": "decor", "art": n}
+					if n == "fountain":
+						e.w = 3
+						e.h = 3
+						e.text = "Cool water spills from the upper bowl."
+					if n.begins_with("bench"):
+						e.save = true
+						e.text = "A bench. A good place to sit a while."
+					_pal(n.replace("_", " ").capitalize(), Palette.texture(n), {"entity": e})
 		"Nature":
 			_pal("Tree", Palette.texture("tree_oak"), {"tile": "T"})
 			_pal("Boulder", Palette.texture("boulder"), {"tile": "R"})
@@ -449,8 +475,10 @@ func _decor_group(g: String) -> void:
 	for n in names:
 		var e := {"type": "decor", "art": n}
 		var m := Palette.info(n)
-		if g == "Furniture" and int(m.get("w", 1)) > 1:
+		if (g == "Furniture" or n == "fountain") and int(m.get("w", 1)) > 1:
 			e.w = int(m.w)
+		if n == "fountain":
+			e.h = 3
 		if n in ["stairs", "bed"]:
 			e.h = int(m.get("h", 1))
 		_pal(n.replace("_", " ").capitalize(), Palette.texture(n), {"entity": e})
@@ -477,6 +505,7 @@ func _palette_picked(i: int) -> void:
 		canvas.paint_char = w.tile
 		set_tool("rect" if canvas.tool == "rect" else "paint")
 	elif w.has("house"):
+		canvas.house_kind = str(w.house) if typeof(w.house) == TYPE_STRING else "house"
 		set_tool("house")
 	elif w.has("entity"):
 		canvas.place_entity = w.entity
@@ -660,7 +689,8 @@ func _door_dialog(t: Vector2i) -> void:
 	dlg.ok_button_text = "Make it"
 	var box := VBoxContainer.new()
 	dlg.add_child(box)
-	var is_door: bool = map.tiles[t.y][t.x] == "d"
+	var is_gate: bool = map.tiles[t.y][t.x] == "G"
+	var is_door: bool = map.tiles[t.y][t.x] == "d" or is_gate
 	if not is_door:
 		var warn := Label.new()
 		warn.text = "This tile isn't a door (d). The way will still work, but walls block it."
@@ -675,13 +705,16 @@ func _door_dialog(t: Vector2i) -> void:
 	box.add_child(room_box)
 	room_box.add_child(_lbl("Room name"))
 	var room_name := LineEdit.new()
-	room_name.text = "New Cottage"
+	room_name.text = "Castle Hall" if is_gate else "New Cottage"
 	room_name.custom_minimum_size = Vector2(240, 0)
 	room_box.add_child(room_name)
 	room_box.add_child(_lbl("Walls"))
 	var walls := OptionButton.new()
 	walls.add_item("plaster")
 	walls.add_item("plank")
+	walls.add_item("stone")
+	if is_gate:
+		walls.select(2)
 	room_box.add_child(walls)
 	var link_box := GridContainer.new()
 	link_box.columns = 2

@@ -1,0 +1,814 @@
+{
+ "maps": {
+  "castle_town": {
+   "name": "Castle and square (sample)",
+   "ambient": "ffffff",
+   "life": "village",
+   "music": "",
+   "ambience": "",
+   "spawns": {
+    "start": [
+     10,
+     18
+    ],
+    "gate": [
+     10,
+     9
+    ],
+    "square": [
+     30,
+     17
+    ],
+    "from_castle_hall": [
+     9,
+     5
+    ],
+    "from_bakery": [
+     3,
+     13
+    ]
+   },
+   "screens": {
+    "0,0": "castle_gate",
+    "1,0": "castle_east",
+    "0,1": "fountain_square",
+    "1,1": "market"
+   },
+   "tiles": [
+    "~..C::::::::::OO::::::::::::OO:::::C.~~~",
+    "~..C::::::::::OO::::::::::::OO:::::C.~~~",
+    "~..C:::::::::::::::::::::::::::::::C.~~~",
+    "~OOO:::::::::::::::::OO:::::::::::OOO~~~",
+    "~OOOCCCCCGGCCCCCCCCCCOOCCCCCCCCCCCOOO~~~",
+    "~OOO.....::.......................OOO~~~",
+    "~~~~~~~~~bb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~bb~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "T....T..::::......T..................T.T",
+    "T.....T.::::...........................T",
+    "Trrrr...::::.rrrrr..rrrr.rrrrr..rrrr...T",
+    "Trrrr...::::.rrrrr..rrrr.rrrrr..rrrr...T",
+    ".hmdm...::::.hmdmh..hmdm.hmdmh..mdmh....",
+    ".::::::::::::::::::::::::::::::::::::::.",
+    ".::::::::::::::::::::::::::::::::::::::.",
+    ".::::::::::::::::::::::::::::::::::::::.",
+    ".::::::::::::::::::::::::::::::::::::::.",
+    ".::::::::::::::::::::::::::::::::::::::.",
+    ".::::::::::::::::::::::::::::::::::::::.",
+    "pfffffpfffffpfffffpfffffpfffffpfffffpfff"
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/castle_town/castle_0.png",
+     "x": 88.33,
+     "y": 0.0,
+     "base_y": 31.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/tower_14_0.png",
+     "x": 431.33,
+     "y": 0.0,
+     "base_y": 62.1,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/tower_28_0.png",
+     "x": 879.33,
+     "y": 0.0,
+     "base_y": 62.1,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/castle_1.png",
+     "x": 88.33,
+     "y": 0.0,
+     "base_y": 63.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/castle_2.png",
+     "x": 88.33,
+     "y": 0.0,
+     "base_y": 95.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/tower_21_3.png",
+     "x": 655.33,
+     "y": 0.0,
+     "base_y": 158.1,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/castle_4.png",
+     "x": 128.0,
+     "y": 0.0,
+     "base_y": 159.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/gate_9_4.png",
+     "x": 248.67,
+     "y": 0.0,
+     "base_y": 168.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/tower_1_3.png",
+     "x": 15.33,
+     "y": 0.0,
+     "base_y": 190.1,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/tower_34_3.png",
+     "x": 1071.33,
+     "y": 0.0,
+     "base_y": 190.1,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/trees_8.png",
+     "x": 0.0,
+     "y": 122.0,
+     "base_y": 276.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/trees_9.png",
+     "x": 0.0,
+     "y": 132.33,
+     "base_y": 313.2,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/decor_9.png",
+     "x": 386.33,
+     "y": 282.67,
+     "base_y": 313.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/trees_10.png",
+     "x": 0.0,
+     "y": 184.0,
+     "base_y": 340.3,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/trees_11.png",
+     "x": 0.0,
+     "y": 235.33,
+     "base_y": 374.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/decor_12.png",
+     "x": 237.67,
+     "y": 356.33,
+     "base_y": 409.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/house0.png",
+     "x": 10.67,
+     "y": 243.67,
+     "base_y": 412.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/house1.png",
+     "x": 395.0,
+     "y": 243.67,
+     "base_y": 412.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/house2.png",
+     "x": 619.0,
+     "y": 243.67,
+     "base_y": 412.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/house3.png",
+     "x": 778.67,
+     "y": 243.67,
+     "base_y": 412.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/house4.png",
+     "x": 1003.0,
+     "y": 243.67,
+     "base_y": 412.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/decor_13.png",
+     "x": 185.0,
+     "y": 406.67,
+     "base_y": 441.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/decor_14.png",
+     "x": 37.33,
+     "y": 447.33,
+     "base_y": 473.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/decor_15.png",
+     "x": 718.33,
+     "y": 412.0,
+     "base_y": 505.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/decor_16.png",
+     "x": 185.0,
+     "y": 506.0,
+     "base_y": 537.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/decor_17.png",
+     "x": 57.33,
+     "y": 516.33,
+     "base_y": 569.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/fence_1_19.png",
+     "x": 31.0,
+     "y": 592.33,
+     "base_y": 632.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/fence_7_19.png",
+     "x": 223.0,
+     "y": 592.33,
+     "base_y": 632.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/fence_13_19.png",
+     "x": 414.67,
+     "y": 592.33,
+     "base_y": 632.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/fence_19_19.png",
+     "x": 607.33,
+     "y": 592.0,
+     "base_y": 632.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/fence_25_19.png",
+     "x": 799.33,
+     "y": 592.33,
+     "base_y": 632.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/fence_31_19.png",
+     "x": 991.0,
+     "y": 593.33,
+     "base_y": 632.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_town/fence_37_19.png",
+     "x": 1182.33,
+     "y": 593.0,
+     "base_y": 632.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "decor",
+     "art": "fountain",
+     "x": 9,
+     "y": 14,
+     "w": 3,
+     "h": 3,
+     "text": "Cool water spills from the upper bowl. Someone has tossed in a few coins for luck, and someone else has fished most of them out.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "bench_back",
+     "x": 6,
+     "y": 16,
+     "save": true,
+     "text": "A bench by the fountain. A good place to sit a while.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "bench_back",
+     "x": 14,
+     "y": 16,
+     "save": true,
+     "text": "A bench by the fountain, warm from the sun.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "bench_stone",
+     "x": 6,
+     "y": 13,
+     "text": "A worn stone bench.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "bench_stone",
+     "x": 14,
+     "y": 14,
+     "text": "A worn stone bench.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "stall",
+     "x": 23,
+     "y": 15,
+     "text": "Turnips, onions, and a heap of very honest cabbages.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "stall",
+     "x": 27,
+     "y": 15,
+     "text": "Apples, pears, and a sign that says NO SQUEEZING.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "stall",
+     "x": 31,
+     "y": 15,
+     "text": "Ribbons, buttons and a great deal of string.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "well",
+     "x": 35,
+     "y": 15,
+     "text": "The town well. The bucket rope has been knotted and re-knotted more times than anyone can count.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "lantern",
+     "x": 7,
+     "y": 12,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "lantern",
+     "x": 12,
+     "y": 12,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "lantern",
+     "x": 19,
+     "y": 17,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "lantern",
+     "x": 30,
+     "y": 12,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "barrel",
+     "x": 1,
+     "y": 14,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "barrel",
+     "x": 2,
+     "y": 14,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "crate_stack",
+     "x": 37,
+     "y": 13,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "sacks",
+     "x": 36,
+     "y": 13,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "flower_box",
+     "x": 18,
+     "y": 13,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "flower_box",
+     "x": 24,
+     "y": 13,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "cart",
+     "x": 33,
+     "y": 17,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "hay",
+     "x": 2,
+     "y": 17,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "crate",
+     "x": 22,
+     "y": 17,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "pumpkins",
+     "x": 26,
+     "y": 17,
+     "baked": true
+    },
+    {
+     "type": "sign",
+     "x": 12,
+     "y": 9,
+     "text": "To the castle. Petitions heard at noon. No goats past the gate.",
+     "baked": true
+    },
+    {
+     "type": "warp",
+     "x": 9,
+     "y": 4,
+     "w": 2,
+     "h": 1,
+     "to": "castle_hall",
+     "spawn": "door"
+    },
+    {
+     "type": "warp",
+     "x": 3,
+     "y": 12,
+     "w": 1,
+     "h": 1,
+     "to": "bakery",
+     "spawn": "door"
+    }
+   ],
+   "backdrop": "art/castle_town/ground.jpg",
+   "water_fx": "art/castle_town/water.png"
+  },
+  "castle_hall": {
+   "name": "Castle Hall (sample)",
+   "ambient": "fff0dc",
+   "actor_tint": "d4c0a4",
+   "music": "",
+   "ambience": "",
+   "interior": {
+    "wall_h": 3.0,
+    "walls": "stone",
+    "windows": [
+     5,
+     14
+    ]
+   },
+   "spawns": {
+    "door": [
+     10,
+     7
+    ]
+   },
+   "screens": {
+    "0,0": "castle_hall"
+   },
+   "tiles": [
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXoo....ooo.....ooXX",
+    "XX................XX",
+    "XX................XX",
+    "XX...ooo....ooo...XX",
+    "XX................XX",
+    "XX................XX",
+    "XXXXXXXXXXdXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX"
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/castle_hall/decor_2.png",
+     "x": 69.0,
+     "y": 9.67,
+     "base_y": 89.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_hall/decor_3.png",
+     "x": 141.33,
+     "y": 87.33,
+     "base_y": 121.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_hall/decor_5.png",
+     "x": 163.0,
+     "y": 146.33,
+     "base_y": 185.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/castle_hall/decor_6.png",
+     "x": 201.33,
+     "y": 199.33,
+     "base_y": 217.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "hearth",
+     "x": 8,
+     "y": 2,
+     "w": 3,
+     "text": "A great hearth, big enough to roast an ox. Today it is roasting nothing, slowly.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "trestle_table",
+     "x": 5,
+     "y": 5,
+     "w": 3,
+     "text": "A long table, scrubbed pale. The castle eats in shifts.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "trestle_table",
+     "x": 12,
+     "y": 5,
+     "w": 3,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "barrel",
+     "x": 2,
+     "y": 2,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "barrel",
+     "x": 3,
+     "y": 2,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "shelves",
+     "x": 16,
+     "y": 2,
+     "w": 2,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "stool",
+     "x": 6,
+     "y": 6,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "stool",
+     "x": 13,
+     "y": 6,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "torch",
+     "x": 4,
+     "y": 3,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "torch",
+     "x": 15,
+     "y": 3,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "portrait",
+     "x": 12,
+     "y": 2,
+     "text": "A stern lord in a fur collar. The painter did not like him either.",
+     "baked": true
+    },
+    {
+     "type": "warp",
+     "x": 10,
+     "y": 8,
+     "w": 1,
+     "h": 1,
+     "to": "castle_town",
+     "spawn": "from_castle_hall"
+    }
+   ],
+   "backdrop": "art/castle_hall/ground.jpg"
+  },
+  "bakery": {
+   "name": "Bakery (sample)",
+   "ambient": "fff2e0",
+   "actor_tint": "d8c2a4",
+   "music": "",
+   "ambience": "",
+   "interior": {
+    "wall_h": 2.4,
+    "walls": "plaster",
+    "windows": [
+     7,
+     12
+    ]
+   },
+   "spawns": {
+    "door": [
+     6,
+     7
+    ]
+   },
+   "screens": {
+    "0,0": "bakery"
+   },
+   "tiles": [
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXooo...ooooXXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXX....ooo...XXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXX..........XXXXX",
+    "XXXXXXdXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX"
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/bakery/decor_2.png",
+     "x": 153.67,
+     "y": 9.67,
+     "base_y": 89.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/bakery/decor_5.png",
+     "x": 291.0,
+     "y": 146.33,
+     "base_y": 185.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/bakery/decor_6.png",
+     "x": 414.33,
+     "y": 191.33,
+     "base_y": 217.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "hearth",
+     "x": 5,
+     "y": 2,
+     "w": 3,
+     "text": "The bread oven, still warm. The whole room smells of crust.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "shelves",
+     "x": 11,
+     "y": 2,
+     "w": 4,
+     "text": "Loaves, buns, and one loaf shaped, by accident or not, like a goose.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "walk": true,
+     "art": "trestle_table",
+     "x": 9,
+     "y": 5,
+     "w": 3,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "sacks",
+     "x": 13,
+     "y": 6,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "barrel",
+     "x": 14,
+     "y": 6,
+     "baked": true
+    },
+    {
+     "type": "warp",
+     "x": 6,
+     "y": 8,
+     "w": 1,
+     "h": 1,
+     "to": "castle_town",
+     "spawn": "from_bakery"
+    }
+   ],
+   "backdrop": "art/bakery/ground.jpg"
+  }
+ }
+}
