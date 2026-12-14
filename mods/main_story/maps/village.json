@@ -66,259 +66,296 @@
      "image": "art/village/trees_0.png",
      "x": 21.0,
      "y": 0.0,
-     "base_y": 24.3
+     "base_y": 24.3,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_1.png",
      "x": 0.0,
      "y": 0.0,
-     "base_y": 55.0
+     "base_y": 55.0,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_2.png",
      "x": 0.0,
      "y": 0.0,
-     "base_y": 83.2
+     "base_y": 83.2,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_3.png",
      "x": 0.0,
      "y": 0.0,
-     "base_y": 118.5
+     "base_y": 118.5,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/decor_3.png",
-     "x": 494.0,
-     "y": 54.0,
-     "base_y": 121.6
+     "x": 494.33,
+     "y": 54.33,
+     "base_y": 121.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_4.png",
      "x": 0.0,
-     "y": 24.5,
-     "base_y": 150.5
+     "y": 24.67,
+     "base_y": 150.5,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/house0.png",
-     "x": 107.5,
+     "x": 107.67,
      "y": 0.0,
-     "base_y": 156.8
+     "base_y": 156.8,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/house1.png",
-     "x": 778.0,
+     "x": 778.33,
      "y": 0.0,
-     "base_y": 156.8
+     "base_y": 156.8,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/house2.png",
-     "x": 1002.5,
+     "x": 1002.33,
      "y": 0.0,
-     "base_y": 156.8
+     "base_y": 156.8,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_5.png",
      "x": 0.0,
-     "y": 28.5,
-     "base_y": 179.5
+     "y": 28.67,
+     "base_y": 179.5,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/decor_5.png",
-     "x": 68.5,
-     "y": 142.0,
-     "base_y": 185.6
+     "x": 68.33,
+     "y": 142.33,
+     "base_y": 185.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_6.png",
      "x": 0.0,
-     "y": 72.0,
-     "base_y": 214.7
+     "y": 72.33,
+     "base_y": 214.7,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/decor_6.png",
-     "x": 78.0,
-     "y": 163.5,
-     "base_y": 217.6
+     "x": 77.67,
+     "y": 164.33,
+     "base_y": 217.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_7.png",
      "x": 0.0,
-     "y": 79.0,
-     "base_y": 245.3
+     "y": 78.67,
+     "base_y": 245.3,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_8.png",
      "x": 0.0,
      "y": 169.0,
-     "base_y": 282.3
+     "base_y": 282.3,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_9.png",
      "x": 0.0,
-     "y": 166.5,
-     "base_y": 309.9
+     "y": 167.0,
+     "base_y": 309.9,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/decor_9.png",
-     "x": 65.5,
-     "y": 220.5,
-     "base_y": 313.6
+     "x": 65.33,
+     "y": 220.33,
+     "base_y": 313.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_10.png",
      "x": 0.0,
      "y": 163.0,
-     "base_y": 348.7
+     "base_y": 348.7,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_11.png",
      "x": 0.0,
-     "y": 225.0,
-     "base_y": 374.4
+     "y": 225.33,
+     "base_y": 374.4,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/decor_11.png",
-     "x": 761.5,
-     "y": 348.5,
-     "base_y": 377.6
+     "x": 761.33,
+     "y": 348.67,
+     "base_y": 377.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_12.png",
      "x": 0.0,
-     "y": 264.5,
-     "base_y": 404.7
+     "y": 264.33,
+     "base_y": 404.7,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/decor_12.png",
-     "x": 369.5,
+     "x": 369.67,
      "y": 366.0,
-     "base_y": 409.6
+     "base_y": 409.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/house3.png",
      "x": 842.0,
-     "y": 243.0,
-     "base_y": 412.8
+     "y": 243.67,
+     "base_y": 412.8,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_13.png",
      "x": 0.0,
-     "y": 302.0,
-     "base_y": 441.4
+     "y": 302.33,
+     "base_y": 441.4,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/decor_13.png",
-     "x": 327.5,
-     "y": 387.5,
-     "base_y": 441.6
+     "x": 327.0,
+     "y": 388.0,
+     "base_y": 441.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/house4.png",
-     "x": 106.5,
-     "y": 275.0,
-     "base_y": 444.8
+     "x": 106.33,
+     "y": 275.67,
+     "base_y": 444.8,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_14.png",
      "x": 0.0,
-     "y": 333.0,
-     "base_y": 472.0
+     "y": 333.33,
+     "base_y": 472.0,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/decor_14.png",
-     "x": 258.0,
-     "y": 427.0,
-     "base_y": 473.6
+     "x": 258.33,
+     "y": 427.67,
+     "base_y": 473.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_15.png",
      "x": 0.0,
-     "y": 354.5,
-     "base_y": 499.2
+     "y": 354.67,
+     "base_y": 499.2,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/fence_2_15.png",
-     "x": 63.5,
-     "y": 464.5,
-     "base_y": 504.0
+     "x": 63.33,
+     "y": 465.0,
+     "base_y": 504.0,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/fence_6_15.png",
-     "x": 191.5,
-     "y": 465.0,
-     "base_y": 504.0
+     "x": 191.0,
+     "y": 464.67,
+     "base_y": 504.0,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_16.png",
      "x": 0.0,
-     "y": 408.5,
-     "base_y": 535.7
+     "y": 408.67,
+     "base_y": 535.7,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_17.png",
      "x": 0.0,
-     "y": 412.5,
-     "base_y": 566.3
+     "y": 413.33,
+     "base_y": 566.3,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/decor_17.png",
-     "x": 700.5,
-     "y": 546.0,
-     "base_y": 569.6
+     "x": 700.33,
+     "y": 545.67,
+     "base_y": 569.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_18.png",
      "x": 0.0,
-     "y": 479.0,
-     "base_y": 597.6
+     "y": 479.33,
+     "base_y": 597.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/decor_18.png",
      "x": 102.0,
-     "y": 584.0,
-     "base_y": 601.6
+     "y": 584.33,
+     "base_y": 601.6,
+     "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/village/trees_19.png",
      "x": 0.0,
-     "y": 468.0,
-     "base_y": 636.0
+     "y": 470.33,
+     "base_y": 636.0,
+     "scale": 0.33333
     },
     {
      "type": "npc",
@@ -929,8 +966,8 @@
      "w": 2,
      "walk": true,
      "event": "trough",
-     "baked": true,
-     "glint_y": 16
+     "glint_y": 16,
+     "baked": true
     },
     {
      "type": "decor",
@@ -1021,6 +1058,12 @@
      "h": 1,
      "to": "brook",
      "spawn": "north"
+    },
+    {
+     "type": "sign",
+     "x": 17,
+     "y": 17,
+     "text": "South: Bramble Water, the old mill and the reed marsh. Mind the fords, they're colder than they look."
     }
    ],
    "tiles": [
@@ -1047,7 +1090,8 @@
    ],
    "backdrop": "art/village/ground.jpg",
    "music": "village_theme",
-   "ambience": "village_day"
+   "ambience": "village_day",
+   "water_fx": "art/village/water.png"
   }
  }
 }
