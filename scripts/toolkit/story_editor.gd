@@ -3,6 +3,7 @@ extends VBoxContainer
 ## a live check that points at mistakes as you type.
 
 const Quill := preload("res://scripts/quill.gd")
+const SpeechBubble := preload("res://scripts/speech_bubble.gd")
 
 signal status(text: String)
 signal dirty_changed
@@ -16,6 +17,7 @@ var code: CodeEdit
 var problems: ItemList
 var start_map: OptionButton
 var start_spot: OptionButton
+var speech_pick: OptionButton
 var find_box: LineEdit
 var _check_timer: Timer
 var _loading := false
@@ -24,7 +26,7 @@ const KEYWORDS := ["dialogue", "quest", "on", "if", "else", "end", "stage", "rew
 	"add", "start", "complete", "learn", "journal", "heal", "notify", "shop", "warp", "talk", "play", "stop", "save", "and", "or",
 	"not", "has", "flag", "knows", "active", "done", "started", "item", "gold", "xp", "points", "spell", "sound",
 	"music", "ambience", "enter", "enter_map", "kill", "level", "cutscene", "walk", "run", "to", "face", "turn",
-	"wait", "pause", "fade", "out", "in", "time", "scene"]
+	"wait", "pause", "fade", "out", "in", "time", "scene", "speech", "bubbles", "box"]
 
 func _ready() -> void:
 	# ---- where the game starts
@@ -61,6 +63,22 @@ func _ready() -> void:
 	cut.add_child(_button("+ Light…", _time_dialog, "Change the time of day (the light)"))
 	cut.add_child(VSeparator.new())
 	cut.add_child(_button("▶ Play this cut scene", _play_scene_dialog, "Start the game and play the 'on …' script the cursor is in"))
+	# ---- speech: bubbles over people's heads, or the box at the bottom
+	var talk := HBoxContainer.new()
+	add_child(talk)
+	talk.add_child(_lbl("Speech:  people talk in"))
+	speech_pick = OptionButton.new()
+	speech_pick.add_item("bubbles over their heads")
+	speech_pick.add_item("the box at the bottom")
+	speech_pick.tooltip_text = "How spoken lines show for the whole story. Narration (> lines), letters and Wren's reply choices always use the box at the bottom."
+	speech_pick.item_selected.connect(func(_i): _save_speech())
+	talk.add_child(speech_pick)
+	talk.add_child(VSeparator.new())
+	talk.add_child(_lbl("Change it for a scene:"))
+	talk.add_child(_button("+ Bubbles from here", func(): insert_line("speech bubbles"), "From this line to the end of the scene or conversation, people talk in bubbles"))
+	talk.add_child(_button("+ Box from here", func(): insert_line("speech box"), "From this line to the end of the scene or conversation, people talk in the bottom box"))
+	talk.add_child(VSeparator.new())
+	talk.add_child(_button("This line: bubble / box", toggle_line_speech, "Put the spoken line the cursor is on in a bubble or in the box, whatever the rest of the scene does. Click again to switch, and once more to go back to normal"))
 	# ---- files and outline | code | problems
 	var split := HSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -132,6 +150,7 @@ func set_doc(d) -> void:
 		files_list.add_item(rel + ("  (edited)" if doc.is_edited(rel) else ""))
 		files_list.set_item_metadata(files_list.item_count - 1, rel)
 	_fill_start()
+	_fill_speech()
 	var fs: Array = doc.story_files()
 	if fs.has(file):
 		open_file(file)
@@ -227,7 +246,29 @@ func check() -> void:
 		problems.add_item("No problems found in %s." % file.get_file())
 		problems.set_item_metadata(0, code.get_caret_line())
 		problems.set_item_custom_fg_color(0, Color("9cc77e"))
+	for p in _bubble_pages(Array(lines)):
+		problems.add_item("Line %d: in a bubble this takes %d pages (Space for the next):  %s" % [p[0] + 1, p[1].size(), "  ▸  ".join(p[1].map(func(t): return "\"" + t + "\""))])
+		problems.set_item_metadata(problems.item_count - 1, p[0])
+		problems.set_item_custom_fg_color(problems.item_count - 1, Color("8fb8d8"))
+		problems.set_item_tooltip(problems.item_count - 1, "Not a problem: a bubble holds about 3 lines, so longer lines go over several pages. Put a | in the line to choose where a page ends yourself.")
 	status.emit("%s: %d problem%s." % [file.get_file(), q.errors.size(), "" if q.errors.size() == 1 else "s"] if not q.errors.is_empty() else "")
+
+## Spoken lines too long for one speech bubble: [line index, pages]. Lines marked [box] are skipped.
+func _bubble_pages(lines: Array) -> Array:
+	var out: Array = []
+	var re := RegEx.new()
+	re.compile(Quill.SPEECH)
+	for i in lines.size():
+		var t: String = lines[i].strip_edges()
+		if t.begins_with("#") or t.begins_with("notify") or t.begins_with("*"):
+			continue
+		var m := re.search(t)
+		if m == null or m.get_string(2).split(" ", false).has("box"):
+			continue
+		var pages: Array = SpeechBubble.paginate(m.get_string(3))
+		if pages.size() > 1:
+			out.append([i, pages])
+	return out
 
 ## Names that point at nothing: an item, quest, map, spell or conversation the game doesn't know.
 ## (The game would silently do nothing, which is hard to notice while playing.)
@@ -270,6 +311,21 @@ func _check_names(text: String, q) -> Array:
 				var name := m.get_string(c[1])
 				if not c[2].has(name):
 					out.append([i, c[3] % name])
+	# "Name [id]: ..." puts the bubble over that person (or thing): the id has to exist somewhere
+	var ids := _actor_ids()
+	for mid in doc.map_ids():
+		for e in doc.get_map(mid).get("entities", []):
+			if e.has("id"):
+				ids[str(e.id)] = true
+	var tag_re := RegEx.new()
+	tag_re.compile("^\\s*[A-Za-z][A-Za-z0-9 '.\\-]{0,30}?\\s*\\[([A-Za-z0-9_ ]*)\\]:\\s")
+	for i in lines.size():
+		var tm := tag_re.search(lines[i])
+		if tm == null:
+			continue
+		for t in tm.get_string(1).split(" ", false):
+			if not t in ["box", "bubble", "bubbles"] and not ids.has(t):
+				out.append([i, "Nobody on any map has the id '%s' (write [box], [bubble], or a person's id)." % t])
 	out.sort_custom(func(a, b): return a[0] < b[0])
 	return out
 
@@ -422,6 +478,58 @@ func set_start(mid: String, spot: String) -> void:
 	_fill_start()
 	dirty_changed.emit()
 	status.emit("New games now start on %s at '%s'." % [mid, spot])
+
+# ---------------------------------------------------------------- speech: bubbles or the bottom box
+
+func _fill_speech() -> void:
+	var rel := _start_file()
+	speech_pick.disabled = rel == ""
+	if rel == "":
+		return
+	var st: Dictionary = JSON.parse_string(doc.read_text(rel)).start
+	speech_pick.select(1 if str(st.get("speech", "bubbles")) == "box" else 0)
+
+func _save_speech() -> void:
+	var rel := _start_file()
+	if rel == "":
+		return
+	var d: Dictionary = JSON.parse_string(doc.read_text(rel))
+	d.start.speech = "box" if speech_pick.selected == 1 else "bubbles"
+	doc.set_text(rel, doc.dump(d) + "\n")
+	Mods.start["speech"] = d.start.speech
+	dirty_changed.emit()
+	status.emit("People now talk in %s. Narration, letters and Wren's choices stay in the box at the bottom." % speech_pick.get_item_text(speech_pick.selected))
+
+## "Name: text" -> "Name [bubble]: text" -> "Name [box]: text" -> back to "Name: text". A person's id in
+## the brackets (which person the bubble goes over, e.g. "Woman [isolde]:") is kept.
+func toggle_line_speech() -> void:
+	if file == "":
+		status.emit("Open a story file first.")
+		return
+	var ln := code.get_caret_line()
+	var line := code.get_line(ln)
+	var re := RegEx.new()
+	re.compile("^(\\s*)([A-Za-z][A-Za-z0-9 '.\\-]{0,30}?)\\s*(?:\\[([A-Za-z0-9_ ]*)\\])?:(\\s+.+)$")
+	var m := re.search(line)
+	if m == null or line.strip_edges().begins_with("notify") or line.strip_edges().begins_with("*"):
+		status.emit("Put the cursor on a spoken line first (like  Marla: Hello.)")
+		return
+	var tags: Array = Array(m.get_string(3).split(" ", false))
+	var now := "box" if tags.has("box") else ("bubble" if tags.has("bubble") or tags.has("bubbles") else "")
+	tags = tags.filter(func(t): return not t in ["box", "bubble", "bubbles"])
+	var nxt: String = {"": "bubble", "bubble": "box", "box": ""}[now]
+	if nxt != "":
+		tags.append(nxt)
+	var tag := (" [%s]" % " ".join(tags)) if not tags.is_empty() else ""
+	code.set_line(ln, m.get_string(1) + m.get_string(2) + tag + ":" + m.get_string(4))
+	_on_text_changed()
+	match nxt:
+		"bubble":
+			status.emit("This line is always in a bubble over %s." % m.get_string(2))
+		"box":
+			status.emit("This line is always in the box at the bottom.")
+		_:
+			status.emit("This line follows the scene and the story's setting again.")
 
 # ---------------------------------------------------------------- cut scene helpers
 

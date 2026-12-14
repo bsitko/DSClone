@@ -147,6 +147,28 @@ straight to where they're going, so pick spots with a clear line between them.
 
 The toolkit's Story tab has buttons for all of this, including **▶ Play this cut scene**.
 
+## Speech bubbles
+
+Spoken lines (`Name: text`) float in a parchment bubble over whoever is talking, with a tail pointing at
+them, and follow them if they walk. Narration (`> text`), letters and notes, and Wren's reply choices
+always use the box at the bottom. If the speaker isn't on the screen, their line goes in the box too.
+
+The game finds the speaker by name: Wren's lines go over Wren, and other names match the people on the
+screen by their name or id, so `Meg:` finds "Meg Hedge" and `Granny:` finds "Granny Fennick".
+
+| You write | Does |
+| --- | --- |
+| `"speech": "bubbles"` or `"box"` in data.json's `start` | The story's default (the toolkit's Story tab sets it) |
+| `speech box` / `speech bubbles` | From here to the end of this scene or conversation |
+| `speech default` | Back to the story's default |
+| `Marla [box]: text` / `Marla [bubble]: text` | Just this one line |
+| `Woman [isolde]: text` | Put the bubble over the person with that id, when the name on the line isn't theirs (a stranger, a disguise, a nickname). Combine: `Woman [isolde box]:` |
+
+A bubble holds about three lines (roughly 120 characters). A longer line goes over several bubble pages:
+a small arrow in the corner says there's more, and Space or E turns the page. It splits at the end of a
+sentence where it can. To choose the split yourself, put a `|` there: `Meg: I was walking to Fordwick. | The coach is a shilling.`
+The toolkit's problems list shows (in blue, it isn't a problem) every line that will take more than one page.
+
 ## Time of day
 
 The story pack's `start` section can name times of day, each a color the light is multiplied by, outdoors

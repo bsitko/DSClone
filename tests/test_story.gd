@@ -70,6 +70,50 @@ func _ready() -> void:
 	main.world.load_map("tavern", "stairs")
 	await get_tree().physics_frame
 	ok(main.world.warps.size() == 2, "the tavern has stairs up and a door out")
+	# speech bubbles: Quill tags, the scene command, and who the HUD puts a bubble over
+	var sq = Mods.Quill.new()
+	var parsed: Dictionary = sq.parse("on bub\n    speech box\n    Marla: Hello.\n    Woman [isolde bubble]: Hi.\n    Wren [box]: Oi.\n    speech default\n", "t.quill")
+	var sst: Array = parsed.events.bub[0].nodes.start
+	ok(sq.errors.is_empty() and sst[0].a.do == "speech" and sst[0].a.mode == "box", "Quill: speech box")
+	ok(sst[1].who == "Marla" and not sst[1].has("speech"), "Quill: a plain line has no speech tag")
+	ok(sst[2].who == "Woman" and sst[2].get("as") == "isolde" and sst[2].get("speech") == "bubble", "Quill: Name [id bubble]: line")
+	ok(sst[3].who == "Wren" and sst[3].get("speech") == "box" and sst[3].text == "Oi.", "Quill: Name [box]: line")
+	var hud = main.world.hud
+	ok(Game.speech_style() == "bubble", "the main story speaks in bubbles by default")
+	ok(hud.find_speaker("Marla") != null and hud.find_speaker("Marla").e.id == "marla", "Marla's lines find Marla")
+	ok(hud.find_speaker("Wren") == main.world.player, "Wren's lines find Wren")
+	ok(hud.find_speaker("Somebody") == null, "a stranger who isn't here goes in the box")
+	Game._run_script({"nodes": {"start": [{"t": "line", "who": "Marla", "text": "Rats."}]}}, "")
+	ok(hud.bubble.visible and not hud.dlg.visible, "Marla's line shows in a bubble, not the box")
+	talk_through()
+	ok(not hud.bubble.visible, "the bubble goes away when she's done")
+	Game._run_script({"nodes": {"start": [{"t": "do", "a": {"do": "speech", "mode": "box"}}, {"t": "line", "who": "Marla", "text": "Rats."}]}}, "")
+	ok(hud.dlg.visible and not hud.bubble.visible, "speech box: the same line goes in the bottom box")
+	talk_through()
+	Game._run_script({"nodes": {"start": [{"t": "line", "who": "", "text": "The tavern smells of turnips."}]}}, "")
+	ok(hud.dlg.visible and not hud.bubble.visible, "narration stays in the bottom box")
+	talk_through()
+	Game._run_script({"nodes": {"start": [{"t": "line", "who": "Marla", "text": "Well?"}, {"t": "choice", "options": [{"text": "Yes", "steps": []}, {"text": "No", "steps": []}]}]}}, "")
+	ok(hud.bubble.visible and hud.dlg.visible and hud.dlg_text.text == "", "a question in a bubble, Wren's replies in the box")
+	talk_through()
+	var SB = load("res://scripts/speech_bubble.gd")
+	var long_line := "I was walking to Fordwick. The coach is a shilling. I heard the shouting and I hid, and one of them found me, and I hit it with a rock. Then I hid better. And then I hid even better than that, in the holly, until you came."
+	var pg: Array = SB.paginate(long_line)
+	ok(pg.size() >= 2 and " ".join(pg) == long_line, "a long line splits into bubble pages and loses no words " + str(pg))
+	ok(SB.paginate("Short. | Forced page.") == ["Short.", "Forced page."], "a | forces a new bubble page")
+	Game._run_script({"nodes": {"start": [{"t": "line", "who": "Marla", "text": long_line}]}}, "")
+	ok(hud.bubble.visible and hud.pages.size() >= 2 and hud.page_i == 0, "a long line opens on its first page")
+	var ev := InputEventAction.new()
+	ev.action = "interact"
+	ev.pressed = true
+	hud._dialogue_input(ev)   # finish typing
+	hud._dialogue_input(ev)   # next page
+	ok(hud.page_i == 1 and Game.in_dialogue, "E turns to the next page without ending the line")
+	talk_through()
+	var keep = Mods.start.get("speech")
+	Mods.start["speech"] = "box"
+	ok(Game.speech_style() == "box", "a story pack can choose the bottom box for everything")
+	Mods.start["speech"] = keep
 	for room in ["post_station", "fennick_cottage", "nell_cottage"]:
 		main.world.load_map(room, "door")
 		await get_tree().physics_frame

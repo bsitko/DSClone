@@ -28,6 +28,12 @@ var menu_rows: Array = []
 var menu_i := 0
 var menu_kind := ""
 var dead := false
+var bubble: Control           # speech bubble over whoever is talking (speech_bubble.gd)
+var typing                    # the label the typewriter is filling: dlg_text, or the bubble's
+var pages: Array = []         # a long spoken line split into bubble pages; Space/E steps through them
+var page_i := 0
+var page_who: Node2D
+var page_speaker := ""
 
 const FONT_SIZE := 12
 
@@ -61,7 +67,9 @@ func _ready() -> void:
 	Game.cue.connect(_on_cue)
 	Game.message.connect(func(t): toasts.append(t))
 	Game.dialogue_show.connect(_on_line)
-	Game.dialogue_closed.connect(func(): dlg.visible = false)
+	Game.dialogue_closed.connect(func():
+		dlg.visible = false
+		bubble.visible = false)
 	Game.shop_requested.connect(open_shop)
 	Game.save_requested.connect(open_save)
 	refresh()
@@ -181,6 +189,10 @@ func _build_dialogue() -> void:
 	dlg_choices.position = Vector2(16, 56)
 	dlg_choices.add_theme_constant_override("separation", 0)
 	dlg.add_child(dlg_choices)
+	bubble = preload("res://scripts/speech_bubble.gd").new()
+	bubble.set_name_font(title_f)
+	root.add_child(bubble)
+	typing = dlg_text
 
 func _build_menu() -> void:
 	menu = Panel.new()
@@ -241,6 +253,11 @@ func fade(to_black: bool, seconds: float, done: Callable) -> void:
 
 func _on_cue(_a: Dictionary) -> void:
 	dlg.visible = false   # the last line has been read; the scene moves on
+	bubble.visible = false
+
+## A line is up and waiting for the player (in the box or in a bubble).
+func talking() -> bool:
+	return dlg.visible or bubble.visible
 
 func blocking() -> bool:
 	return menu.visible or dead
@@ -275,22 +292,125 @@ func _process(delta: float) -> void:
 		toast_t = 2.2
 	else:
 		toast.text = ""
-	toast.position.y = 190 if dlg.visible else 300
+	toast.position.y = (dlg.position.y - 20 if dlg.position.y > 180 else 300) if dlg.visible else 300
 	# typewriter
-	if dlg.visible and dlg_text.visible_characters >= 0 and dlg_text.visible_characters < full_chars:
+	if talking() and typing.visible_characters >= 0 and typing.visible_characters < full_chars:
 		type_t += delta * 60
-		dlg_text.visible_characters = int(type_t)
+		typing.visible_characters = int(type_t)
+		if typing.visible_characters >= full_chars:
+			typing.visible_characters = -1
+			bubble.queue_redraw()
+	if bubble.visible:
+		_place_bubble()
 
 func _on_line(speaker: String, text: String, opts: Array) -> void:
-	dlg.visible = true
-	dlg_name.text = speaker
-	dlg_text.text = text
+	bubble.visible = false
+	var who = null
+	if speaker != "" and text != "" and Game.speech_style() == "bubble":
+		who = find_speaker(speaker, Game.line_as)
 	full_chars = text.length()
 	type_t = 0
-	dlg_text.visible_characters = 0 if text != "" else -1
 	choices = opts
 	choice_i = 0
+	pages = []
+	if who != null:
+		# spoken in a bubble over them; the bottom box only comes up for Wren's replies
+		pages = bubble.paginate(text)
+		page_i = 0
+		page_who = who
+		page_speaker = speaker
+		dlg_name.text = ""
+		dlg_text.text = ""
+		_show_page()
+		return
+	dlg.visible = true
+	dlg_name.text = speaker
+	dlg_text.text = text.replace(" | ", " ").replace("|", " ")
+	full_chars = dlg_text.text.length()
+	typing = dlg_text
+	typing.visible_characters = 0 if text != "" else -1
 	_draw_choices()
+
+## The bubble's current page. Wren's reply choices only come up with the last one.
+func _show_page() -> void:
+	var t: String = pages[page_i]
+	var last := page_i >= pages.size() - 1
+	dlg.visible = last and not choices.is_empty()
+	bubble.show_line(page_speaker, t, page_who)
+	bubble.more = not last
+	if page_i > 0:
+		bubble._pop = 1.0   # the next page of the same bubble: no pop-in
+		bubble.scale = Vector2.ONE
+		bubble.modulate.a = 1.0
+	typing = bubble.label
+	full_chars = t.length()
+	type_t = 0
+	typing.visible_characters = 0
+	_draw_choices()
+	_place_bubble()
+
+## Who says a line called `speaker`: the person a line's tag names ("Woman [isolde]: ..."), Wren,
+## the person Wren is talking to, or someone on this screen whose name or id matches ("Meg" finds
+## "Meg Hedge", "Granny" finds "Granny Fennick"). Only people on the screen count; anyone else's lines
+## go in the box at the bottom.
+func find_speaker(speaker: String, as_id := "") -> Node2D:
+	if world == null or world.player == null:
+		return null
+	var people: Array = _people_here()
+	if as_id != "":
+		var hit = world.actor(as_id)
+		if hit == null:
+			for c in world.entities.get_children():   # anything with that id, e.g. someone lying in the road
+				var ce = c.get("e")
+				if ce is Dictionary and str(ce.get("id", "")) == as_id:
+					hit = c
+		return hit if hit != null and _on_screen(hit) else null
+	var s := speaker.strip_edges().to_lower()
+	var hero := str(Mods.start.get("player_name", "Wren")).to_lower()
+	if s in [hero, "wren", "me"]:
+		return world.player
+	var t = Game.talker
+	if t != null and is_instance_valid(t) and _on_screen(t) and _name_score(t, s) > 0:
+		return t
+	var best = null
+	var best_score := 0
+	for c in people:
+		var sc := _name_score(c, s)
+		if sc > best_score:
+			best_score = sc
+			best = c
+	return best
+
+func _name_score(c, s: String) -> int:
+	var e: Dictionary = c.e
+	var nm := str(e.get("name", "")).to_lower()
+	if nm == s:
+		return 3
+	if str(e.get("id", "")).to_lower() == s:
+		return 2
+	if s in nm.split(" ", false) or nm in s.split(" ", false):
+		return 1
+	return 0
+
+func _people_here() -> Array:
+	var out: Array = []
+	for c in world.entities.get_children():
+		if c.get("kind") == "npc" and not c.is_queued_for_deletion() and c.visible and _on_screen(c):
+			out.append(c)
+	return out
+
+func _on_screen(n: Node2D) -> bool:
+	var p: Vector2 = n.get_global_transform_with_canvas().origin
+	return p.x > -8 and p.x < 648 and p.y > 0 and p.y < 330
+
+## Keep the bubble over its speaker, clear of the letterbox bars, the status bar and the reply box.
+func _place_bubble() -> void:
+	bubble.top_limit = bar_top.size.y + 2.0
+	bubble.bottom_limit = min(318.0, 360.0 - bar_bottom.size.y - 2.0)
+	bubble.avoid = Rect2(dlg.position, dlg.size) if dlg.visible else Rect2()
+	var others: Array = _people_here()
+	others.append(world.player)
+	bubble.follow(others)
 
 func _draw_choices() -> void:
 	for c in dlg_choices.get_children():
@@ -299,10 +419,12 @@ func _draw_choices() -> void:
 		var l := _label(Vector2.ZERO, ("> " if i == choice_i else "   ") + choices[i], 11)
 		l.add_theme_color_override("font_color", Color("8c372b") if i == choice_i else Color("4c2f1b"))
 		dlg_choices.add_child(l)
-	dlg.size.y = 64 + 14 * choices.size()
+	var only_choices := dlg_text.text == "" and dlg_name.text == ""
+	dlg_choices.position.y = 6 if only_choices else 56
+	dlg.size.y = (12 if only_choices else 64) + 14 * choices.size()
 	dlg.position.y = 314 - dlg.size.y
 	# in a cut scene, keep the box off the action: if Wren is in the lower half, talk at the top
-	if Game.in_cutscene and world and world.player:
+	if Game.in_cutscene and world and world.player and not bubble.visible:
 		var on_screen: Vector2 = world.player.global_position - world.cam.position
 		if on_screen.y > 170.0:
 			dlg.position.y = BAR_H + 6.0
@@ -318,7 +440,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			world.main.continue_game()
 		get_viewport().set_input_as_handled()
 		return
-	if Game.in_dialogue and dlg.visible:
+	if Game.in_dialogue and talking():
 		_dialogue_input(event)
 		get_viewport().set_input_as_handled()
 		return
@@ -348,10 +470,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _dialogue_input(event: InputEvent) -> void:
-	if dlg_text.visible_characters >= 0 and dlg_text.visible_characters < full_chars:
+	if typing.visible_characters >= 0 and typing.visible_characters < full_chars:
 		if event.is_action_pressed("interact") or event.is_action_pressed("attack"):
-			dlg_text.visible_characters = -1
+			typing.visible_characters = -1
 			type_t = full_chars
+			bubble.queue_redraw()
+		return
+	if page_i < pages.size() - 1:
+		if event.is_action_pressed("interact") or event.is_action_pressed("attack"):
+			page_i += 1
+			_show_page()
 		return
 	if not choices.is_empty():
 		if event.is_action_pressed("move_up"):

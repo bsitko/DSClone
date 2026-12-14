@@ -17,7 +17,9 @@ var errors: Array = []
 var out: Dictionary = {"dialogue": {}, "quests": {}, "events": {}}
 var _file := ""
 
-const SPEECH := "^([A-Za-z][A-Za-z0-9 '.\\-]{0,30}):\\s+(.+)$"
+## "Name: text", or "Name [tag]: text" where the tag says how this one line is shown: [box] or
+## [bubble], and/or the id of the person to put the bubble over (e.g. "Woman [isolde]: Hello.").
+const SPEECH := "^([A-Za-z][A-Za-z0-9 '.\\-]{0,30}?)\\s*(?:\\[([A-Za-z0-9_ ]*)\\])?:\\s+(.+)$"
 var _speech := RegEx.new()
 
 func _init() -> void:
@@ -223,7 +225,13 @@ func _parse_one(lines: Array, i: int, steps: Array) -> int:
 		return next
 	var m := _speech.search(t)
 	if m and not t.begins_with("notify"):
-		steps.append({"t": "line", "who": m.get_string(1), "text": m.get_string(2)})
+		var step := {"t": "line", "who": m.get_string(1).strip_edges(), "text": m.get_string(3)}
+		for tag in m.get_string(2).split(" ", false):
+			if tag in ["box", "bubble", "bubbles"]:
+				step["speech"] = "box" if tag == "box" else "bubble"
+			else:
+				step["as"] = tag
+		steps.append(step)
 		if not kids.is_empty():
 			_err(l.n, "lines under a spoken line should not be indented")
 		return next
@@ -254,6 +262,12 @@ func _command(w: Array, n: int):
 			return {"do": "journal", "item": arg.call(1)}
 		"learn":
 			return {"do": "learn_spell", "spell": arg.call(2) if arg.call(1) == "spell" else arg.call(1)}
+		"speech":
+			var mode: String = arg.call(1, "default")
+			if not mode in ["bubbles", "bubble", "box", "default"]:
+				_err(n, "speech must be followed by bubbles, box or default")
+				return null
+			return {"do": "speech", "mode": "bubble" if mode.begins_with("bubble") else mode}
 		"set":
 			return {"do": "set_flag", "flag": arg.call(1)}
 		"clear":

@@ -19,6 +19,7 @@
     "saving": "spots",
     "save_prompt": "Sit a spell and rest? (saves your progress)",
     "save_hint": "You can't save here. Sit on a bench or sleep in a bed to save.",
+    "speech": "bubbles",
     "player_sheet": "art/wren.png",
     "times": {
       "afternoon": {

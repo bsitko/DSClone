@@ -806,23 +806,23 @@ on courier_rides_in
         set helped_kit
         > You haul up a bucket and hold it while he drinks. He drinks like a man who's been told not to stop.
     Courier: Kit. Kit Ashdown. Royal post, out of Fordwick. First run on the Duke's road.
-    Kit: They gave me the satchel and said, Kit, don't stop for anything. I've stopped for water. Don't tell.
+    Kit [courier]: They gave me the satchel and said, Kit, don't stop for anything. I've stopped for water. Don't tell.
     * Royal post, eh? What's in the satchel?
-        Kit: One letter. I'm not allowed to say who it's for. ...It's for a duke.
+        Kit [courier]: One letter. I'm not allowed to say who it's for. ...It's for a duke.
         Wren: Which duke?
-        Kit: I'm not allowed to say. ...There's only the one.
+        Kit [courier]: I'm not allowed to say. ...There's only the one.
     * Nice tabard. Does the Queen pick them out herself?
-        Kit: The Queen's never seen me in her life. My mum sewed the gold bits back on.
+        Kit [courier]: The Queen's never seen me in her life. My mum sewed the gold bits back on.
     Wren: Road east goes through Whisperwood. Hobb says there's goblins on it.
-    Kit: "The Queen's post doesn't wait for goblins." That's what they told me to say if anybody asked.
-    Kit: Harvest fair's in a week, back home. I promised my mum I'd be there to dance with her. Badly.
+    Kit [courier]: "The Queen's post doesn't wait for goblins." That's what they told me to say if anybody asked.
+    Kit [courier]: Harvest fair's in a week, back home. I promised my mum I'd be there to dance with her. Badly.
     * Then don't dawdle. And keep to the middle of the road.
         add kindness
-        Kit: Middle of the road. Right. Thanks, er...
+        Kit [courier]: Middle of the road. Right. Thanks, er...
         Wren: Wren.
-        Kit: Thanks, Wren.
+        Kit [courier]: Thanks, Wren.
     * Dance badly? I can teach you that. Best bad dancer in Mossbury.
-        Kit: Ha! When I'm back through, then. You can show me.
+        Kit [courier]: Ha! When I'm back through, then. You can show me.
     walk courier to north_road
     clear courier_here
     set courier_gone
@@ -838,7 +838,7 @@ on courier_rides_in
     Wren: ...None of my business. Nothing ever is.
 
 on courier_alive
-    Kit: Can't stop. Royal post.
+    Kit [courier]: Can't stop. Royal post.
 
 # ------------------------------------------------------------ Farmer Wat and the pig
 
@@ -978,15 +978,15 @@ on meg_in_the_holly
     face isolde wren
     face wren isolde
     > A young woman in a grey hood, with holly in her hair and mud to the knee. There's blood on her sleeve. Hers, by the look of it.
-    Woman: Are they gone? Are they all gone?
+    Woman [isolde]: Are they gone? Are they all gone?
     * They're gone. You're all right now.
         add kindness
-        Woman: I'm not all right. I've been in a holly bush since noon. ...But thank you.
+        Woman [isolde]: I'm not all right. I've been in a holly bush since noon. ...But thank you.
     * Depends. Are you a goblin?
-        Woman: Do I LOOK like a goblin?
+        Woman [isolde]: Do I LOOK like a goblin?
         Wren: It's getting dark. I'm keeping an open mind.
     Wren: Who are you, then?
-    Woman: I'm... Meg.
+    Woman [isolde]: I'm... Meg.
     > She looks at the hedge.
     Meg: Meg Hedge.
     Wren: Meg Hedge.
@@ -1000,12 +1000,12 @@ on meg_in_the_holly
     face wren right
     > You kneel in the mud and hold his head. She folds her cloak and presses it to his back, hard, as if she's done it before. Or read about it.
     if flag courier_seen
-        Kit: Wren...? Well Wren?
+        Kit [courier_body]: Wren...? Well Wren?
         Wren: Middle of the road, I said. Didn't I say keep to the middle of the road?
-        Kit: They were... in the middle of the road.
-        Kit: The letter... don't let the black coat... have it.
+        Kit [courier_body]: They were... in the middle of the road.
+        Kit [courier_body]: The letter... don't let the black coat... have it.
         Meg: Shh. You did everything right. Everything.
-        Kit: Tell my mum... I didn't stop. Only for water.
+        Kit [courier_body]: Tell my mum... I didn't stop. Only for water.
         Wren: I'll tell her you danced. Badly.
     else
         Courier: Satchel... the letter... don't let the black coat... have it.
