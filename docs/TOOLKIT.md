@@ -122,6 +122,8 @@ The **Speech** row sets how people talk (see Speech bubbles in [QUILL.md](QUILL.
   the box, and once more to go back to normal. It writes `[bubble]` or `[box]` after the name.
 - To put a line's bubble over someone whose name doesn't match (a stranger, a disguise), write their id in
   the brackets, like `Woman [isolde]:`. The problems list warns when that id isn't on any map.
+- A bubble holds about three lines. Longer lines go over several pages (Space turns the page), and the
+  problems list shows each one in blue with where it splits. Put a `|` in the line to choose the split.
 
 ## Playing
 

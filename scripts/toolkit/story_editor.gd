@@ -3,6 +3,7 @@ extends VBoxContainer
 ## a live check that points at mistakes as you type.
 
 const Quill := preload("res://scripts/quill.gd")
+const SpeechBubble := preload("res://scripts/speech_bubble.gd")
 
 signal status(text: String)
 signal dirty_changed
@@ -245,7 +246,29 @@ func check() -> void:
 		problems.add_item("No problems found in %s." % file.get_file())
 		problems.set_item_metadata(0, code.get_caret_line())
 		problems.set_item_custom_fg_color(0, Color("9cc77e"))
+	for p in _bubble_pages(Array(lines)):
+		problems.add_item("Line %d: in a bubble this takes %d pages (Space for the next):  %s" % [p[0] + 1, p[1].size(), "  ▸  ".join(p[1].map(func(t): return "\"" + t + "\""))])
+		problems.set_item_metadata(problems.item_count - 1, p[0])
+		problems.set_item_custom_fg_color(problems.item_count - 1, Color("8fb8d8"))
+		problems.set_item_tooltip(problems.item_count - 1, "Not a problem: a bubble holds about 3 lines, so longer lines go over several pages. Put a | in the line to choose where a page ends yourself.")
 	status.emit("%s: %d problem%s." % [file.get_file(), q.errors.size(), "" if q.errors.size() == 1 else "s"] if not q.errors.is_empty() else "")
+
+## Spoken lines too long for one speech bubble: [line index, pages]. Lines marked [box] are skipped.
+func _bubble_pages(lines: Array) -> Array:
+	var out: Array = []
+	var re := RegEx.new()
+	re.compile(Quill.SPEECH)
+	for i in lines.size():
+		var t: String = lines[i].strip_edges()
+		if t.begins_with("#") or t.begins_with("notify") or t.begins_with("*"):
+			continue
+		var m := re.search(t)
+		if m == null or m.get_string(2).split(" ", false).has("box"):
+			continue
+		var pages: Array = SpeechBubble.paginate(m.get_string(3))
+		if pages.size() > 1:
+			out.append([i, pages])
+	return out
 
 ## Names that point at nothing: an item, quest, map, spell or conversation the game doesn't know.
 ## (The game would silently do nothing, which is hard to notice while playing.)

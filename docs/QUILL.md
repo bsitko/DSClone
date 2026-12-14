@@ -164,6 +164,11 @@ screen by their name or id, so `Meg:` finds "Meg Hedge" and `Granny:` finds "Gra
 | `Marla [box]: text` / `Marla [bubble]: text` | Just this one line |
 | `Woman [isolde]: text` | Put the bubble over the person with that id, when the name on the line isn't theirs (a stranger, a disguise, a nickname). Combine: `Woman [isolde box]:` |
 
+A bubble holds about three lines (roughly 120 characters). A longer line goes over several bubble pages:
+a small arrow in the corner says there's more, and Space or E turns the page. It splits at the end of a
+sentence where it can. To choose the split yourself, put a `|` there: `Meg: I was walking to Fordwick. | The coach is a shilling.`
+The toolkit's problems list shows (in blue, it isn't a problem) every line that will take more than one page.
+
 ## Time of day
 
 The story pack's `start` section can name times of day, each a color the light is multiplied by, outdoors

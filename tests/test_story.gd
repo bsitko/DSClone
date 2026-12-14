@@ -96,6 +96,20 @@ func _ready() -> void:
 	Game._run_script({"nodes": {"start": [{"t": "line", "who": "Marla", "text": "Well?"}, {"t": "choice", "options": [{"text": "Yes", "steps": []}, {"text": "No", "steps": []}]}]}}, "")
 	ok(hud.bubble.visible and hud.dlg.visible and hud.dlg_text.text == "", "a question in a bubble, Wren's replies in the box")
 	talk_through()
+	var SB = load("res://scripts/speech_bubble.gd")
+	var long_line := "I was walking to Fordwick. The coach is a shilling. I heard the shouting and I hid, and one of them found me, and I hit it with a rock. Then I hid better. And then I hid even better than that, in the holly, until you came."
+	var pg: Array = SB.paginate(long_line)
+	ok(pg.size() >= 2 and " ".join(pg) == long_line, "a long line splits into bubble pages and loses no words " + str(pg))
+	ok(SB.paginate("Short. | Forced page.") == ["Short.", "Forced page."], "a | forces a new bubble page")
+	Game._run_script({"nodes": {"start": [{"t": "line", "who": "Marla", "text": long_line}]}}, "")
+	ok(hud.bubble.visible and hud.pages.size() >= 2 and hud.page_i == 0, "a long line opens on its first page")
+	var ev := InputEventAction.new()
+	ev.action = "interact"
+	ev.pressed = true
+	hud._dialogue_input(ev)   # finish typing
+	hud._dialogue_input(ev)   # next page
+	ok(hud.page_i == 1 and Game.in_dialogue, "E turns to the next page without ending the line")
+	talk_through()
 	var keep = Mods.start.get("speech")
 	Mods.start["speech"] = "box"
 	ok(Game.speech_style() == "box", "a story pack can choose the bottom box for everything")

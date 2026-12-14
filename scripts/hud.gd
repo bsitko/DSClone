@@ -30,6 +30,10 @@ var menu_kind := ""
 var dead := false
 var bubble: Control           # speech bubble over whoever is talking (speech_bubble.gd)
 var typing                    # the label the typewriter is filling: dlg_text, or the bubble's
+var pages: Array = []         # a long spoken line split into bubble pages; Space/E steps through them
+var page_i := 0
+var page_who: Node2D
+var page_speaker := ""
 
 const FONT_SIZE := 12
 
@@ -295,6 +299,7 @@ func _process(delta: float) -> void:
 		typing.visible_characters = int(type_t)
 		if typing.visible_characters >= full_chars:
 			typing.visible_characters = -1
+			bubble.queue_redraw()
 	if bubble.visible:
 		_place_bubble()
 
@@ -307,22 +312,42 @@ func _on_line(speaker: String, text: String, opts: Array) -> void:
 	type_t = 0
 	choices = opts
 	choice_i = 0
+	pages = []
 	if who != null:
 		# spoken in a bubble over them; the bottom box only comes up for Wren's replies
+		pages = bubble.paginate(text)
+		page_i = 0
+		page_who = who
+		page_speaker = speaker
 		dlg_name.text = ""
 		dlg_text.text = ""
-		dlg.visible = not opts.is_empty()
-		bubble.show_line(speaker, text, who)
-		typing = bubble.label
-	else:
-		dlg.visible = true
-		dlg_name.text = speaker
-		dlg_text.text = text
-		typing = dlg_text
+		_show_page()
+		return
+	dlg.visible = true
+	dlg_name.text = speaker
+	dlg_text.text = text.replace(" | ", " ").replace("|", " ")
+	full_chars = dlg_text.text.length()
+	typing = dlg_text
 	typing.visible_characters = 0 if text != "" else -1
 	_draw_choices()
-	if who != null:
-		_place_bubble()
+
+## The bubble's current page. Wren's reply choices only come up with the last one.
+func _show_page() -> void:
+	var t: String = pages[page_i]
+	var last := page_i >= pages.size() - 1
+	dlg.visible = last and not choices.is_empty()
+	bubble.show_line(page_speaker, t, page_who)
+	bubble.more = not last
+	if page_i > 0:
+		bubble._pop = 1.0   # the next page of the same bubble: no pop-in
+		bubble.scale = Vector2.ONE
+		bubble.modulate.a = 1.0
+	typing = bubble.label
+	full_chars = t.length()
+	type_t = 0
+	typing.visible_characters = 0
+	_draw_choices()
+	_place_bubble()
 
 ## Who says a line called `speaker`: the person a line's tag names ("Woman [isolde]: ..."), Wren,
 ## the person Wren is talking to, or someone on this screen whose name or id matches ("Meg" finds
@@ -449,6 +474,12 @@ func _dialogue_input(event: InputEvent) -> void:
 		if event.is_action_pressed("interact") or event.is_action_pressed("attack"):
 			typing.visible_characters = -1
 			type_t = full_chars
+			bubble.queue_redraw()
+		return
+	if page_i < pages.size() - 1:
+		if event.is_action_pressed("interact") or event.is_action_pressed("attack"):
+			page_i += 1
+			_show_page()
 		return
 	if not choices.is_empty():
 		if event.is_action_pressed("move_up"):

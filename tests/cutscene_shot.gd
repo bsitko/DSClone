@@ -30,6 +30,13 @@ func play_out(snap_lines: Array = [], max_frames := 4000) -> void:
 			if seen in snap_lines:
 				await frames(8)   # let a speech bubble finish popping in
 				await snap("line_%d" % seen)
+			while hud.page_i < hud.pages.size() - 1:   # a long line's further bubble pages
+				hud.page_i += 1
+				hud._show_page()
+				hud.typing.visible_characters = -1
+				if seen in snap_lines:
+					await frames(4)
+					await snap("line_%d_page_%d" % [seen, hud.page_i + 1])
 			await frames(2)
 			Game.dialogue_advance(0 if not Game._choices.is_empty() else -1)
 

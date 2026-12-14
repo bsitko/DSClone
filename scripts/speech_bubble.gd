@@ -5,6 +5,8 @@ extends Control
 ## The HUD owns it: show_line() to put a line up, hide() to take it away.
 
 const MAX_TEXT_W := 210.0     # longer lines wrap
+const MAX_LINES := 3          # more than this and the line goes on over several bubble pages (Space/E)
+const TEXT_SIZE := 12
 const PAD := Vector2(8, 5)
 const TAIL_H := 8.0
 const TAIL_W := 10.0
@@ -22,6 +24,49 @@ var below := false            # no room above their head: the bubble sits under 
 var tail_tip := Vector2.ZERO  # in local coordinates
 var _box := StyleBoxFlat.new()
 var _pop := 1.0
+var more := false             # another page of this line follows: draws a small arrow in the corner
+
+## Split a spoken line into bubble pages of at most MAX_LINES lines: at a sentence end where one is
+## handy, otherwise between words. A " | " in the text forces a new page there. The toolkit uses this
+## too, to show writers where their long lines will split.
+static func paginate(text: String) -> Array:
+	var f: Font = load("res://fonts/body.tres")
+	var pages: Array = []
+	for part in text.split("|", false):
+		part = part.strip_edges()
+		if part == "":
+			continue
+		if f == null:
+			pages.append(part)
+			continue
+		var cur := ""
+		for w in part.split(" ", false):
+			var cand: String = w if cur == "" else cur + " " + w
+			if cur != "" and _lines(f, cand) > MAX_LINES:
+				var cut := _sentence_cut(cur)
+				if cut > 0:
+					pages.append(cur.substr(0, cut).strip_edges())
+					cur = cur.substr(cut).strip_edges() + " " + w
+				else:
+					pages.append(cur)
+					cur = w
+			else:
+				cur = cand
+		if cur != "":
+			pages.append(cur)
+	return pages if not pages.is_empty() else [text]
+
+static func _lines(f: Font, t: String) -> int:
+	var h := f.get_multiline_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, MAX_TEXT_W, TEXT_SIZE, -1, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND).y
+	return roundi(h / f.get_height(TEXT_SIZE))
+
+## Where the last sentence in `t` ends (after its punctuation), if that leaves a decent first page.
+static func _sentence_cut(t: String) -> int:
+	var best := -1
+	for i in range(t.length() - 1):
+		if t[i] in [".", "!", "?"] and t[i + 1] == " ":
+			best = i + 1
+	return best if best >= int(t.length() * 0.4) else -1
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -41,7 +86,7 @@ func _init() -> void:
 	label = Label.new()
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.add_theme_color_override("font_color", Color("2b1f1a"))
-	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_font_size_override("font_size", TEXT_SIZE)
 	label.add_theme_constant_override("line_spacing", -2)
 	add_child(label)
 
@@ -54,6 +99,7 @@ func show_line(speaker: String, text: String, who: Node2D) -> void:
 	name_label.text = speaker
 	label.text = text
 	label.visible_characters = 0
+	more = false
 	# size: as wide as the line needs, up to MAX_TEXT_W, then wrap
 	var f: Font = label.get_theme_font("font")
 	var fs := label.get_theme_font_size("font_size")
@@ -213,3 +259,7 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([l + Vector2(0, -1 if not below else 1), r + Vector2(0, -1 if not below else 1), tip]), BG)
 	draw_line(l, tip, EDGE, 2.0, true)
 	draw_line(r, tip, EDGE, 2.0, true)
+	if more and label.visible_characters < 0:
+		# more of this line on the next page
+		var c := Vector2(size.x - 9.0, size.y - 7.0)
+		draw_colored_polygon(PackedVector2Array([c + Vector2(-3.5, -2), c + Vector2(3.5, -2), c + Vector2(0, 2.5)]), Color("8c372b"))
