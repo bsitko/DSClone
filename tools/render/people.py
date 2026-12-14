@@ -80,7 +80,7 @@ PEOPLE = {
     # travelling hood, chestnut hair coming down, mud to the knee. Lady Isolde in disguise (Chapter 1 doesn't say so)
     "isolde": dict(skin="#e6bf9c", hair="#6a3a22", eyes="#3a2a1a", coat="#7a6e52", trim="#5a5040", shirt="#e4dac4",
                    legs="#5a5040", boots="#3a2a1c", belt="#4a3220", hood="#6e6c68",
-                   tails=0.86, height=0.93, girth=0.9, hairdo="long"),
+                   tails=0.86, height=0.93, girth=0.9, hairdo="long", bust=1.0),
     # goblins: small, wiry, grey-green, ragged hide jerkins, long pointed ears
     "goblin": dict(skin="#7f8a5c", hair="#2a2a1e", eyes="#c9a02a", coat="#6a5a44", trim="#4a3e2e", shirt="#7a6e58",
                    legs="#4a4034", boots="#3a2c1e", belt="#2e2216", hood="#4e4a36", ears=True, sword=True,
@@ -242,6 +242,11 @@ def build(p, pose, uid):
     bpy.ops.mesh.primitive_torus_add(location=(0, n.y - 0.005, n.z + 0.0), major_radius=0.075, minor_radius=0.022)
     objs.append(smooth(assign(bpy.context.object, shirt)))                      # shirt collar
     objs.append(box((0, front - 0.004, cz - 0.02), (0.02, 0.02, 0.2 * h), trim))  # laced front opening
+    if p.get("bust"):    # a woman's figure under the kirtle: two soft rounds on the chest, kept modest
+        bu, c = p["bust"], j["chest"]
+        for sx in (-1, 1):
+            objs.append(ball((sx * 0.064 * g, c.y + front + 0.045 * bu, cz - 0.07), 0.072 * g, coat,
+                             scale=(1.0, 0.6 + 0.2 * bu, 0.85), subdiv=3))
     if p.get("badge"):   # the Queen's courier badge: a brass disc with a crown
         objs.append(cyl((-0.08 * g, front - 0.01, cz + 0.04), 0.035, 0.012, brass, rot=(math.pi / 2, 0, 0), verts=20))
     if "keys" in p:
