@@ -70,6 +70,82 @@ func _ready() -> void:
 	main.world.load_map("tavern", "stairs")
 	await get_tree().physics_frame
 	ok(main.world.warps.size() == 2, "the tavern has stairs up and a door out")
+	# cut scene directing: walk up to things, find the way round furniture, paths, anchored bubbles
+	var wq = Mods.Quill.new()
+	var wp: Dictionary = wq.parse("on w\n    walk wren to chamber_pot\n    meanwhile run kit to 12,5\n    walk kit around well 3 4 wait 2 bar\n    walk kit through 5,5 pause 1 door\n    wander kit 3\n    stop kit\n    wait for kit\n    Marla [at hatch]: Wren!\n    stop music\n", "t.quill")
+	var ws: Array = wp.events.w[0].nodes.start
+	ok(wq.errors.is_empty(), "Quill: the directing commands parse " + str(wq.errors))
+	ok(ws[0].a.do == "walk" and ws[0].a.to == "chamber_pot", "Quill: walk wren to a thing")
+	ok(ws[1].a.do == "walk" and ws[1].a.x == 12 and ws[1].a.y == 5 and ws[1].a.wait == false and ws[1].a.speed > 100.0, "Quill: meanwhile run kit to 12,5")
+	ok(ws[2].a.do == "route" and ws[2].a.loop and ws[2].a.stops == ["well", {"x": 3, "y": 4}, {"wait": 2.0}, "bar"], "Quill: walk kit around stops, tiles and pauses")
+	ok(ws[3].a.do == "route" and not ws[3].a.loop and ws[3].a.stops.size() == 3, "Quill: walk kit through stops")
+	ok(ws[4].a.do == "wander" and ws[4].a.tiles == 3.0, "Quill: wander kit 3")
+	ok(ws[5].a.do == "halt" and ws[6].a.do == "wait_for", "Quill: stop kit, wait for kit")
+	ok(ws[7].get("at") == "hatch" and ws[7].who == "Marla", "Quill: Marla [at hatch]: line")
+	ok(ws[8].a.do == "music", "Quill: stop music still stops the music")
+	main.world.load_map("tavern_attic", "start")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var wl = main.world
+	var pot = wl.thing("chamber_pot")
+	ok(pot != null, "the chamber pot can be found by name")
+	var goal = wl._target("chamber_pot", wl.player)
+	var fp: Rect2 = wl._footprint(pot)
+	ok(goal != null and not fp.grow(2).has_point(goal.at) and goal.at.distance_to(fp.get_center()) < 34.0, "Wren stands beside the pot, not in it: %s vs %s" % [goal.at if goal else null, fp])
+	Game.instant_cues = false
+	Game._run_script({"nodes": {"start": [{"t": "do", "a": {"do": "walk", "who": "wren", "to": "chamber_pot", "speed": 240.0}}]}}, "")
+	for i in 400:
+		await get_tree().physics_frame
+		if not Game.busy():
+			break
+	ok(not Game.busy() and wl.player.global_position.distance_to(goal.at) < 3.0, "walk wren to chamber_pot: he gets there and the scene carries on")
+	var to_pot: Vector2 = fp.get_center() - wl.player.global_position
+	var want := (2 if to_pot.x < 0 else 3) if abs(to_pot.x) > abs(to_pot.y) else (1 if to_pot.y < 0 else 0)
+	ok(wl.player.facing == want, "and he ends up facing it")
+	# the way round: from the bed's far side to the hatch must not cut through the bed
+	var bed = wl.thing("bed")
+	var way: Array = wl.find_path(Vector2(4.5 * 32, 5.6 * 32), Vector2(12.5 * 32, 6.5 * 32))
+	ok(way.size() >= 1 and way[-1] == Vector2(12.5 * 32, 6.5 * 32), "find_path ends where it was asked to")
+	var prev := Vector2(4.5 * 32, 5.6 * 32)
+	var through_pot := false
+	for q in way:
+		for k in 20:
+			if fp.has_point(prev.lerp(q, k / 20.0)):
+				through_pot = true
+		prev = q
+	ok(not through_pot, "the way round doesn't walk through the chamber pot")
+	# a bubble hung over a spot: Marla calling up from downstairs
+	Game._run_script({"nodes": {"start": [{"t": "line", "who": "Marla", "text": "WREN PICKETT!", "at": "hatch"}]}}, "")
+	ok(wl.hud.bubble.visible and wl.hud.bubble.target == wl._mark and wl._mark.global_position == wl.spot("hatch"), "Marla [at hatch]: the bubble hangs over the hatch")
+	talk_through()
+	Game._run_script({"nodes": {"start": [{"t": "line", "who": "Marla", "text": "Boot?", "at": "chamber_pot"}]}}, "")
+	ok(wl.hud.bubble.visible and wl.hud.bubble.target == pot, "a bubble can hang over a thing too")
+	talk_through()
+	# paths: Wren loops between two spots with a pause, the scene carries on, then stop
+	Game._run_script({"nodes": {"start": [{"t": "do", "a": {"do": "route", "who": "wren", "speed": 240.0, "loop": true, "stops": ["hatch", {"wait": 0.2}, "start"]}}]}}, "")
+	ok(not Game._waiting, "walk ... around: the scene doesn't wait for a loop")
+	var seen_hatch := false
+	for i in 300:
+		await get_tree().physics_frame
+		if wl.player.global_position.distance_to(wl.spot("hatch")) < 3.0:
+			seen_hatch = true
+		if seen_hatch and wl.player.global_position.distance_to(wl.spot("start")) < 3.0:
+			break
+	ok(seen_hatch and wl.player.global_position.distance_to(wl.spot("start")) < 3.0, "the loop goes to the hatch, pauses, and comes back")
+	Game.run_action({"do": "halt", "who": "wren"})
+	ok(not wl.player.is_walking() and wl.routes.is_empty(), "stop wren ends the loop")
+	# a one-way path holds the scene until the last stop
+	Game._run_script({"nodes": {"start": [{"t": "do", "a": {"do": "route", "who": "wren", "speed": 240.0, "loop": false, "stops": [{"x": 9, "y": 6}, {"wait": 0.1}, "hatch"]}},
+		{"t": "do", "a": {"do": "set_flag", "flag": "walked_through"}}]}}, "")
+	ok(Game._waiting and not Game.flags.get("walked_through", false), "walk ... through holds the scene")
+	for i in 400:
+		await get_tree().physics_frame
+		if not Game.busy():
+			break
+	ok(Game.flags.get("walked_through", false) and wl.player.global_position.distance_to(wl.spot("hatch")) < 3.0, "...until the last stop")
+	Game.instant_cues = true
+	main.world.load_map("tavern", "stairs")
+	await get_tree().physics_frame
 	# speech bubbles: Quill tags, the scene command, and who the HUD puts a bubble over
 	var sq = Mods.Quill.new()
 	var parsed: Dictionary = sq.parse("on bub\n    speech box\n    Marla: Hello.\n    Woman [isolde bubble]: Hi.\n    Wren [box]: Oi.\n    speech default\n", "t.quill")

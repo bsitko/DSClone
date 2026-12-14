@@ -69,7 +69,7 @@ on start
     Wren: Lovely girl.. I think. Took my last three coppers and, somehow, my boot?
     walk wren to chamber_pot
     > He finds the boot in the chamber pot. It's going to be that kind of day.
-    Marla: WREN PICKETT! Get down here! That room isn't paying for itself!
+    Marla [at hatch]: WREN PICKETT! Get down here! That room isn't paying for itself!
     notify Walk with WASD or the arrow keys. Press E to talk to people and look at things. The ladder down is by the far wall.
 
 # ------------------------------------------------------------ Marla at the tavern
@@ -1129,9 +1129,12 @@ on kill knight
     Wren: Somebody paid goblins to rob the Queen's post. And somebody else made sure the courier didn't talk.
     Wren: I really, really should have stayed in bed.
 
-on enter tipsy_turnip
-    # runs every time the player walks onto this screen
-    > You look around.
+# Bill's test scene, switched off for now: it showed "You look around." every single time Wren came
+# into the tavern (and got in the way of Marla's first line). Take the #s off to bring it back.
+# on enter tipsy_turnip
+#     # runs every time the player walks onto this screen
+#     > You look around.
 
 on chamber_pot
-    > Something happens.
+    walk wren to chamber_pot
+    > The chamber pot. Your other boot was in it. You've decided not to think about that.

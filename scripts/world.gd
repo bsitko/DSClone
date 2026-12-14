@@ -156,6 +156,9 @@ func _build(map_id: String) -> void:
 	warps.clear()
 	flagged.clear()
 	occupied.clear()
+	routes.clear()
+	waiting_for = null
+	_nav = null
 	for e in map.get("entities", []):
 		if e.has("x"):
 			occupied[Vector2i(int(e.x), int(e.y))] = true
@@ -448,6 +451,7 @@ func _cond(c):
 ## Re-check which conditional characters and things should exist (after story changes), so a
 ## goat can come down off a roof or goblins can appear without reloading the map.
 func _refresh_flagged() -> void:
+	_nav = null   # people and things may have come or gone: find the way afresh
 	for f in flagged:
 		var ok := Game.check(f.c)
 		var alive: bool = f.node != null and is_instance_valid(f.node) and not f.node.is_queued_for_deletion()
@@ -498,12 +502,54 @@ func _on_cue(a: Dictionary) -> void:
 	match str(a.get("do", "")):
 		"walk":
 			var who = actor(str(a.get("who", "")))
-			var to = _cue_spot(a)
-			if who == null or to == null:
+			var blocking: bool = a.get("wait", true)
+			var fin := Game.cue_finisher()
+			var goal = _cue_target(a, who)
+			if who == null or goal == null:
 				push_warning("Cut scene: can't walk '%s' to %s" % [a.get("who", ""), a.get("to", "%s,%s" % [a.get("x", "?"), a.get("y", "?")])])
-				Game.cue_done.call_deferred()
+				if blocking:
+					fin.call_deferred()
 				return
-			who.script_walk(to, float(a.get("speed", 50.0)), Game.cue_done)
+			_unbind(who)
+			_walk_to(who, goal, float(a.get("speed", 50.0)), func():
+				_arrived(who)
+				if blocking:
+					fin.call())
+		"route":
+			var who = actor(str(a.get("who", "")))
+			if who == null:
+				push_warning("Cut scene: nobody called '%s' to walk around" % a.get("who", ""))
+				return
+			_unbind(who)
+			var loop: bool = a.get("loop", true)
+			var blocking: bool = not loop and a.get("wait", true)
+			routes[who.get_instance_id()] = {"who": who, "stops": a.get("stops", []), "i": 0, "speed": float(a.get("speed", 50.0)),
+				"loop": loop, "blocking": blocking, "fin": Game.cue_finisher()}
+			_bind(who, true)
+			_route_next(who)
+		"wander":
+			var who = actor(str(a.get("who", "")))
+			if who == null:
+				push_warning("Cut scene: nobody called '%s' to wander" % a.get("who", ""))
+				return
+			_unbind(who)
+			routes[who.get_instance_id()] = {"who": who, "wander": float(a.get("tiles", 2.0)) * T, "home": who.global_position,
+				"speed": float(a.get("speed", 30.0))}
+			_bind(who, true)
+			_route_next(who)
+		"halt":
+			var who = actor(str(a.get("who", "")))
+			if who != null:
+				_unbind(who)
+				who.script_stop()
+				_arrived(who)
+		"wait_for":
+			var who = actor(str(a.get("who", "")))
+			var r = routes.get(who.get_instance_id()) if who != null else null
+			if who == null or not (who.is_walking() or (r != null and not r.get("loop", true))):
+				Game.cue_done.call_deferred()
+			else:
+				waiting_for = who
 		"face":
 			var who = actor(str(a.get("who", "")))
 			if who == null:
@@ -513,18 +559,22 @@ func _on_cue(a: Dictionary) -> void:
 			if dirs.has(d):
 				who.script_face(dirs[d])
 			else:
-				var other = actor(d)
-				if other != null:
-					var to_o: Vector2 = other.global_position - who.global_position
-					who.script_face((2 if to_o.x < 0 else 3) if abs(to_o.x) > abs(to_o.y) else (1 if to_o.y < 0 else 0))
+				var other = thing(d)
+				if other is Node2D:
+					_face_toward(who, other.global_position)
 		"wait":
-			get_tree().create_timer(max(0.05, float(a.get("seconds", 1.0)))).timeout.connect(Game.cue_done)
+			get_tree().create_timer(max(0.05, float(a.get("seconds", 1.0)))).timeout.connect(Game.cue_finisher())
 		"fade":
-			hud.fade(bool(a.get("out", true)), float(a.get("seconds", 1.0)), Game.cue_done)
+			hud.fade(bool(a.get("out", true)), float(a.get("seconds", 1.0)), Game.cue_finisher())
 		"cutscene":
 			hud.letterbox(true)
 		"cutscene_end":
 			hud.letterbox(false)
+			# Wren is the player's again: whatever the scene had him doing, he stops
+			if player != null:
+				_unbind(player)
+				player.script_stop()
+				_arrived(player)
 
 ## A person (or creature) on this map by its id, or Wren ("wren", "player", "me").
 func actor(id: String):
@@ -535,19 +585,298 @@ func actor(id: String):
 			return c
 	return null
 
-## Where a walk goes: tile x y, an arrival spot's name, or next to someone.
-func _cue_spot(a: Dictionary):
-	if a.has("x"):
-		return Vector2((float(a.x) + 0.5) * T, (float(a.y) + 1.0) * T - 8.0)
-	var to := str(a.get("to", ""))
+## Anything a scene can name on this map: a person, or a thing (a prop, a chest, a sign...) by its id,
+## its event or its art, so `chamber_pot` finds the chamber pot. The nearest one to the camera wins.
+func thing(name: String):
+	var a = actor(name)
+	if a != null:
+		return a
+	var best = null
+	var best_d := INF
+	var mid: Vector2 = cam.position + Vector2(320, 180) if cam else Vector2.ZERO
+	for c in entities.get_children():
+		var ce = c.get("e")
+		if not (ce is Dictionary) or c.is_queued_for_deletion() or not (c is Node2D):
+			continue
+		if name in [str(ce.get("id", "")), str(ce.get("event", "")), str(ce.get("art", ""))]:
+			var d: float = (c as Node2D).global_position.distance_to(mid)
+			if d < best_d:
+				best_d = d
+				best = c
+	return best
+
+## An arrival spot (⚑ in the toolkit) of this map, as a point in the world, or null.
+func spot(name: String):
 	var spawns: Dictionary = map.get("spawns", {})
-	if spawns.has(to):
-		var p: Array = spawns[to]
+	if spawns.has(name):
+		var p: Array = spawns[name]
 		return Vector2((float(p[0]) + 0.5) * T, (float(p[1]) + 0.5) * T)
-	var other = actor(to)
-	if other != null:
-		return other.global_position + Vector2(0, 26)
 	return null
+
+## Where a walk goes, as {"at": point, "look": a node to face on arrival (or null)}: tile x y, an arrival
+## spot's name, or up to a person or a thing, on whichever free side of it is nearest.
+func _cue_target(a: Dictionary, who = null):
+	if a.has("x"):
+		return {"at": Vector2((float(a.x) + 0.5) * T, (float(a.y) + 1.0) * T - 8.0), "look": null}
+	return _target(str(a.get("to", "")), who)
+
+func _target(to: String, who = null):
+	var sp = spot(to)
+	if sp != null:
+		return {"at": sp, "look": null}
+	var other = thing(to)
+	if other != null and other != who:
+		return {"at": _beside(other, who), "look": other}
+	return null
+
+## The spot to stand at to use something: the free side of it the walker can reach soonest.
+func _beside(other: Node2D, who) -> Vector2:
+	var r := _footprint(other)
+	var from: Vector2 = who.global_position if who != null else r.get_center() + Vector2(0, 40)
+	var cands: Array = []
+	var gap := 9.0
+	var x := r.position.x + 6.0
+	while x <= r.end.x - 6.0 + 0.1:
+		cands.append([Vector2(x, r.end.y + gap + 4.0), 0.0])   # in front: the natural way to use a thing
+		cands.append([Vector2(x, r.position.y - gap + 2.0), 24.0])
+		x += 12.0
+	if cands.is_empty():
+		cands.append([Vector2(r.get_center().x, r.end.y + gap + 4.0), 0.0])
+		cands.append([Vector2(r.get_center().x, r.position.y - gap + 2.0), 24.0])
+	var y := r.position.y + 4.0
+	while y <= r.end.y + 4.0:
+		cands.append([Vector2(r.position.x - gap - 6.0, y), 8.0])
+		cands.append([Vector2(r.end.x + gap + 6.0, y), 8.0])
+		y += 12.0
+	var best: Vector2 = cands[0][0]
+	var best_cost := INF
+	for c in cands:
+		var p: Vector2 = c[0]
+		if not _free_at(p, who):
+			continue
+		var path := find_path(from, p)
+		var cost: float = c[1]
+		var prev := from
+		for q in path:
+			cost += prev.distance_to(q)
+			prev = q
+		if path.is_empty() or path[-1].distance_to(p) > 1.0:
+			cost += 2000.0
+		if cost < best_cost:
+			best_cost = cost
+			best = p
+	return best
+
+## The ground a thing stands on, from its collision shape (or a tile around its feet).
+func _footprint(n: Node2D) -> Rect2:
+	for c in n.get_children():
+		if c is CollisionShape2D and c.shape is RectangleShape2D:
+			var sz: Vector2 = (c.shape as RectangleShape2D).size
+			var at: Vector2 = c.global_position
+			return Rect2(at - sz / 2.0, sz)
+	return Rect2(n.global_position - Vector2(8, 6), Vector2(16, 8))
+
+func _face_toward(who, p: Vector2) -> void:
+	var to_o: Vector2 = p - who.global_position
+	if to_o.length() < 0.5:
+		return
+	who.script_face((2 if to_o.x < 0 else 3) if abs(to_o.x) > abs(to_o.y) else (1 if to_o.y < 0 else 0))
+
+func _walk_to(who, goal: Dictionary, speed: float, done: Callable) -> void:
+	var path := find_path(who.global_position, goal.at)
+	var look = goal.look
+	who.script_walk(path, speed, func():
+		if look != null and is_instance_valid(look):
+			_face_toward(who, _footprint(look).get_center())
+		done.call())
+
+# ---------------------------------------------------------------- people bound to a path
+# `walk kit around well bench gate` loops kit through those stops, `wander kit 3` lets him stroll,
+# `stop kit` ends either. The scene carries on meanwhile. Bindings last until the map changes.
+
+var routes := {}        # walker's instance id -> {who, stops, i, speed} or {who, wander, home, speed}
+var waiting_for = null  # `wait for kit`: the walker the script is waiting on
+
+func _bind(who, on: bool) -> void:
+	if "bound" in who:
+		who.bound = on
+
+func _unbind(who) -> void:
+	routes.erase(who.get_instance_id())
+	_bind(who, false)
+
+func _route_next(who) -> void:
+	if not is_instance_valid(who):
+		return
+	var r = routes.get(who.get_instance_id())
+	if r == null:
+		return
+	if r.has("wander"):
+		var goal = _wander_spot(r.home, r.wander, who)
+		_walk_to(who, {"at": goal, "look": null}, r.speed, func():
+			_arrived(who)
+			get_tree().create_timer(randf_range(0.8, 2.6)).timeout.connect(func(): _route_next(who)))
+		return
+	if r.stops.is_empty() or (not r.get("loop", true) and r.i >= r.stops.size()):
+		# `walk kit through a b c` is over: he stays at the last stop
+		_unbind(who)
+		_arrived(who)
+		if r.get("blocking", false):
+			r.fin.call()
+		return
+	var stop = r.stops[r.i % r.stops.size()]
+	r.i += 1
+	if stop is Dictionary and stop.has("wait"):
+		# a pause on the way: stand still a moment before moving again
+		who.script_stop()
+		get_tree().create_timer(max(0.05, float(stop.wait))).timeout.connect(func(): _route_next(who))
+		return
+	var goal = _cue_target(stop, who) if stop is Dictionary else _target(str(stop), who)
+	if goal == null:
+		push_warning("Cut scene: '%s' isn't a spot, person or thing on this map" % str(stop))
+		_unbind(who)
+		return
+	_walk_to(who, {"at": goal.at, "look": null}, r.speed, func():
+		if r.get("loop", true):
+			_arrived(who)   # `wait for` someone walking a loop waits for their next stop
+		get_tree().create_timer(0.05).timeout.connect(func(): _route_next(who)))
+
+func _wander_spot(home: Vector2, radius: float, who) -> Vector2:
+	for i in 12:
+		var p := home + Vector2(randf_range(-radius, radius), randf_range(-radius * 0.6, radius * 0.6))
+		p.x = clamp(p.x, 8.0, map_size.x * T - 8.0)
+		p.y = clamp(p.y, 8.0, map_size.y * T - 4.0)
+		if _free_at(p, who) and p.distance_to(who.global_position) > 20.0:
+			return p
+	return home
+
+## Someone finished a stretch of walking: let a script waiting on them carry on.
+func _arrived(who) -> void:
+	if waiting_for != null and waiting_for == who:
+		waiting_for = null
+		Game.cue_done()
+
+# ---------------------------------------------------------------- finding the way
+# Scripted walks go round furniture and walls: a grid of half tiles over the map, each free if a
+# person's feet fit there, searched with A*, then straightened so people don't walk in zig-zags.
+
+const CELL := 16
+var _nav: AStarGrid2D
+var _nav_excl: Array = []
+
+func _people_rids() -> Array:
+	var out: Array = []
+	if player:
+		out.append(player.get_rid())
+	for c in entities.get_children():
+		if c is CollisionObject2D and c.get("kind") == "npc":
+			out.append(c.get_rid())
+	return out
+
+func _feet_query() -> PhysicsShapeQueryParameters2D:
+	var q := PhysicsShapeQueryParameters2D.new()
+	var sh := RectangleShape2D.new()
+	sh.size = Vector2(12, 6)
+	q.shape = sh
+	q.collision_mask = 1
+	q.exclude = _nav_excl
+	return q
+
+func _free_at(p: Vector2, _who = null) -> bool:
+	if p.x < 4 or p.y < 4 or p.x > map_size.x * T - 4 or p.y > map_size.y * T - 2:
+		return false
+	var q := _feet_query()
+	_nav_excl = _people_rids()
+	q.exclude = _nav_excl
+	q.transform = Transform2D(0.0, p + Vector2(0, -3))
+	return get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+func _nav_grid() -> AStarGrid2D:
+	if _nav != null:
+		return _nav
+	_nav_excl = _people_rids()
+	_nav = AStarGrid2D.new()
+	_nav.region = Rect2i(0, 0, map_size.x * T / CELL, map_size.y * T / CELL)
+	_nav.cell_size = Vector2(CELL, CELL)
+	_nav.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	_nav.update()
+	var space := get_world_2d().direct_space_state
+	var q := _feet_query()
+	for y in _nav.region.size.y:
+		for x in _nav.region.size.x:
+			q.transform = Transform2D(0.0, Vector2((x + 0.5) * CELL, (y + 0.5) * CELL + 2.0))
+			if not space.intersect_shape(q, 1).is_empty():
+				_nav.set_point_solid(Vector2i(x, y))
+	return _nav
+
+func _cell(p: Vector2) -> Vector2i:
+	return Vector2i(clampi(int(p.x / CELL), 0, map_size.x * T / CELL - 1), clampi(int(p.y / CELL), 0, map_size.y * T / CELL - 1))
+
+## The nearest cell people can stand in.
+func _open_cell(c: Vector2i) -> Vector2i:
+	var g := _nav_grid()
+	if not g.is_point_solid(c):
+		return c
+	for r in range(1, 6):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var n := c + Vector2i(dx, dy)
+				if g.is_in_boundsv(n) and not g.is_point_solid(n):
+					return n
+	return c
+
+## The way from one point to another as a list of points to walk through, ending at `to`. If there is
+## no way at all, straight there (the old behavior: scenes never get stuck).
+func find_path(from: Vector2, to: Vector2) -> Array:
+	if map_size.x <= 0:
+		return [to]
+	var g := _nav_grid()
+	var a := _open_cell(_cell(from))
+	var b := _open_cell(_cell(to))
+	var ids := g.get_id_path(a, b)
+	if ids.is_empty():
+		return [to]
+	var pts: Array = []
+	for id in ids:
+		pts.append(Vector2((id.x + 0.5) * CELL, (id.y + 0.5) * CELL))
+	pts[-1] = to
+	# straighten: from each point, head for the furthest point still in plain sight
+	var out: Array = []
+	var cur := from
+	var i := 0
+	while i < pts.size():
+		var j := pts.size() - 1
+		while j > i and not _clear_line(cur, pts[j]):
+			j -= 1
+		out.append(pts[j])
+		cur = pts[j]
+		i = j + 1
+	return out
+
+func _clear_line(a: Vector2, b: Vector2) -> bool:
+	var g := _nav_grid()
+	var n := int(ceil(a.distance_to(b) / 6.0))
+	for k in range(1, n + 1):
+		var p := a.lerp(b, float(k) / float(n))
+		for off in [Vector2(-5, 0), Vector2(5, 0)]:
+			var c := _cell(p + off)
+			if g.is_point_solid(c) and c != _cell(a) and c != _cell(b):
+				return false
+	return true
+
+## Speech bubbles can hang over a spot or a thing instead of a person (`Marla [at hatch]: Wren!`):
+## a person or thing by name, or a marker on an arrival spot.
+var _mark: Node2D
+func anchor_node(name: String):
+	var sp = spot(name)
+	if sp == null:
+		return thing(name)
+	if _mark == null:
+		_mark = Node2D.new()
+		_mark.name = "BubbleMark"
+		add_child(_mark)
+	_mark.global_position = sp
+	return _mark
 
 func world_ready() -> bool:
 	return player != null and not sliding

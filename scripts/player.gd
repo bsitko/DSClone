@@ -16,6 +16,7 @@ var hurt_t := 0.0
 var knock := Vector2.ZERO
 var frozen := false
 var script_to = null   # cut scenes walk Wren on their own
+var script_path: Array = []   # further points to walk through after script_to
 var script_speed := 50.0
 var script_cb: Callable
 var light: PointLight2D
@@ -112,26 +113,47 @@ func _physics_process(delta: float) -> void:
 	else:
 		sprite.position = Vector2.ZERO
 
-func script_walk(to: Vector2, speed: float, cb: Callable) -> void:
-	script_to = to
+## Walk on a scene's say-so: to a point, or through a list of points (see world.find_path).
+func script_walk(to, speed: float, cb: Callable) -> void:
+	script_path = to.duplicate() if to is Array else [to]
+	script_to = script_path.pop_front() if not script_path.is_empty() else null
 	script_speed = speed
 	script_cb = cb
+	if script_to == null and cb.is_valid():
+		cb.call()
+
+func script_stop() -> void:
+	script_to = null
+	script_path = []
+	script_cb = Callable()
+	anim_t = 0.0
+	if sprite:
+		sprite.frame = facing * sprite.hframes
+
+func is_walking() -> bool:
+	return script_to != null
 
 func script_face(f: int) -> void:
 	facing = f
 	sprite.frame = f * sprite.hframes
 
-## Walked by a cut scene: straight there, through anything, with the walk cycle.
+## Walked by a cut scene: through the points of the way it found, with the walk cycle.
 func _script_step(delta: float) -> void:
 	var to: Vector2 = script_to - global_position
+	if to.length() < 2.0 and not script_path.is_empty():
+		global_position = script_to
+		script_to = script_path.pop_front()
+		return
 	if to.length() < 2.0:
 		global_position = script_to
 		script_to = null
 		anim_t = 0.0
 		sprite.frame = facing * sprite.hframes
 		_place_carry(0)
-		if script_cb.is_valid():
-			script_cb.call()
+		var cb := script_cb
+		script_cb = Callable()
+		if cb.is_valid():
+			cb.call()
 		return
 	global_position += to.normalized() * min(to.length(), script_speed * delta)
 	facing = (2 if to.x < 0 else 3) if abs(to.x) > abs(to.y) else (1 if to.y < 0 else 0)
