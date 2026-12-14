@@ -581,6 +581,8 @@ for i, e in enumerate([e for e in mp.get("entities", []) if e.get("type") != "sp
 log('scene built', len(groups), 'groups', len(bpy.data.objects), 'objects')
 # ---------------------------------------------------------------- render
 s.cycles.samples = (64 if CRISP else 24) if QUICK else (160 if CRISP else 64)
+if os.environ.get("SAMPLES"):
+    s.cycles.samples = int(os.environ["SAMPLES"])   # e.g. fewer at 3x, where each pixel is smaller
 cam = camera(W / 2, H / 2, W, W * PX, H * PX)
 sprite_objs = [o for objs, _ in groups.values() for o in objs]
 
@@ -659,6 +661,8 @@ elif os.path.exists(os.path.join(TMP, "water_fx.png")):
 
 s.render.film_transparent = True
 s.cycles.samples = (64 if CRISP else 24) if QUICK else (128 if CRISP else 48)
+if os.environ.get("SAMPLES"):
+    s.cycles.samples = int(os.environ["SAMPLES"])
 ps.settings.display_percentage = 0
 s.render.use_border = True
 s.render.use_crop_to_border = True
