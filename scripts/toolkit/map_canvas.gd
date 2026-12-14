@@ -48,6 +48,8 @@ var zone_kind := "warp"
 var _drag_from := Vector2i(-1, -1)
 var _dragging := false
 var _panning := false
+var _pan_moved := 0.0      # how far a right-button drag has moved: a click without moving cancels the tool
+var _pan_button := -1
 var _moved := false
 var _grab_offset := Vector2i.ZERO
 var _tex_cache := {}
@@ -245,7 +247,7 @@ func _draw_entities() -> void:
 		if not shown(e):
 			continue
 		if kind == "sprite":
-			if render and str(e.get("image", "")).begins_with("art/"):
+			if render and str(e.get("image", "")).begins_with("art/") and not e.get("hidden", false):
 				var tex := _tex(str(e.image))
 				if tex:
 					var sc := float(e.get("scale", 0.5))   # map3d writes 32 / its pixels per tile (2x or 3x renders)
@@ -491,11 +493,22 @@ func _gui_input(ev: InputEvent) -> void:
 				queue_redraw()
 			accept_event()
 			return
-		if mb.button_index == MOUSE_BUTTON_MIDDLE or mb.button_index == MOUSE_BUTTON_RIGHT:
-			_panning = mb.pressed
-			if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed and tool != "select":
+		# Drag the map around with the right or middle button, or Space + left button (good on a laptop).
+		# A right CLICK that doesn't move still puts the current palette tool down.
+		var space_drag := mb.button_index == MOUSE_BUTTON_LEFT and Input.is_key_pressed(KEY_SPACE)
+		if mb.button_index == MOUSE_BUTTON_MIDDLE or mb.button_index == MOUSE_BUTTON_RIGHT or space_drag \
+				or (not mb.pressed and _panning and mb.button_index == _pan_button):
+			if mb.pressed:
+				_panning = true
+				_pan_button = mb.button_index
+				_pan_moved = 0.0
+				mouse_default_cursor_shape = Control.CURSOR_DRAG
+			elif mb.button_index == _pan_button:
 				_panning = false
-				ed.cancel_tool()
+				_pan_button = -1
+				mouse_default_cursor_shape = Control.CURSOR_ARROW
+				if mb.button_index == MOUSE_BUTTON_RIGHT and _pan_moved < 4.0 and tool != "select":
+					ed.cancel_tool()
 			accept_event()
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
@@ -506,10 +519,25 @@ func _gui_input(ev: InputEvent) -> void:
 			else:
 				_release(t)
 			accept_event()
+	elif ev is InputEventPanGesture:   # two fingers on a trackpad slide the map
+		pan -= (ev as InputEventPanGesture).delta * 12.0
+		queue_redraw()
+		accept_event()
+	elif ev is InputEventMagnifyGesture:   # pinch to zoom
+		var g := ev as InputEventMagnifyGesture
+		var before := to_map(g.position)
+		zoom = clampf(zoom * g.factor, 0.2, 4.0)
+		pan = g.position - before * zoom
+		queue_redraw()
+		accept_event()
 	elif ev is InputEventMouseMotion:
 		var mm := ev as InputEventMouseMotion
+		# so Space + drag works straight away, without Space "pressing" the last palette button you clicked
+		if get_viewport().gui_get_focus_owner() is BaseButton:
+			grab_focus()
 		if _panning:
 			pan += mm.relative
+			_pan_moved += mm.relative.length()
 			queue_redraw()
 			return
 		var t := tile_at(mm.position)
@@ -568,9 +596,10 @@ func _press(t: Vector2i, shift: bool) -> void:
 				e.y = t.y
 				ed.unique_id(e)
 				map.entities.append(e)
+				ed.lift(e)
 				selected = map.entities.size() - 1
 				picked.emit(selected)
-				changed.emit(_bakes(e))
+				changed.emit(false)
 				if not shift and e.get("type") in ["npc", "chest", "sign", "dig", "enemy"]:
 					ed.set_tool("select")
 				queue_redraw()
@@ -597,9 +626,10 @@ func _drag(t: Vector2i) -> void:
 				var e: Dictionary = map.entities[selected]
 				var p := t - _grab_offset
 				if int(e.get("x", 0)) != p.x or int(e.get("y", 0)) != p.y:
+					ed.lift(e)
 					e.x = p.x
 					e.y = p.y
-					changed.emit(_bakes(e))
+					changed.emit(false)
 		"paint":
 			if in_map(t):
 				_paint(t)
@@ -735,9 +765,6 @@ func move_house(off: Vector2i) -> void:
 			map.spawns[n] = [int(p[0]) + off.x, int(p[1]) + off.y]
 	sel_house = dest
 	refresh()
-
-func _bakes(e: Dictionary) -> bool:
-	return e.get("type", "") in ["decor", "sign"]
 
 ## The entity under a tile (the one drawn on top wins).
 func pick(t: Vector2i) -> int:

@@ -298,6 +298,8 @@ func _update_info() -> void:
 	var s := ""
 	if map.get("draft", false):
 		s = "✎ Changed since its last bake: plays with plain ground until you press Bake this map."
+	elif map.get("rebake", false):
+		s = "Props moved since the last bake: they show as separate pieces over the baked picture. Bake this map to blend them in."
 	elif not map.has("backdrop"):
 		s = "✎ Not baked yet: plays with plain ground until you press Bake this map."
 	if canvas.in_map(canvas.hover):
@@ -309,6 +311,35 @@ func _update_info() -> void:
 
 func _on_hover(_t: Vector2i) -> void:
 	_update_info()
+
+## Props the bake drew into the map's picture walk with the map, so moving one doesn't throw the whole
+## baked picture away. A moved, changed, copied or deleted prop is "lifted": it (and anything the bake
+## drew into the same picture piece) shows as its own palette piece over the baked picture, in the
+## toolkit and in the game. Things painted flat into the ground (hatches, stairs, bottles) leave their
+## old painted copy behind until the next bake, which also tidies the lighting.
+func lift(e: Dictionary) -> void:
+	if not e.get("type", "") in ["decor", "sign"]:
+		return
+	if map.has("backdrop") and not map.get("draft", false):
+		map.rebake = true
+	if not e.get("baked", false):
+		return
+	var piece := _piece_of(e)
+	e.erase("baked")
+	if piece == "":
+		return
+	for o in map.entities:
+		if o.get("type", "") == "sprite" and str(o.get("image", "")) == piece:
+			o.hidden = true
+		elif o.get("baked", false) and _piece_of(o) == piece:
+			o.erase("baked")
+
+## The picture piece the bake put a prop in (tools/render/map3d.py groups them by the row they stand on).
+func _piece_of(e: Dictionary) -> String:
+	var art: String = str(e.get("art", e.get("type", "")))
+	if art in ["stairs", "trapdoor", "hatch", "bottles", "fountain"] or e.get("flat", false):
+		return ""   # painted into the ground picture
+	return "art/%s/decor_%d.png" % [map_id, int(float(e.get("y", 0)) + float(e.get("h", 1)) - 0.2)]
 
 func _on_changed(bake: bool) -> void:
 	if bake:
@@ -608,9 +639,10 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	elif canvas.selected >= 0 and k.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
 		var e: Dictionary = map.entities[canvas.selected]
 		snapshot()
+		lift(e)
 		e.x = int(e.get("x", 0)) + (1 if k.keycode == KEY_RIGHT else -1 if k.keycode == KEY_LEFT else 0)
 		e.y = int(e.get("y", 0)) + (1 if k.keycode == KEY_DOWN else -1 if k.keycode == KEY_UP else 0)
-		_on_changed(e.get("type", "") in ["decor", "sign"])
+		_on_changed(false)
 		canvas.queue_redraw()
 	else:
 		return
@@ -643,9 +675,10 @@ func _add_copy(src: Dictionary, at: Vector2i) -> void:
 	e.y = at.y
 	unique_id(e)
 	map.entities.append(e)
+	lift(e)
 	canvas.selected = map.entities.size() - 1
 	canvas.sel_spawn = ""
-	_on_changed(e.get("type", "") in ["decor", "sign"])
+	_on_changed(false)
 	canvas.queue_redraw()
 	_show_inspector()
 
@@ -676,9 +709,10 @@ func delete_selected() -> void:
 		return
 	snapshot()
 	var e: Dictionary = map.entities[canvas.selected]
+	lift(e)
 	map.entities.remove_at(canvas.selected)
 	canvas.selected = -1
-	_on_changed(e.get("type", "") in ["decor", "sign"])
+	_on_changed(false)
 	canvas.queue_redraw()
 	_show_inspector()
 
@@ -1196,11 +1230,13 @@ func _field(e: Dictionary, key: String, kind: String) -> void:
 	row.add_child(l)
 	var set_val := func(v):
 		snapshot()
+		if key in ["art", "w", "h"]:
+			lift(e)
 		if (typeof(v) == TYPE_STRING and v == "") or (typeof(v) == TYPE_BOOL and not v and key != "walk"):
 			e.erase(key)
 		else:
 			e[key] = v
-		_on_changed(e.get("type", "") in ["decor", "sign"] and key in ["art", "w", "h"])
+		_on_changed(false)
 		canvas.queue_redraw()
 	match kind:
 		"bool":

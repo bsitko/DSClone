@@ -267,7 +267,8 @@ func _help() -> void:
 • Select something to change it on the right (what it says, who a person talks to, when it appears). Del deletes, arrow keys nudge, Ctrl+Z undoes.
 
 DRAFTS AND BAKING
-• When you change the ground, buildings or props, the map becomes a draft: it plays straight away with simple art. Bake this map… renders it in the full look with Blender (free, blender.org). Big maps take a while.
+• When you change the ground or buildings, the map becomes a draft: it plays straight away with simple art. Bake this map… renders it in the full look with Blender (free, blender.org). Big maps take a while.
+• Moving a prop keeps the baked picture: the prop shows as its own piece on top until you bake again.
 
 STORY
 • Story files are written in Quill. Problems show at the bottom as you type. Go to the opening scene jumps to 'on start'; the map and spot at the top set where a new game begins.

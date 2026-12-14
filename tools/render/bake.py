@@ -47,5 +47,6 @@ sys.argv = ["pack_map.py", pack, map_file, map_id]
 runpy.run_path(os.path.join(HERE, "pack_map.py"), run_name="__main__")
 data = json.load(open(map_file))
 data["maps"][map_id].pop("draft", None)
+data["maps"][map_id].pop("rebake", None)   # props moved over the old picture: tidied now
 json.dump(data, open(map_file, "w"), indent=1)
 step("DONE")
