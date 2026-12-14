@@ -557,26 +557,168 @@ def mushrooms(tx, ty, few=False):
     return o
 
 
+def _rigid(objs, loc, rot):
+    """Moves and turns a group of parts built around the origin as one rigid piece."""
+    bpy.ops.object.empty_add(location=(0, 0, 0))
+    root = bpy.context.object
+    for o in objs:
+        o.parent = root
+    root.location = loc
+    root.rotation_euler = rot
+    bpy.context.view_layer.update()
+    for o in objs:
+        mw = o.matrix_world.copy()
+        o.parent = None
+        o.matrix_world = mw
+    bpy.data.objects.remove(root, do_unlink=True)
+    return objs
+
+
+def spoked_wheel(r=0.5, spokes=10, axis='Y'):
+    """A cart wheel at the origin: felloe, iron tyre, hub and spokes, turning about the Y axis."""
+    o = []
+    rot = (math.pi / 2, 0, 0)
+    bpy.ops.mesh.primitive_torus_add(location=(0, 0, 0), major_radius=r - 0.03, minor_radius=0.045, rotation=rot,
+                                     major_segments=40, minor_segments=8)
+    o.append(assign(bpy.context.object, M("oak")))
+    bpy.ops.mesh.primitive_torus_add(location=(0, 0, 0), major_radius=r, minor_radius=0.022, rotation=rot,
+                                     major_segments=40, minor_segments=6)
+    o.append(assign(bpy.context.object, M("iron")))
+    o.append(cyl((0, 0, 0), 0.09, 0.2, M("oak"), rot=rot, verts=14))
+    o.append(cyl((0, 0, 0), 0.1, 0.06, M("iron"), rot=rot, verts=14))
+    for k in range(spokes):
+        a = k * math.tau / spokes
+        o.append(limb((math.cos(a) * 0.08, 0, math.sin(a) * 0.08), (math.cos(a) * (r - 0.05), 0, math.sin(a) * (r - 0.05)),
+                      0.022, 0.018, M("oak"), verts=6))
+    return o
+
+
+def letters(cx, cy, n, spread, seed=0, z=0.012):
+    """Letters scattered on the ground: folded paper, some with red wax seals, at odd angles."""
+    rng = random.Random(seed)
+    paper = tex_mat("paper", "#efe6d2", "#c8b896", rough=0.9, scale=20, var=0.3, bump=0.1)
+    wax = tex_mat("wax", "#9a1e1a", "#5a0e0c", rough=0.35, var=0.3, bump=0.1)
+    o = []
+    for k in range(n):
+        x, y = cx + rng.gauss(0, spread[0]), cy + rng.gauss(0, spread[1])
+        a = rng.uniform(0, math.pi)
+        tilt = (rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), a)
+        w, h = rng.uniform(0.16, 0.24), rng.uniform(0.11, 0.15)
+        o.append(box((x, y, z + k * 0.0015), (w, h, 0.006), paper, rot=tilt))
+        if rng.random() < 0.5:
+            o.append(cyl((x, y, z + 0.006 + k * 0.0015), 0.025, 0.008, wax, verts=10))
+    return o
+
+
+def dead_horse(ox, oy):
+    """The courier's grey horse, down in the road on its side, still in harness, a crossbow bolt in its neck."""
+    # Kit's dapple grey (the courier's horse in the story), shot first so the wagon couldn't run
+    coat = tex_mat("dapple", "#b4ada2", "#6a655e", rough=0.55, scale=9, var=0.55, bump=0.25, bump_scale=80)
+    mane = tex_mat("mane", "#4a4642", "#1e1c1a", rough=0.7, scale=60, grain='X', bump=0.8, bump_scale=120)
+    hoof = tex_mat("hoof", "#2a2420", rough=0.5, var=0.2, bump=0.1)
+    leather = tex_mat("harness", "#3a2414", "#1e120a", rough=0.6, scale=20, var=0.3, bump=0.3)
+    o = []
+    # lying on its left side: spine to the north (+y), belly and legs toward us
+    z = 0.32
+    o.append(ball((ox, oy, z), 0.38, coat, scale=(2.0, 1.0, 0.9), subdiv=3, displace=0.01, seed=5))
+    o.append(ball((ox - 0.7, oy + 0.02, z + 0.02), 0.3, coat, scale=(1.0, 1.0, 0.95), subdiv=3))   # haunch
+    o.append(limb((ox + 0.6, oy + 0.05, z + 0.08), (ox + 1.15, oy - 0.15, 0.24), 0.2, 0.13, coat, verts=12))   # neck
+    o.append(ball((ox + 1.38, oy - 0.25, 0.16), 0.15, coat, scale=(2.0, 0.85, 0.9), subdiv=3))                # head
+    o.append(ball((ox + 1.62, oy - 0.3, 0.12), 0.09, tex_mat("muzzle", "#3a3430", rough=0.5, var=0.2), scale=(1.0, 0.9, 0.8), subdiv=2))
+    o.append(limb((ox + 0.85, oy - 0.2, 0.3), (ox + 0.95, oy - 0.05, 0.62), 0.012, 0.01, M("oak"), verts=5))   # the bolt
+    o.append(ball((ox + 0.955, oy - 0.04, 0.63), 0.025, tex_mat("fletch", "#3a3430", rough=0.8), scale=(0.4, 1.0, 1.6), subdiv=1))
+    for k in range(7):   # mane along the neck, lying flat
+        t = k / 6
+        o.append(ball((ox + 0.6 + t * 0.55, oy + 0.18 - t * 0.2, z + 0.12 - t * 0.05), 0.07, mane, scale=(1.4, 0.8, 0.5), subdiv=2))
+    for k in range(5):   # tail fanned on the road
+        o.append(limb((ox - 0.95, oy + 0.05, z), (ox - 1.5 - k * 0.04, oy - 0.25 + k * 0.12, 0.03), 0.05, 0.02, mane, verts=6))
+    # legs stiff and straight, toward us
+    for i, (lx, bend) in enumerate(((-0.7, 0.1), (-0.5, -0.15), (0.45, 0.2), (0.62, -0.05))):
+        top = (ox + lx, oy - 0.15, z - 0.05)
+        knee = (ox + lx + bend, oy - 0.65, 0.14 + i * 0.015)
+        foot = (ox + lx + bend * 1.4, oy - 1.05, 0.1)
+        o.append(limb(top, knee, 0.09, 0.06, coat))
+        o.append(limb(knee, foot, 0.05, 0.045, coat))
+        o.append(cyl(foot, 0.06, 0.08, hoof, rot=(math.pi / 2, 0, 0), verts=10))
+    # collar and traces
+    bpy.ops.mesh.primitive_torus_add(location=(ox + 0.75, oy - 0.02, z + 0.02), major_radius=0.24, minor_radius=0.05,
+                                     rotation=(0, math.pi / 2 - 0.5, 0))
+    o.append(assign(bpy.context.object, leather))
+    o.append(limb((ox + 0.6, oy - 0.3, 0.2), (ox - 0.9, oy - 0.38, 0.12), 0.018, 0.018, leather, verts=6))
+    o.append(limb((ox + 1.4, oy - 0.35, 0.18), (ox + 0.8, oy - 0.25, 0.25), 0.012, 0.012, leather, verts=6))   # bridle rein
+    return o
+
+
 def cart_wrecked(tx, ty):
-    """The royal post cart, tipped on its side across the road, one wheel off, its door kicked in."""
+    """The royal post wagon, tipped onto its side across the road with its load spilled toward us:
+    blue-painted planking, spoked iron-shod wheels in the air, a torn canvas tilt, the lockbox broken
+    open, mail sacks and letters everywhere, and the courier's horse dead in its traces."""
     bx, by, _ = W_(tx, ty)
     blue = tex_mat("royal_blue", "#2f4a7a", "#1a2a48", rough=0.6, scale=10, var=0.4, bump=0.3, grain='X')
+    plank = M("wood")
+    canvas = tex_mat("canvas", "#d8ccb0", "#9a8a6a", rough=0.95, scale=10, var=0.45, bump=0.5, bump_scale=70)
     o = []
-    # the box on its side: floor stands up as a wall facing us
-    o.append(bevel(box((bx, by + 0.1, 0.55), (1.7, 0.12, 1.1), blue)))
-    o.append(bevel(box((bx, by - 0.45, 0.06), (1.7, 1.0, 0.12), blue)))
-    o.append(box((bx + 0.86, by - 0.2, 0.4), (0.06, 0.6, 0.8), M("wood")))
-    o.append(cyl((bx - 0.2, by + 0.05, 0.55), 0.18, 0.03, M("brass"), rot=(math.pi / 2, 0, 0), verts=20))   # the crown medallion
-    # one wheel still on, flat to the sky; one wheel rolled off into the grass
-    bpy.ops.mesh.primitive_torus_add(location=(bx + 0.3, by + 0.25, 1.15), major_radius=0.45, minor_radius=0.03)
-    o.append(assign(bpy.context.object, M("iron")))
-    o.append(cyl((bx + 0.3, by + 0.25, 1.15), 0.45, 0.06, M("oak"), verts=16))
-    bpy.ops.mesh.primitive_torus_add(location=(bx + 1.5, by - 0.9, 0.05), major_radius=0.45, minor_radius=0.03)
-    o.append(assign(bpy.context.object, M("iron")))
-    o.append(cyl((bx + 1.5, by - 0.9, 0.05), 0.45, 0.06, M("oak"), verts=16))
-    o.append(limb((bx - 0.85, by - 0.2, 0.15), (bx - 1.9, by - 0.6, 0.05), 0.04, 0.035, M("oak")))   # broken shaft
-    for k in range(4):   # strewn letters
-        o.append(box((bx - 0.6 + k * 0.45, by - 1.0 - (k % 2) * 0.3, 0.01), (0.22, 0.16, 0.005), M("cloth"), rot=(0, 0, k * 0.7)))
+    # the wagon, built upright around the origin: long axis X, 2.3 long, 1.2 wide
+    w = []
+    for k in range(5):   # bed planks with gaps
+        w.append(bevel(box((0, -0.48 + k * 0.24, 0.62), (2.3, 0.22, 0.06), plank), 0.01))
+    for sy in (-1, 1):   # sides: painted boards on stakes
+        for zz in (0.78, 0.98):
+            w.append(bevel(box((0, sy * 0.6, zz), (2.3, 0.05, 0.19), blue), 0.01))
+        for sx in (-1.1, -0.55, 0.0, 0.55, 1.1):
+            w.append(box((sx, sy * 0.63, 0.82), (0.07, 0.06, 0.48), M("oak")))
+        w.append(box((0, sy * 0.64, 0.89), (2.32, 0.03, 0.04), M("brass")))   # gilt trim
+    for sx in (-1, 1):
+        w.append(bevel(box((sx * 1.15, 0, 0.88), (0.05, 1.2, 0.44), blue), 0.01))
+    w.append(cyl((0.05, -0.645, 0.88), 0.16, 0.02, M("brass"), rot=(math.pi / 2, 0, 0), verts=24))   # the crown roundel
+    w.append(cyl((0.05, -0.66, 0.88), 0.1, 0.012, M("red"), rot=(math.pi / 2, 0, 0), verts=20))
+    for sy in (-1, 1):   # axles and wheels
+        for sx in (-0.7, 0.75):
+            if sx > 0 and sy < 0:
+                continue   # this one came off
+            for p in spoked_wheel(0.5):
+                p.location = (p.location[0] + sx, p.location[1] + sy * 0.72, p.location[2] + 0.5)
+                w.append(p)
+    for sx in (-0.7, 0.75):
+        w.append(cyl((sx, 0, 0.5), 0.05, 1.5, M("iron"), rot=(math.pi / 2, 0, 0), verts=8))
+    for k, sx in enumerate((-0.8, 0.0, 0.8)):   # canvas hoops, one snapped
+        bpy.ops.mesh.primitive_torus_add(location=(sx, 0, 1.0), major_radius=0.6, minor_radius=0.025,
+                                         rotation=(math.pi / 2, 0, 0))
+        hoop = assign(bpy.context.object, M("oak"))
+        if k == 2:
+            hoop.scale = (1, 1, 0.7)
+        w.append(hoop)
+    bpy.ops.mesh.primitive_cylinder_add(location=(-0.4, 0, 1.0), radius=0.62, depth=1.4, rotation=(0, math.pi / 2, 0), vertices=24)
+    tilt = bpy.context.object   # torn canvas over the back half
+    d = tilt.modifiers.new("torn", 'DISPLACE')
+    t = bpy.data.textures.new("tilt", 'CLOUDS'); t.noise_scale = 0.25
+    d.texture = t; d.strength = 0.08
+    sol = tilt.modifiers.new("thin", 'SOLIDIFY'); sol.thickness = 0.015
+    w.append(smooth(assign(tilt, canvas)))
+    # tip it over onto its north side, open bed toward us, and sink it into the mud a little
+    _rigid(w, (bx, by + 0.15, 0.62), (math.radians(88), math.radians(4), math.radians(-6)))
+    o += w
+    # the wheel that came off, flat in the road, and the snapped shaft
+    wheel = spoked_wheel(0.5)
+    o += _rigid(wheel, (bx + 1.2, by - 1.05, 0.06), (math.pi / 2, 0, 0.4))
+    o.append(limb((bx + 1.0, by - 0.15, 0.25), (bx + 2.1, by - 0.35, 0.08), 0.05, 0.045, M("oak")))
+    o.append(limb((bx + 1.0, by + 0.25, 0.3), (bx + 1.75, by + 0.35, 0.2), 0.05, 0.045, M("oak")))
+    # the lockbox, broken open, lid off
+    lb = M("oak")
+    o.append(bevel(box((bx - 1.05, by - 0.95, 0.16), (0.5, 0.36, 0.3), lb), 0.015))
+    for sx in (-0.2, 0.2):
+        o.append(box((bx - 1.05 + sx, by - 0.95, 0.16), (0.04, 0.38, 0.32), M("iron")))
+    o.append(bevel(box((bx - 1.55, by - 1.25, 0.03), (0.5, 0.36, 0.05), lb, rot=(0.1, 0.05, 0.5)), 0.015))
+    # spilled mail sacks and a pile of letters toward us
+    for k, (dx, dy, r) in enumerate(((-0.35, -0.75, 0.24), (0.25, -0.85, 0.22), (-0.6, -0.45, 0.2))):
+        sk = ball((bx + dx, by + dy, r * 0.55), r, M("cloth"), scale=(1.3, 0.9, 0.7), subdiv=3, displace=0.05, seed=40 + k)
+        o.append(sk)
+    o += letters(bx - 0.1, by - 1.1, 22, (0.8, 0.35), seed=3)
+    o += letters(bx - 1.9, by - 0.6, 6, (0.4, 0.3), seed=8)
+    o.append(ball((bx + 2.6, by - 1.2, 0.05), 0.08, tex_mat("bread", "#c08a48", "#7a4a20", rough=0.7, var=0.4),
+                  scale=(1.6, 1.0, 0.8), subdiv=2))
+    # the courier's horse, down in its traces east of the wagon
+    o += dead_horse(bx + 3.0, by - 0.25)
     return o
 
 
