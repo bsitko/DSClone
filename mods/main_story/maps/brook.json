@@ -276,7 +276,7 @@
     {
      "type": "sprite",
      "image": "art/brook/decor_15.png",
-     "x": 1212.33,
+     "x": 1212.0,
      "y": 482.0,
      "base_y": 505.6,
      "scale": 0.33333
@@ -309,16 +309,16 @@
      "type": "sprite",
      "image": "art/brook/trees_18.png",
      "x": 0.0,
-     "y": 441.67,
-     "base_y": 596.6,
+     "y": 468.33,
+     "base_y": 598.9,
      "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/brook/trees_19.png",
      "x": 0.0,
-     "y": 461.67,
-     "base_y": 629.2,
+     "y": 463.67,
+     "base_y": 627.6,
      "scale": 0.33333
     },
     {

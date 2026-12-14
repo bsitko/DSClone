@@ -227,6 +227,8 @@ ground.data.materials.append(gm)
 
 # grass tufts everywhere except paths, water, buildings and caves
 blocked = np.maximum.reduce([path, water, np.clip(wetm * 1.5, 0, 1), bank * 0.7, cave, cliffm, mask("rhwdF"), dirt * 1.3])
+if any("_" in row for row in tiles):
+    blocked = np.ones_like(blocked)   # underground: no grass at all, not even at a pool edge
 bpy.context.view_layer.objects.active = ground
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.subdivide(number_cuts=min(240, W * 5)); bpy.ops.object.mode_set(mode='OBJECT')
 vg = ground.vertex_groups.new(name="grass")
