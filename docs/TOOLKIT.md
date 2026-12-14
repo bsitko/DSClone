@@ -3,6 +3,9 @@
 The toolkit is the map editor and story editor for Bramblemoor. It comes in the same download as the
 game: double-click **Bramblemoor Toolkit** (keep it in the same folder as Bramblemoor).
 
+A friendlier step-by-step guide with pictures: [Bramblemoor Toolkit: how it all works](https://claude.ai/artifact/7ykbnenfrkKsbyaywwXAAj)
+(also under **Help** in the toolkit).
+
 ## Where your changes go
 
 Pressing **Save** writes your changes into a folder called `mods` next to the game. Files there
