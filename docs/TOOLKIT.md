@@ -75,9 +75,15 @@ replaces the village), and everything you haven't touched still comes from the g
 
 ### Drafts and baking
 
-The game's pictures are rendered in 3D. When you change the ground, buildings or props of a map, it
+The game's pictures are rendered in 3D. When you change the ground or buildings of a map, it
 becomes a **draft**: it plays straight away, with the real trees, props and people but plain ground,
 roofs and walls. **Bake this map…** renders it in the full look again.
+
+Moving, adding, changing or deleting a **prop** (a crate, a bed, a sign) keeps the baked picture. The
+prop is lifted out of the picture and shows as its own piece on top, in the toolkit and in the game,
+along with any props the bake drew in the same strip of the picture. Things painted flat into the floor
+(hatches, stairs, bottles) leave their old painted copy until you bake. Baking again blends everything
+back in with the room's light and shadows.
 
 Baking uses **Blender**, which is free: install it from [blender.org](https://www.blender.org/download/)
 (version 4.2 or newer). The toolkit finds it by itself; if not, press Browse and pick `blender.exe`.

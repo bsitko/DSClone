@@ -411,6 +411,8 @@ func _spawn_entity_now(e: Dictionary) -> Node:
 		"sprite":
 			if draft and str(e.get("image", "")).begins_with("art/%s/" % Game.map_id):
 				return null   # part of the out-of-date render
+			if e.get("hidden", false):
+				return null   # its props were moved in the toolkit and now draw on their own
 			var tex := Mods.texture(map.get("_mod", ""), e.image)
 			if tex:
 				var sp := Sprite2D.new()

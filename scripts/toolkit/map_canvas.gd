@@ -247,7 +247,7 @@ func _draw_entities() -> void:
 		if not shown(e):
 			continue
 		if kind == "sprite":
-			if render and str(e.get("image", "")).begins_with("art/"):
+			if render and str(e.get("image", "")).begins_with("art/") and not e.get("hidden", false):
 				var tex := _tex(str(e.image))
 				if tex:
 					var sc := float(e.get("scale", 0.5))   # map3d writes 32 / its pixels per tile (2x or 3x renders)
@@ -596,9 +596,10 @@ func _press(t: Vector2i, shift: bool) -> void:
 				e.y = t.y
 				ed.unique_id(e)
 				map.entities.append(e)
+				ed.lift(e)
 				selected = map.entities.size() - 1
 				picked.emit(selected)
-				changed.emit(_bakes(e))
+				changed.emit(false)
 				if not shift and e.get("type") in ["npc", "chest", "sign", "dig", "enemy"]:
 					ed.set_tool("select")
 				queue_redraw()
@@ -625,9 +626,10 @@ func _drag(t: Vector2i) -> void:
 				var e: Dictionary = map.entities[selected]
 				var p := t - _grab_offset
 				if int(e.get("x", 0)) != p.x or int(e.get("y", 0)) != p.y:
+					ed.lift(e)
 					e.x = p.x
 					e.y = p.y
-					changed.emit(_bakes(e))
+					changed.emit(false)
 		"paint":
 			if in_map(t):
 				_paint(t)
@@ -763,9 +765,6 @@ func move_house(off: Vector2i) -> void:
 			map.spawns[n] = [int(p[0]) + off.x, int(p[1]) + off.y]
 	sel_house = dest
 	refresh()
-
-func _bakes(e: Dictionary) -> bool:
-	return e.get("type", "") in ["decor", "sign"]
 
 ## The entity under a tile (the one drawn on top wins).
 func pick(t: Vector2i) -> int:
