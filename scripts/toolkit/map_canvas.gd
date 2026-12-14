@@ -48,6 +48,8 @@ var zone_kind := "warp"
 var _drag_from := Vector2i(-1, -1)
 var _dragging := false
 var _panning := false
+var _pan_moved := 0.0      # how far a right-button drag has moved: a click without moving cancels the tool
+var _pan_button := -1
 var _moved := false
 var _grab_offset := Vector2i.ZERO
 var _tex_cache := {}
@@ -491,11 +493,22 @@ func _gui_input(ev: InputEvent) -> void:
 				queue_redraw()
 			accept_event()
 			return
-		if mb.button_index == MOUSE_BUTTON_MIDDLE or mb.button_index == MOUSE_BUTTON_RIGHT:
-			_panning = mb.pressed
-			if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed and tool != "select":
+		# Drag the map around with the right or middle button, or Space + left button (good on a laptop).
+		# A right CLICK that doesn't move still puts the current palette tool down.
+		var space_drag := mb.button_index == MOUSE_BUTTON_LEFT and Input.is_key_pressed(KEY_SPACE)
+		if mb.button_index == MOUSE_BUTTON_MIDDLE or mb.button_index == MOUSE_BUTTON_RIGHT or space_drag \
+				or (not mb.pressed and _panning and mb.button_index == _pan_button):
+			if mb.pressed:
+				_panning = true
+				_pan_button = mb.button_index
+				_pan_moved = 0.0
+				mouse_default_cursor_shape = Control.CURSOR_DRAG
+			elif mb.button_index == _pan_button:
 				_panning = false
-				ed.cancel_tool()
+				_pan_button = -1
+				mouse_default_cursor_shape = Control.CURSOR_ARROW
+				if mb.button_index == MOUSE_BUTTON_RIGHT and _pan_moved < 4.0 and tool != "select":
+					ed.cancel_tool()
 			accept_event()
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
@@ -506,10 +519,25 @@ func _gui_input(ev: InputEvent) -> void:
 			else:
 				_release(t)
 			accept_event()
+	elif ev is InputEventPanGesture:   # two fingers on a trackpad slide the map
+		pan -= (ev as InputEventPanGesture).delta * 12.0
+		queue_redraw()
+		accept_event()
+	elif ev is InputEventMagnifyGesture:   # pinch to zoom
+		var g := ev as InputEventMagnifyGesture
+		var before := to_map(g.position)
+		zoom = clampf(zoom * g.factor, 0.2, 4.0)
+		pan = g.position - before * zoom
+		queue_redraw()
+		accept_event()
 	elif ev is InputEventMouseMotion:
 		var mm := ev as InputEventMouseMotion
+		# so Space + drag works straight away, without Space "pressing" the last palette button you clicked
+		if get_viewport().gui_get_focus_owner() is BaseButton:
+			grab_focus()
 		if _panning:
 			pan += mm.relative
+			_pan_moved += mm.relative.length()
 			queue_redraw()
 			return
 		var t := tile_at(mm.position)

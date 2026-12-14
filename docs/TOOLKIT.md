@@ -18,7 +18,9 @@ replaces the village), and everything you haven't touched still comes from the g
 
 ## Maps
 
-- Pick a map on the left. The mouse wheel zooms; drag with the right or middle button to move around.
+- Pick a map on the left. The mouse wheel zooms. To move around, drag with the right or middle button, or hold
+  **Space** and drag with the left button. On a trackpad, slide with two fingers and pinch to zoom.
+  A right *click* (without dragging) puts down whatever you picked from the palette.
 - **Palette**: pick something, then click on the map.
   - Ground, trees, water, fences, rock walls and flower beds are *tiles*: you paint them.
   - Props, furniture, people and creatures are *placed* one at a time (hold Shift to place several).
