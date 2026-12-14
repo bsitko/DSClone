@@ -328,9 +328,9 @@
      "art": "clothes_chest",
      "x": 14,
      "y": 3,
-     "text": "Your clothes chest. One shirt, one spare sock, and your father's old belt. That's the lot.",
      "baked": true,
-     "glint_y": 18
+     "glint_y": 18,
+     "event": "wren_chest"
     },
     {
      "type": "decor",

@@ -64,6 +64,18 @@ PEOPLE = {
     "courier": dict(skin="#c9a284", hair="#3a2a1c", eyes="#2a2018", coat="#2f4a7a", trim="#c9a040", shirt="#e6dcc6",
                     legs="#3a3430", boots="#2a1c12", belt="#3a2616", tabard="#2f4a7a",
                     tails=0.4, height=1.0, girth=1.0, hairdo="short", lying=True),
+    # the same courier earlier that day, alive: watering his horse at the Mossbury well on his first royal run
+    "courier_rider": dict(skin="#c9a284", hair="#3a2a1c", eyes="#2a2018", coat="#2f4a7a", trim="#c9a040", shirt="#e6dcc6",
+                          legs="#3a3430", boots="#2a1c12", belt="#3a2616", tabard="#2f4a7a", badge=True, satchel="#5a3a22",
+                          tails=0.4, height=0.97, girth=0.95, hairdo="tousled"),
+    # Master Rook, the stranger in the black riding coat: lean, well shod, clean shaven, a good sword
+    "rook": dict(skin="#d2a888", hair="#1a1614", eyes="#2a2018", coat="#2b292c", trim="#4a3e3a", shirt="#d8d0c0",
+                 legs="#2a2624", boots="#18120e", belt="#2a1a10", felt="#1c1a1d",
+                 tails=0.55, height=1.06, girth=0.95, hairdo="short", sword=True),
+    # Jory the peddler: stout, grizzled, patched brown coat, green hood, a pack of ribbons and gossip
+    "jory": dict(skin="#d49c78", hair="#8a7a68", eyes="#2a2018", beard="#8a7a68", coat="#7a5a3a", trim="#5a4028",
+                 shirt="#d8ccb0", legs="#4e4a3a", boots="#3a2818", belt="#4a3220", hood="#5e6e40", satchel="#8a6a3a",
+                 tails=0.5, height=0.96, girth=1.18, hairdo="short"),
     # goblins: small, wiry, grey-green, ragged hide jerkins, long pointed ears
     "goblin": dict(skin="#7f8a5c", hair="#2a2a1e", eyes="#c9a02a", coat="#6a5a44", trim="#4a3e2e", shirt="#7a6e58",
                    legs="#4a4034", boots="#3a2c1e", belt="#2e2216", hood="#4e4a36", ears=True, sword=True,

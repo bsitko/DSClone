@@ -250,6 +250,8 @@ func _command(w: Array, n: int):
 					return {"do": "give_xp", "amount": int(arg.call(2, "0"))}
 				"points":
 					return {"do": "give_points", "amount": int(arg.call(2, "1"))}
+		"journal":
+			return {"do": "journal", "item": arg.call(1)}
 		"learn":
 			return {"do": "learn_spell", "spell": arg.call(2) if arg.call(1) == "spell" else arg.call(1)}
 		"set":
@@ -278,6 +280,8 @@ func _command(w: Array, n: int):
 		"talk":
 			return {"do": "dialogue", "id": arg.call(1)}
 		"play":
+			if arg.call(1) == "scene":
+				return {"do": "event", "event": arg.call(2)}
 			match arg.call(1):
 				"sound":
 					return {"do": "sound", "sound": arg.call(2)}
@@ -288,6 +292,35 @@ func _command(w: Array, n: int):
 		"stop":
 			if arg.call(1) == "music":
 				return {"do": "music", "music": ""}
+		"time":
+			return {"do": "time", "time": arg.call(1)}
+		"cutscene":
+			return {"do": "cutscene"}
+		"walk", "run":
+			# walk <who> to <spot>   |   walk <who> to <x> <y>   (who: a person's id on this map, or wren)
+			var rest: Array = w.slice(1)
+			if rest.size() >= 3 and rest[1] == "to":
+				var a := {"do": "walk", "who": rest[0], "speed": 110.0 if cmd == "run" else 50.0}
+				if rest.size() >= 4 and rest[2].is_valid_int() and rest[3].is_valid_int():
+					a["x"] = int(rest[2])
+					a["y"] = int(rest[3])
+				else:
+					a["to"] = rest[2]
+				return a
+			_err(n, "write it like: %s marla to door   or   %s marla to 12 5" % [cmd, cmd])
+			return null
+		"face", "turn":
+			if w.size() >= 3:
+				return {"do": "face", "who": arg.call(1), "dir": arg.call(w.size() - 1)}
+			_err(n, "write it like: face marla left   (up, down, left, right, or another person's id)")
+			return null
+		"wait", "pause":
+			return {"do": "wait", "seconds": float(arg.call(1, "1"))}
+		"fade":
+			if arg.call(1) in ["out", "in"]:
+				return {"do": "fade", "out": arg.call(1) == "out", "seconds": float(arg.call(2, "1"))}
+			_err(n, "write it like: fade out   or   fade in")
+			return null
 		"save":
 			if w.size() > 1:
 				return {"do": "save", "prompt": " ".join(w.slice(1))}
@@ -336,6 +369,8 @@ func _cond(text: String, n: int):
 			return {"gold_gte": int(w[2])}
 		"level":
 			return {"level_gte": int(w[2])}
+		"time":
+			return {"time": w[1] if w.size() > 1 else ""}
 	if w.size() == 3 and w[1] == ">=":
 		return {"counter": w[0], "gte": int(w[2])}
 	if w.size() == 1:

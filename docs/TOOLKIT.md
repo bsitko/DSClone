@@ -66,6 +66,22 @@ The **Story** tab edits the Quill files (see [QUILL.md](QUILL.md) for every comm
   nothing (an item, quest, map or conversation the game doesn't know).
 - A person on a map has **Edit '…' in the story** to jump to their conversation.
 
+### Cut scenes
+
+The **Cut scenes** row above the story writes cut scenes for you (see the Cut scenes section of
+[QUILL.md](QUILL.md) for what each line does):
+
+- **New cut scene…** asks for a name and when it plays: the first time Wren walks onto a screen you pick,
+  or only when something calls it (a story trigger on the map, a thing's script, or `play scene <name>`).
+  It writes a starter scene for you to change.
+- **+ Walk…** and **+ Face…** pick a map, then who moves (anyone with an id on that map, or Wren) and where
+  to: one of the map's arrival spots or another person. To walk somebody somewhere new, add an arrival spot
+  (⚑) on the map and drag it where you want them to end up.
+- **+ Wait**, **+ Fade out**, **+ Fade in** and **+ Light…** (the time of day) add those lines at the cursor.
+- **▶ Play this cut scene** starts a fresh game on the map and spot you choose and plays the `on …`
+  script the cursor is in, so you can watch it straight away.
+- The problems list warns about walks and turns for people who aren't on any map, and spots that don't exist.
+
 ## Playing
 
 - **Play from the start** saves and starts a new game, opening scene and all.

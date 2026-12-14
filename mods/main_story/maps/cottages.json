@@ -76,8 +76,8 @@
      "x": 12,
      "y": 2,
      "glint_y": 50,
-     "text": "Her Majesty the Queen, painted by someone who had only heard her described.",
-     "baked": true
+     "baked": true,
+     "event": "queen_portrait"
     },
     {
      "type": "decor",
@@ -288,8 +288,8 @@
      "x": 5,
      "y": 6,
      "glint_y": 18,
-     "text": "Granny's chest. Knitting, more knitting, and a very old love letter you are NOT reading.",
-     "baked": true
+     "baked": true,
+     "event": "granny_chest"
     },
     {
      "type": "warp",

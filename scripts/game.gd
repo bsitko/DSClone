@@ -11,6 +11,8 @@ signal save_requested(prompt)
 signal warp_requested(map_id, spawn)
 signal quest_updated(quest_id)
 signal level_up(level)
+signal time_changed
+signal cue(a)                    # a cut scene step for the world and HUD: walk, face, wait, fade, cutscene
 
 const SAVE_DIR := "user://saves"
 
@@ -24,11 +26,19 @@ var counters: Dictionary = {}
 var quests: Dictionary = {}       # quest id -> {stage:int, done:bool}
 var secrets: Array = []           # "map:id"
 var broken: Array = []            # "map:id" of opened chests, broken walls etc.
+var journal: Array = []           # letters and notes Wren has found (item ids), kept even after he gives them away
 var map_id: String = ""
 var spawn_pos: Vector2 = Vector2.ZERO
 var active_mods: Array = []
+var time_of_day := ""          # the story's time of day, e.g. "afternoon" or "dusk" (see Mods.start.times)
 
 var in_dialogue := false
+var in_cutscene := false          # a script ran `cutscene`: letterbox on, Wren not under your control
+var _waiting := false             # a script is paused on a cut scene step (someone walking, a wait, a fade)
+
+## Cut scene steps that take time: the script waits for the world to call cue_done().
+const WAIT_CUES := ["walk", "wait", "fade"]
+var instant_cues := false         # tests: cut scene steps don't wait
 var pending_shop := ""
 var pending_warp: Array = []
 var pending_save := ""
@@ -83,6 +93,8 @@ func new_game() -> void:
 	quests = {}
 	secrets = []
 	broken = []
+	journal = []
+	time_of_day = str(st.get("time", ""))
 	map_id = st.get("map", "")
 	spawn_pos = _spawn_point(map_id, st.get("spawn", "start"))
 	run_actions(st.get("do", []))
@@ -151,6 +163,9 @@ func use_item(id: String) -> void:
 		"weapon":
 			weapon = id
 			message.emit("Equipped %s." % it.name)
+		"letter":
+			read_letter(id)
+			return
 		"consumable":
 			s.hp = min(int(s.max_hp), int(s.hp) + int(it.get("heal", 0)))
 			s.mp = min(int(s.max_mp), int(s.mp) + int(it.get("mana", 0)))
@@ -160,9 +175,39 @@ func use_item(id: String) -> void:
 			run_actions(it.get("on_use", [{"do": "message", "text": it.get("desc", "Nothing happens.")}]))
 	stats_changed.emit()
 
+## A letter or note: its "text" (one string per page) is shown like narration, headed by its name.
+## Letters and notes go into the journal (Q) the first time Wren finds them, and stay there.
+## Quill: `journal <letter id>` adds one he only reads where it hangs (a notice, a gravestone).
+func add_to_journal(id: String) -> void:
+	if journal.has(id):
+		return
+	journal.append(id)
+	message.emit("In your journal: %s (Q)" % Mods.item(id).get("name", id))
+
+## All letter-type items the active story packs define (for the journal's "found 3 of 9").
+func journal_total() -> int:
+	var n := 0
+	for id in Mods.data.get("items", {}):
+		if Mods.item(id).get("type", "") == "letter":
+			n += 1
+	return n
+
+func read_letter(id: String) -> void:
+	var it := Mods.item(id)
+	var pages = it.get("text", [it.get("desc", "")])
+	if typeof(pages) == TYPE_STRING:
+		pages = [pages]
+	var steps: Array = []
+	for t in pages:
+		steps.append({"t": "line", "who": "", "text": str(t)})
+	Audio.play("page")
+	_run_script({"nodes": {"start": steps}}, "")
+
 func give_item(id: String, count: int = 1) -> void:
 	inventory[id] = int(inventory.get(id, 0)) + count
 	var it := Mods.item(id)
+	if it.get("type", "") == "letter":
+		add_to_journal(id)
 	if it.get("type", "") == "weapon" and weapon == "":
 		weapon = id
 	stats_changed.emit()
@@ -234,6 +279,8 @@ func check(cond) -> bool:
 		return false
 	if c.has("counter") and int(counters.get(c.counter, 0)) < int(c.get("gte", 1)):
 		return false
+	if c.has("time") and time_of_day != str(c.time):
+		return false
 	return true
 
 # ---------------------------------------------------------------- actions
@@ -257,6 +304,8 @@ func run_action(a: Dictionary) -> void:
 				message.emit("Got %s%s." % [Mods.item(a.item).get("name", a.item), (" x%d" % int(a.count)) if int(a.get("count", 1)) > 1 else ""])
 		"take_item":
 			take_item(a.item, int(a.get("count", 1)))
+		"journal":
+			add_to_journal(str(a.item))
 		"give_gold":
 			s.gold = int(s.gold) + int(a.amount)
 			message.emit("Got %d gold." % int(a.amount))
@@ -311,6 +360,10 @@ func run_action(a: Dictionary) -> void:
 			Audio.music(a.get("music", ""))
 		"ambience":
 			Audio.ambient(a.get("sound", ""))
+		"time":
+			if time_of_day != str(a.get("time", "")):
+				time_of_day = str(a.get("time", ""))
+				time_changed.emit()
 		"save":
 			pending_save = a.get("prompt", "Save your progress")
 			if not in_dialogue:
@@ -326,6 +379,10 @@ func run_action(a: Dictionary) -> void:
 				run_actions(a.get("then", []))
 			else:
 				run_actions(a.get("else", []))
+		"event":
+			fire(str(a.get("event", "")))   # runs after the current script (cut scenes chain this way)
+		"walk", "face", "wait", "fade", "cutscene":
+			cue.emit(a)   # outside a script there's nothing to wait for
 		"":
 			pass
 		_:
@@ -402,6 +459,19 @@ func _continue() -> void:
 		match step.t:
 			"do":
 				var a: Dictionary = step.a
+				if a.get("do") in WAIT_CUES and not instant_cues:
+					_waiting = true
+					in_dialogue = true   # keeps Wren, enemies and strollers still while it plays
+					cue.emit(a)
+					return
+				if a.get("do") == "cutscene":
+					in_cutscene = true
+					in_dialogue = true
+					cue.emit(a)
+					continue
+				if a.get("do") in ["face"] or a.get("do") in WAIT_CUES:
+					cue.emit(a)
+					continue
 				if a.get("do") == "dialogue":
 					var d = Mods.data.dialogue.get(a.id)
 					if d != null:
@@ -431,12 +501,22 @@ func _continue() -> void:
 				return
 	_finish()
 
+## The world or HUD finished a cut scene step (someone arrived, the wait or fade is over).
+func cue_done() -> void:
+	if not _waiting:
+		return
+	_waiting = false
+	_continue()
+
+func busy() -> bool:
+	return in_dialogue or in_cutscene or _waiting
+
 func _visible(options: Array) -> Array:
 	return options.filter(func(o): return check(o.get("if")))
 
 ## Called by the UI. choice = -1 to continue after a plain line.
 func dialogue_advance(choice: int = -1) -> void:
-	if not in_dialogue:
+	if not in_dialogue or _waiting:
 		return
 	if not _choices.is_empty():
 		if choice < 0 or choice >= _choices.size():
@@ -449,10 +529,14 @@ func dialogue_advance(choice: int = -1) -> void:
 func _finish() -> void:
 	var was := in_dialogue
 	in_dialogue = false
+	_waiting = false
 	_stack = []
 	_choices = []
 	if was:
 		dialogue_closed.emit()
+	if in_cutscene:
+		in_cutscene = false
+		cue.emit({"do": "cutscene_end"})
 	_flush_pending()
 	if not _queue.is_empty():
 		var nxt: Array = _queue.pop_front()
@@ -468,7 +552,7 @@ func save_game(slot: int, player_pos: Vector2) -> bool:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	var d := {"version": 1, "mods": active_mods, "stats": s, "inventory": inventory, "spells": spells,
 		"weapon": weapon, "spell": spell, "flags": flags, "counters": counters, "quests": quests,
-		"secrets": secrets, "broken": broken, "map": map_id, "pos": [player_pos.x, player_pos.y],
+		"secrets": secrets, "broken": broken, "journal": journal, "map": map_id, "time_of_day": time_of_day, "pos": [player_pos.x, player_pos.y],
 		"time": Time.get_datetime_string_from_system()}
 	var f := FileAccess.open("%s/slot%d.json" % [SAVE_DIR, slot], FileAccess.WRITE)
 	if f == null:
@@ -507,6 +591,11 @@ func load_game(slot: int) -> bool:
 		quests[k] = {"stage": int(d.quests[k].stage), "done": bool(d.quests[k].done)}
 	secrets = d.secrets
 	broken = d.broken
+	journal = d.get("journal", [])
+	for id in inventory:   # older saves: anything carried counts as found
+		if Mods.item(id).get("type", "") == "letter" and not journal.has(id):
+			journal.append(id)
+	time_of_day = str(d.get("time_of_day", Mods.start.get("time", "")))
 	map_id = d.map
 	spawn_pos = Vector2(d.pos[0], d.pos[1])
 	stats_changed.emit()

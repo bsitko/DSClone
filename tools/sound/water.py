@@ -1,5 +1,5 @@
-"""Placeholder water sounds: a babbling brook loop (with a far-off waterfall) and a splash for
-wading through fords. Swap either file for a real recording with the same name.
+"""Placeholder water sound: a babbling brook loop (with a far-off waterfall). Swap it for a real
+recording with the same name.
 
     python3 tools/sound/water.py mods/main_story/audio
 Needs numpy and ffmpeg (writes .ogg).
@@ -70,11 +70,4 @@ for _ in range(14):
         c = np.sin(2 * np.pi * (f0 + rng.uniform(-500, 800) * x / dur) * x) * env(len(x), 0.01, dur / 3)
         birds[i:i + len(c)] += c[: N - i] * rng.uniform(0.15, 0.35)
 save("brook", loop(hiss * 0.5 + lowpass(gurgle, 3000) * 0.9 + roar * 0.6 + birds * 0.5), 0.55)
-# a splash: a burst of bright noise, then drips
-x = t(0.5)
-sp = band(rng.uniform(-1, 1, len(x)), 400, 5000) * env(len(x), 0.004, 0.08)
-for k in range(5):
-    i = int(rng.uniform(0.08, 0.35) * SR); d = 0.04; xx = t(d)
-    dr = np.sin(2 * np.pi * rng.uniform(900, 1600) * xx * (1 + xx * 8)) * env(len(xx), 0.002, 0.012)
-    sp[i:i + len(dr)] += dr * 0.4
-save("splash", sp, 0.45)
+# (the splash for wading is a real recording now: see audio/CREDITS.md)

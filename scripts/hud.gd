@@ -56,7 +56,9 @@ func _ready() -> void:
 	loc_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	loc_label.add_theme_constant_override("outline_size", 4)
 	root.add_child(loc_label)
+	_build_cinema()
 	Game.stats_changed.connect(refresh)
+	Game.cue.connect(_on_cue)
 	Game.message.connect(func(t): toasts.append(t))
 	Game.dialogue_show.connect(_on_line)
 	Game.dialogue_closed.connect(func(): dlg.visible = false)
@@ -99,24 +101,44 @@ func _set_bar(b: ColorRect, value: float, max_value: float) -> void:
 	var fill: ColorRect = b.get_node("Fill")
 	fill.size.x = float(b.get_meta("w")) * clamp(value / max(1.0, max_value), 0.0, 1.0)
 
+## A quiet strip under the map: thin health and magic lines, the XP progress as a hairline, and
+## words only when there is something to do (unspent points). Level, gold, gear, spell and secrets
+## live in the inventory (I). Stamina is drawn at Wren's feet (player.gd).
 func _build_bar() -> void:
 	bar = Panel.new()
 	bar.position = Vector2(0, 320)
 	bar.size = Vector2(640, 40)
-	bar.add_theme_stylebox_override("panel", _style(Color("3b2a20"), Color("8d5c34")))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.035, 0.027, 0.024)
+	sb.border_color = Color(0.2, 0.14, 0.09)
+	sb.border_width_top = 1
+	bar.add_theme_stylebox_override("panel", sb)
 	root.add_child(bar)
-	bar.add_child(_label(Vector2(8, 3), "HP"))
-	hp_bar = _bar(Vector2(28, 10), 110, Color("d9534f"))
-	bar.add_child(hp_bar)
-	bar.add_child(_label(Vector2(8, 19), "MP"))
-	mp_bar = _bar(Vector2(28, 26), 110, Color("5b8def"))
-	bar.add_child(mp_bar)
-	bar.add_child(_label(Vector2(150, 3), "XP"))
-	xp_bar = _bar(Vector2(170, 10), 90, Color("e9c95a"))
+	xp_bar = _bar(Vector2(0, 0), 640, Color(0.85, 0.7, 0.35, 0.55))
+	xp_bar.size.y = 2
+	xp_bar.color = Color(0, 0, 0, 0)
+	xp_bar.get_node("Fill").position = Vector2(1, 0)
+	xp_bar.get_node("Fill").size.y = 1
 	bar.add_child(xp_bar)
-	info = _label(Vector2(150, 18), "")
-	info.size = Vector2(480, 16)
+	hp_bar = _thin(Vector2(14, 13), 120, Color("b8443c"))
+	bar.add_child(hp_bar)
+	mp_bar = _thin(Vector2(14, 23), 80, Color("4f74c4"))
+	bar.add_child(mp_bar)
+	info = _label(Vector2(150, 11), "", 10)
+	info.size = Vector2(476, 16)
+	info.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	info.add_theme_color_override("font_color", Color(0.86, 0.74, 0.5))
 	bar.add_child(info)
+
+func _thin(pos: Vector2, w: float, col: Color) -> ColorRect:
+	var b := _bar(pos, w, col)
+	b.size.y = 4
+	b.color = Color(0.12, 0.09, 0.08)
+	var fill: ColorRect = b.get_node("Fill")
+	fill.position = Vector2(0, 0)
+	fill.size = Vector2(w, 4)
+	b.set_meta("w", w)
+	return b
 
 ## "file.ttf" or "file.ttf:600" (weight, for variable fonts) under res://fonts. Empty = Godot's default.
 static func ui_font(spec: String) -> Font:
@@ -178,11 +200,59 @@ func _build_menu() -> void:
 	menu_foot.add_theme_color_override("font_color", Color("6e4527"))
 	menu.add_child(menu_foot)
 
+# ---------------------------------------------------------------- cut scenes: letterbox bars and fades
+
+var bar_top: ColorRect
+var bar_bottom: ColorRect
+var black: ColorRect
+const BAR_H := 34.0
+
+func _build_cinema() -> void:
+	black = ColorRect.new()
+	black.color = Color(0.03, 0.02, 0.02, 0.0)
+	black.size = Vector2(640, 360)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_top = ColorRect.new()
+	bar_bottom = ColorRect.new()
+	for b in [bar_top, bar_bottom]:
+		b.color = Color(0.03, 0.02, 0.02)
+		b.size = Vector2(640, 0)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_bottom.position.y = 360
+	# under the dialogue box and menus, over the world and the status bar
+	for n in [black, bar_top, bar_bottom]:
+		root.add_child(n)
+		root.move_child(n, dlg.get_index())
+
+func letterbox(on: bool) -> void:
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+	var h := BAR_H if on else 0.0
+	tw.tween_property(bar_top, "size:y", h, 0.5)
+	tw.tween_property(bar_bottom, "size:y", h, 0.5)
+	tw.tween_property(bar_bottom, "position:y", 360.0 - h, 0.5)
+	if not on and black.color.a > 0.0:
+		fade(false, 0.6, Callable())   # a scene that ends in the dark fades back in
+
+func fade(to_black: bool, seconds: float, done: Callable) -> void:
+	var tw := create_tween()
+	tw.tween_property(black, "color:a", 1.0 if to_black else 0.0, max(0.05, seconds))
+	if done.is_valid():
+		tw.tween_callback(done)
+
+func _on_cue(_a: Dictionary) -> void:
+	dlg.visible = false   # the last line has been read; the scene moves on
+
 func blocking() -> bool:
 	return menu.visible or dead
 
 func set_location(map_name: String, _screen: String) -> void:
-	loc_label.text = map_name
+	# the place name shows when you arrive somewhere new, then fades away
+	if loc_label.text != map_name:
+		loc_label.text = map_name
+		loc_label.modulate.a = 1.0
+		var tw := create_tween()
+		tw.tween_interval(2.5)
+		tw.tween_property(loc_label, "modulate:a", 0.0, 1.2)
 
 func refresh() -> void:
 	if Game.s.is_empty():
@@ -190,11 +260,8 @@ func refresh() -> void:
 	_set_bar(hp_bar, Game.s.hp, Game.s.max_hp)
 	_set_bar(mp_bar, Game.s.mp, Game.s.max_mp)
 	_set_bar(xp_bar, Game.s.xp, Game.xp_to_next())
-	var sc: Array = Game.secret_count(Game.map_id)
-	var wpn: String = Mods.item(Game.weapon).get("name", "Fists")
-	var spl: String = Mods.spell(Game.spell).get("name", "-")
-	info.text = "Lv %d   Gold %d   [Space] %s   [K] %s   Secrets %d/%d%s" % [Game.s.level, Game.s.gold, wpn, spl, sc[0], sc[1],
-		"   +%d points (I)" % Game.s.points if int(Game.s.points) > 0 else ""]
+	mp_bar.visible = not Game.spells.is_empty()
+	info.text = "Stat points to spend: %d   (I)" % Game.s.points if int(Game.s.points) > 0 else ""
 	if menu.visible:
 		_rebuild_menu()
 
@@ -234,6 +301,11 @@ func _draw_choices() -> void:
 		dlg_choices.add_child(l)
 	dlg.size.y = 64 + 14 * choices.size()
 	dlg.position.y = 314 - dlg.size.y
+	# in a cut scene, keep the box off the action: if Wren is in the lower half, talk at the top
+	if Game.in_cutscene and world and world.player:
+		var on_screen: Vector2 = world.player.global_position - world.cam.position
+		if on_screen.y > 170.0:
+			dlg.position.y = BAR_H + 6.0
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
@@ -249,6 +321,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Game.in_dialogue and dlg.visible:
 		_dialogue_input(event)
 		get_viewport().set_input_as_handled()
+		return
+	if Game.busy() and not menu.visible:
+		get_viewport().set_input_as_handled()   # a cut scene is playing
 		return
 	if menu.visible:
 		_menu_input(event)
@@ -332,20 +407,31 @@ func _rebuild_menu() -> void:
 			menu_rows.append(_row("Defense   %d   (less damage taken, more HP)%s" % [Game.s.def, "   [+]" if pts > 0 else ""], func(): Game.spend_point("def"), pts > 0))
 			menu_rows.append(_row("Magic     %d   (spell power and MP)%s" % [Game.s.mag, "   [+]" if pts > 0 else ""], func(): Game.spend_point("mag"), pts > 0))
 			menu_rows.append(_row("HP %d/%d   MP %d/%d   XP %d/%d   Gold %d   Points to spend: %d" % [Game.s.hp, Game.s.max_hp, Game.s.mp, Game.s.max_mp, Game.s.xp, Game.xp_to_next(), Game.s.gold, pts], null, false))
+			if not Game.secrets.is_empty():
+				menu_rows.append(_row("Secrets found: %d" % Game.secrets.size(), null, false))
 			menu_rows.append(_row("-- Items --", null, false))
+			var letters: Array = []
 			for id in Game.inventory:
 				var it := Mods.item(id)
+				if it.get("type", "") == "letter":
+					letters.append(id)
+					continue
 				var mark := "  (equipped)" if id == Game.weapon else ""
 				var cnt := " x%d" % Game.inventory[id] if int(Game.inventory[id]) > 1 else ""
 				menu_rows.append(_row("%s%s%s  -  %s" % [it.get("name", id), cnt, mark, it.get("desc", "")], func(): Game.use_item(id)))
+			if not letters.is_empty():
+				menu_rows.append(_row("-- Letters and notes (E to read) --", null, false))
+				for id in letters:
+					var it := Mods.item(id)
+					menu_rows.append(_row("%s  -  %s" % [it.get("name", id), it.get("desc", "")], _read.bind(id)))
 			menu_rows.append(_row("-- Spells --", null, false))
 			for id in Game.spells:
 				var sp := Mods.spell(id)
 				var mark := "  (ready)" if id == Game.spell else ""
 				menu_rows.append(_row("%s  %d MP%s  -  %s" % [sp.get("name", id), int(sp.get("mp", 1)), mark, sp.get("desc", "")], _set_spell.bind(id)))
 		"quests":
-			menu_title.text = "Quest Journal"
-			foot = "[Esc] close"
+			menu_title.text = "Journal"
+			foot = "[Esc] close" if Game.journal.is_empty() else "[Up/Down] choose   [E] read   [Esc] close"
 			for id in Game.quests:
 				var q: Dictionary = Mods.data.quests.get(id, {})
 				var st: Dictionary = Game.quests[id]
@@ -358,6 +444,12 @@ func _rebuild_menu() -> void:
 					menu_rows.append(_row("      " + line, null, false))
 			if Game.quests.is_empty():
 				menu_rows.append(_row("Nothing yet. Talk to people!", null, false))
+			if not Game.journal.is_empty():
+				menu_rows.append(_row("-- Letters and notes  (found %d of %d) --" % [Game.journal.size(), Game.journal_total()], null, false))
+				for id in Game.journal:
+					var it := Mods.item(id)
+					var gone := "" if Game.inventory.has(id) else "  (no longer carried)"
+					menu_rows.append(_row("%s%s" % [it.get("name", id), gone], _read.bind(id)))
 		"pause":
 			menu_title.text = "Paused"
 			menu_rows.append(_row("Resume", func(): close_menu()))
@@ -427,6 +519,10 @@ func _menu_input(event: InputEvent) -> void:
 			r.action.call()
 			if menu.visible:
 				_rebuild_menu()
+
+func _read(id: String) -> void:
+	close_menu()
+	Game.read_letter(id)
 
 func _set_spell(id: String) -> void:
 	Game.spell = id

@@ -438,6 +438,17 @@
      ]
     },
     {
+     "type": "decor",
+     "art": "none",
+     "id": "dead_horse",
+     "x": 37,
+     "y": 4,
+     "w": 3,
+     "h": 2,
+     "walk": false,
+     "event": "dead_horse"
+    },
+    {
      "type": "warp",
      "x": 2,
      "y": 9,

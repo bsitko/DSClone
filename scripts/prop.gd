@@ -20,6 +20,10 @@ var face := 0
 # runaway animals ("flee": [[x, y], ...] in tiles): bolt to the next spot whenever you get close
 var flee_i := 0
 var fleeing := false
+# cut scenes: walk somewhere on the story's say-so, then tell the script
+var script_to = null
+var script_speed := 50.0
+var script_cb: Callable
 
 ## Columns in a rendered sheet: stand, walk frames, then cast and swing for people.
 ## 9 = people (6-step walk), 7 = animals (6-step trot), 3-5 = older 2-step sheets.
@@ -151,7 +155,9 @@ func _process(delta: float) -> void:
 	if kind == "npc":
 		if not e.get("look", {}).has("sheet"):
 			sprite.position.y = -0.5 if int(bob_t * 2) % 2 == 0 else 0.0
-		if e.has("flee"):
+		if script_to != null:
+			_script_step(delta)
+		elif e.has("flee"):
 			_flee(delta)
 		elif float(e.get("wander", 0)) > 0.0:
 			_wander(delta)
@@ -177,6 +183,33 @@ func _wander(delta: float) -> void:
 	face = (2 if to.x < 0 else 3) if abs(to.x) > abs(to.y) else (1 if to.y < 0 else 0)
 	var wn: int = walk_count(sprite.hframes)
 	walk_t += delta * (9.0 if wn > 2 else 6.0)
+	sprite.frame = face * sprite.hframes + 1 + int(walk_t) % wn
+
+func script_walk(to: Vector2, speed: float, cb: Callable) -> void:
+	script_to = to
+	script_speed = speed
+	script_cb = cb
+
+func script_face(f: int) -> void:
+	face = f
+	sprite.frame = f * sprite.hframes
+
+func _script_step(delta: float) -> void:
+	var to: Vector2 = script_to - global_position
+	if to.length() < 2.0:
+		global_position = script_to
+		script_to = null
+		home = global_position   # strollers stroll from where the scene left them
+		target = home
+		wait_t = 2.0
+		sprite.frame = face * sprite.hframes
+		if script_cb.is_valid():
+			script_cb.call()
+		return
+	global_position += to.normalized() * min(to.length(), script_speed * delta)
+	face = (2 if to.x < 0 else 3) if abs(to.x) > abs(to.y) else (1 if to.y < 0 else 0)
+	var wn: int = walk_count(sprite.hframes)
+	walk_t += delta * (script_speed / 50.0) * (9.0 if wn > 2 else 6.0)
 	sprite.frame = face * sprite.hframes + 1 + int(walk_t) % wn
 
 func _flee_counter() -> String:
