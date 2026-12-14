@@ -78,9 +78,15 @@ PEOPLE = {
                  tails=0.5, height=0.96, girth=1.18, hairdo="short"),
     # "Meg Hedge", hiding in the holly by the wrecked cart: a young woman in a plain dun kirtle and a grey
     # travelling hood, chestnut hair coming down, mud to the knee. Lady Isolde in disguise (Chapter 1 doesn't say so)
-    "isolde": dict(skin="#e6bf9c", hair="#6a3a22", eyes="#3a2a1a", coat="#7a6e52", trim="#5a5040", shirt="#e4dac4",
-                   legs="#5a5040", boots="#3a2a1c", belt="#4a3220", hood="#6e6c68",
-                   tails=0.86, height=0.93, girth=0.9, hairdo="long", bust=1.0),
+    "isolde": dict(skin="#e6bf9c", hair="#3e2216", eyes="#3a2a1a", coat="#7a6e52", trim="#5a5040", shirt="#e4dac4",
+                   legs="#5a5040", boots="#3a2a1c", belt="#4a3220", hood="#6e6c68", ribbon="#8a7a5a", streak="#dcd8d0",
+                   tails=0.86, height=0.93, girth=0.9, hairdo="braid", bust=1.0),
+    # Lady Isolde at court: the Queen's blue and gold, cream linen, a gold girdle and a plain circlet.
+    # What makes her HER in every outfit: the dark braid over her left shoulder, the silver lock at her right temple,
+    # her height and her figure. Only the clothes, the ribbon and the circlet change.
+    "isolde_court": dict(skin="#e6bf9c", hair="#3e2216", eyes="#3a2a1a", coat="#2f4a7a", trim="#c9a040", shirt="#f0e8d6",
+                         legs="#2f4a7a", boots="#4a2a1c", belt="#d8b048", ribbon="#c9a040", streak="#dcd8d0", circlet="#2a7a5a",
+                         tails=0.97, height=0.93, girth=0.9, hairdo="braid", bust=1.0),
     # goblins: small, wiry, grey-green, ragged hide jerkins, long pointed ears
     "goblin": dict(skin="#7f8a5c", hair="#2a2a1e", eyes="#c9a02a", coat="#6a5a44", trim="#4a3e2e", shirt="#7a6e58",
                    legs="#4a4034", boots="#3a2c1e", belt="#2e2216", hood="#4e4a36", ears=True, sword=True,
@@ -342,10 +348,12 @@ def build(p, pose, uid):
             a = (i - 2) * 0.4
             objs.append(ball((math.sin(a) * 0.12, head.y + 0.1 + math.cos(a) * 0.02, hz - 0.05), 0.05, hair,
                              scale=(0.9, 0.8, 1.2), subdiv=2))
-    elif p["hairdo"] in ("bun", "long"):
+    elif p["hairdo"] in ("bun", "long", "braid"):
         objs.append(ball((0, head.y + 0.025, hz + 0.03), R * 1.05, hair, scale=(1.0, 1.0, 0.9), subdiv=3, displace=0.015, seed=8))
         if p["hairdo"] == "bun":
             objs.append(ball((0, head.y + 0.16, hz + 0.06), 0.075, hair, subdiv=3, displace=0.01, seed=4))
+        elif p["hairdo"] == "braid":   # gathered at the nape; the braid itself is added after the clothes
+            objs.append(ball((-0.04, head.y + 0.14, hz - 0.07), 0.08, hair, scale=(1.2, 0.8, 1.0), subdiv=2))
         else:
             for i in range(4):
                 objs.append(ball((0, head.y + 0.13, hz - 0.08 - i * 0.07), 0.1 - i * 0.012, hair, scale=(1.2, 0.7, 1.0), subdiv=2))
@@ -427,6 +435,29 @@ def build(p, pose, uid):
             objs.append(ball((x, y, cz0 + 0.03), 0.013, gold, scale=(1.0, 1.0, 2.0), subdiv=2))
             if i % 2 == 0:
                 objs.append(ball((x * 1.03, (y - head.y - 0.025) * 1.03 + head.y + 0.025, cz0), 0.009, gem, subdiv=2))
+    if "streak" in p:    # a lock of silver at the right temple: the old king's line has it, and it shows in any hat
+        sm = M("streak", "streak", rough=0.5, scale=40, var=0.3, bump=0.5, bump_scale=90, grain='Z')
+        # a strip of the hair cap, a hair's breadth proud of it, from the right temple back over the crown
+        import bmesh
+        o = ball((0, head.y + 0.025, hz + 0.03), R * 1.07, sm, scale=(1.0, 1.0, 0.9), subdiv=5)
+        bm_ = bmesh.new()
+        bm_.from_mesh(o.data)
+        drop = [v for v in bm_.verts if not (0.12 < v.co.normalized().x < 0.5 and v.co.normalized().z > 0.2
+                                             and v.co.normalized().y < 0.25)]
+        bmesh.ops.delete(bm_, geom=drop, context='VERTS')
+        bm_.to_mesh(o.data)
+        bm_.free()
+        objs.append(o)
+    if "circlet" in p:   # a plain gold band with one stone at the brow
+        gold_c = tex_mat("circlet_gold", "#f2c650", "#9a6e1a", rough=0.22, metal=1.0, scale=3, var=0.3, bump=0)
+        ca, cr, cz0 = 0.12, R * 0.98, hz + 0.075
+        bpy.ops.mesh.primitive_torus_add(location=(0, head.y + 0.025, cz0), major_radius=cr, minor_radius=0.011,
+                                         rotation=(ca, 0, 0))
+        o = bpy.context.object
+        o.scale = (1.0, 1.0, 1.5)
+        objs.append(smooth(assign(o, gold_c)))
+        objs.append(ball((0, head.y + 0.025 - cr * math.cos(ca) - 0.01, cz0 - cr * math.sin(ca)), 0.018, tex_mat("circlet_gem" + uid, p["circlet"], rough=0.1, var=0.1, bump=0),
+                         subdiv=2))
     # realistic proportions: shrink everything on the head around its center
     k = 0.84
     for o in objs[head_start:]:
@@ -439,6 +470,23 @@ def build(p, pose, uid):
         objs.append(cap_)
         objs.append(ball((0, n.y + 0.08, n.z + 0.03), 0.09, hm, scale=(1.05, 0.7, 0.8), subdiv=3, displace=0.015, seed=3))
         objs.append(limb((0.02, n.y + 0.15, n.z + 0.0), (0.05, n.y + 0.16, j["waist"].z), 0.035, 0.02, hm))
+    if p["hairdo"] == "braid":   # one thick plait over the left shoulder, down the front, tied with a ribbon
+        sl = j["shL"]
+        path = [Vector((-0.07, head.y + 0.15, hz - 0.12)), Vector((-0.15 * g, n.y + 0.04, n.z - 0.02)),
+                Vector((-0.17 * g, n.y - 0.1, n.z - 0.08)), Vector((-0.13 * g, -0.2 * g, n.z - 0.17)),
+                Vector((-0.11 * g, -0.21 * g, n.z - 0.3)), Vector((-0.1 * g, -0.2 * g, n.z - 0.4))]
+        k = 0
+        for a_, b_ in zip(path, path[1:]):
+            for t_ in range(4):
+                c = a_.lerp(b_, t_ / 4)
+                r = 0.042 - 0.012 * (k / 20)
+                objs.append(ball((c.x + (0.012 if k % 2 else -0.012), c.y - 0.005, c.z), r, hair,
+                                 scale=(1.0, 0.8, 1.15), subdiv=2))
+                k += 1
+        end = path[-1]
+        rib = tex_mat("ribbon" + uid, p.get("ribbon", "#c9a040"), rough=0.4, var=0.2, bump=0)
+        objs.append(cyl((end.x, end.y - 0.005, end.z - 0.01), 0.032, 0.025, rib, verts=16))
+        objs.append(ball((end.x, end.y - 0.004, end.z - 0.06), 0.028, hair, scale=(0.8, 0.7, 1.4), subdiv=2))   # the tuft
     if "apron" in p:
         am = M("apron", "apron", rough=0.8, scale=8, var=0.4, bump=0.3)
         top_z = j["chest"].z - (0.02 if p.get("tails", 0) < 0.3 else 0.12)

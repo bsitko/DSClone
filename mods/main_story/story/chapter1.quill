@@ -63,6 +63,7 @@ on start
     > Mossbury. A nothing village at the edge of the kingdom of Bramblemoor, eight months after the old king died.
     > Nobody in Mossbury has ever met a king. They mostly noticed because the ale went up a penny.
     > Wren Pickett wakes in the attic of the Tipsy Turnip with a head like a kicked bucket.
+    > He lives in Farmer Wat's hay barn, these days. Marla lets him crash up here when he can't find the way back. Then she charges him for it.
     > Half of Mossbury is waiting on a job he promised to do. Some of them have been waiting since spring.
     fade in 2
     > The other half of the bed is empty. So is his purse.
@@ -114,7 +115,7 @@ Marla: Here. Two coppers for the rats. Don't spend them on a woman with an "osie
     add kindness
     set kind_marla
     Marla: ...Don't you go soft on me, Wren Pickett. It's unsettling.
-    Marla: The attic's yours till the end of the week. No charge. And no singing.
+    Marla: Next time you can't find Wat's barn, the attic's yours. No charge. And no singing.
 Marla: Now. Half this village has been waiting on you since spring. Brannoc, Granny Fennick, Old Nell. Go and keep a promise or two.
 
 == done
@@ -172,6 +173,12 @@ complete quest ribbon
 add jobs
 > She ties it in her hair before you've reached the door. She thinks you didn't see.
 
+# Marla's attic: not Wren's room, whatever he tells women.
+on attic_chest
+    > Marla's chest. Spare blankets, a bent candlestick, and a jar marked "WREN", stuffed with IOUs in your own handwriting.
+    Wren: She kept them. All of them. That's either love or evidence.
+
+# Wren's things live where he does: a corner of Farmer Wat's hay barn. Pip naps in the same hay.
 on wren_chest
     if has farm_notice and has cecily_letter
         > Your clothes chest. One shirt, one spare sock, and your father's old belt. That's the lot.
@@ -367,7 +374,9 @@ on hay
             Wren: Nothing personal. Coin is coin.
         quest charcoal stage 2
     else
-        > Farmer Wat's hay. It smells of summer and, faintly, of pig.
+        > Farmer Wat's hay barn. Three walls, a roof, and you. Wat lets you sleep here for chores. The chores are mostly still to do.
+        > Your bed is a dent in the hay. Next to it is a smaller dent, Pip-shaped.
+        play scene wren_chest
 
 # ------------------------------------------------------------ Granny Fennick
 
@@ -851,7 +860,7 @@ Wat: Pumpkins, turnips and one very clever pig. That's my life's work.
 == job
 Wat: Pickett. Word is you've been useful all day. Never thought I'd say it.
 Wat: Sun's getting low, and my pig's out. Gertrude. Third time this week. She's in the pumpkins, laughing at me.
-Wat: She gets out through the sty fence. The sty fence a certain somebody said he'd mend after harvest.
+Wat: She gets out through the sty fence. The sty fence a certain somebody said he'd mend after harvest, in return for sleeping in my barn.
 Wren: Which harvest?
 Wat: LAST harvest.
 Wat: Two coppers to catch her and bring her home.
