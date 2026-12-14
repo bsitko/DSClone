@@ -1,9 +1,13 @@
 # Return to Sender, Chapter 1: Mossbury
 # Written in Quill, Bramblemoor's story language. See docs/QUILL.md.
 #
-# A slow week of odd jobs. Wren is broke, hungover and bitter, and better than he lets on.
-# Nothing about the crown turns up until the very last scene.
+# One long, slow day of odd jobs, from a hungover morning to dusk at the edge of the woods.
+# Wren is broke, hungover and bitter, and better than he lets on.
+# The crown's business only brushes past Mossbury (a royal rider at the well, a stranger in a
+# black coat watching the road) until the very last scene, at dusk, in Whisperwood.
 # Kindness is counted quietly (add kindness) and the village remembers.
+# The light follows the day: `time afternoon` after the rider, `time evening` for the pig job,
+# `time dusk` when the pig reaches the woods (the colors are in data.json, start.times).
 
 # ------------------------------------------------------------ quests
 
@@ -32,6 +36,14 @@ quest goat "Goat on the Roof"
     stage 0 "Old Nell's goat Butterball is on her roof again. Get it down. Goats like cabbage, they say."
     reward give xp 8
 
+quest letter "A Letter from Fordwick"
+    stage 0 "Jory the peddler carried a letter all the way from Fordwick for Granny Fennick. Take it to her, by the pumpkin patch."
+    reward give xp 8
+
+quest ribbon "An Admirer"
+    stage 0 "Brannoc wants a green ribbon given to Marla at the tavern. It's from 'an admirer'."
+    reward give xp 6
+
 quest pig "Two Coppers"
     stage 0 "Catch Farmer Wat's runaway pig, Gertrude. Get close and she bolts, so keep after her."
     stage 1 "Gertrude has bolted into Whisperwood. Follow her down the east road."
@@ -41,8 +53,12 @@ quest pig "Two Coppers"
 # ------------------------------------------------------------ the morning after
 
 on start
-    > Mossbury. A nothing village at the edge of the kingdom of Bramblemoor.
+    cutscene
+    fade out 0
+    > Mossbury. A nothing village at the edge of the kingdom of Bramblemoor, eight months after the old king died.
+    > Nobody in Mossbury has ever met a king. They mostly noticed because the ale went up a penny.
     > Wren Pickett wakes in the attic of the Tipsy Turnip with a head like a kicked bucket.
+    fade in 2
     > The other half of the bed is empty. So is his purse.
     Wren: She said her name was Rosie. Or Posy. Something with an "osie".
     Wren: Lovely girl. Took my last three coppers and, somehow, one boot.
@@ -54,6 +70,7 @@ on start
 
 dialogue marla "Marla"
 == start
+if has ribbon -> ribbon
 if quest tab done -> done
 if quest tab stage 2 -> paid
 if quest tab active -> remind
@@ -66,6 +83,8 @@ Marla: Here's how it goes. You work it off. Water first. Three buckets from the 
 start quest tab
 Marla: And Wren? Your "lady friend" left a message. She said thanks for the coppers.
 Wren: Generous of her to tell me.
+Marla: And don't go bothering the gentleman in the black coat. He took a room last night and paid in SILVER.
+Marla: He's out front of the post station, watching the road. Lord knows why. Nothing's come down it since spring but Jory and the weather.
 notify Press Q to see your quests, and I for your things.
 
 == remind
@@ -91,10 +110,56 @@ Marla: Here. Two coppers for the rats. Don't spend them on a woman with an "osie
 Marla: Folk around here always need a hand. Brannoc, Granny Fennick, Old Nell. Go be useful.
 
 == done
-if flag kind_marla
+if quest ribbon done
+    Marla: Don't look at my hair. There's nothing in my hair. Drink your ale.
+else if flag kind_marla
     Marla: Still don't know what's got into you. Don't let it out, whatever it is.
 else
     Marla: Turnip ale? Paid for this time? Look at you. Practically a lord.
+if not flag courier_gone
+    * The man in the black coat. Who is he?
+        Marla: Don't know, don't care. He pays in silver and he doesn't sing through windows. That makes him my favourite man in Mossbury.
+        Marla: Asked me which way the royal post rides. I said, love, the only post I know is the one you tie the drunks to.
+    * Nothing. Just looking at you.
+        Marla: Look somewhere else. Look at the wall. The wall's free.
+else
+    * What did you make of that royal rider?
+        Marla: Didn't even stop for an ale. Young as a spring lamb. Somebody's mother's worrying about that one.
+        Marla: And Silver Coat left right behind him. Paid up first, I'll give him that. First man ever to leave my tavern owing nothing.
+    * Nothing. Just looking at you.
+        Marla: Look somewhere else. Look at the wall. The wall's free.
+
+== ribbon
+> You hold out the green ribbon. Marla looks at it like it might bite.
+Marla: What's this?
+* It's from an admirer. Who shall remain nameless.
+    add kindness
+    set ribbon_secret
+    Marla: An admirer. In Mossbury. With charcoal on his thumbprints.
+    Marla: ...Tell your nameless admirer that green goes with red. And that he can come and say so himself.
+* It's from me. I've always fancied you, Marla.
+    Marla: From you? With what money? ...Wren, there's charcoal on it.
+    Wren: ...It's from Brannoc. He's too scared to give it you himself.
+    Marla: Is he, now.
+* Brannoc sent it. He's sweet on you. Has been for years.
+    Marla: Brannoc? Brannoc the SMITH? Brannoc who says four words a week?
+    Marla: ...Well. They were nice words, mostly.
+take item ribbon
+complete quest ribbon
+add jobs
+> She ties it in her hair before you've reached the door. She thinks you didn't see.
+
+on wren_chest
+    if has farm_notice
+        > Your clothes chest. One shirt, one spare sock, and your father's old belt. That's the lot.
+    else
+        > Your clothes chest. One shirt, one spare sock, your father's old belt.
+        > And at the bottom, folded small, the notice. The paper that took the farm.
+        * Take it with you.
+            give item farm_notice
+            Wren: Don't know why I keep it. Something to hate that fits in a pocket.
+        * Leave it at the bottom, where it belongs.
+            > You leave it. It'll keep. It always does.
 
 on well
     if quest tab stage 0 and has bucket
@@ -149,6 +214,8 @@ Brannoc: Pickett. You look like something the dog brought back up.
     start quest charcoal
 * Could you make me a better sword?
     Brannoc: With what money? Swords are found, lad. On dead men and in old barrows. Not in your purse.
+* [has fathers_sword] Ever seen this sword before?
+    -> sword
 
 == remind
 Brannoc: Crates by the post station. West end of the square. Three sacks.
@@ -177,11 +244,47 @@ add jobs
 give gold 3
 
 == done
+if quest ribbon not started -> ribbon_ask
+if quest ribbon active
+    Brannoc: Well? Did you give it her? Don't tell me what she said. ...Tell me what she said.
+    end
+if quest ribbon done and not flag brannoc_ribbon
+    set brannoc_ribbon
+    Brannoc: She's wearing it. In her HAIR, Pickett. I walked past the window three times to be sure.
+    if flag ribbon_secret
+        Brannoc: And she doesn't know it was me. ...She knows it was me, doesn't she.
+        Wren: Charcoal on your thumbprints, she said.
+        Brannoc: Hm. Here. Don't spend it on ale. Spend it on soap.
+    else
+        Brannoc: You told her it was me. I can tell, because she waved. Marla's never waved at me in eleven years.
+        Brannoc: I ought to hit you with the hammer. Here, take this instead.
+    give gold 2
 Brannoc: Need something hit with a hammer? I'll be here. Hitting things.
 * Show me what you've got.
     shop smithy
+* [has fathers_sword] About my father's sword...
+    -> sword
 * Just passing.
     Brannoc: Mind the anvil. Everybody walks into the anvil.
+
+== sword
+> Brannoc turns the old blade over in his big hands, thumbs the notches, sights down the edge.
+Brannoc: Pickett steel. I made this for your da, twenty years back. First sword I ever made that didn't bend.
+Brannoc: He paid on time, your da. Every quarter. Right up until there was nothing left to pay with.
+Wren: The bailiffs had the rest. The ox, the plough, the bed my mother died in. They didn't get this.
+Brannoc: No. He'd have hidden it in the midden first. ...Keep it oiled, lad. It's the last honest thing your family owns.
+
+== ribbon_ask
+Brannoc: Pickett. A word. Quietly.
+> He looks left. He looks right. He draws a green silk ribbon out of his apron like a man drawing a knife.
+Brannoc: Bought it off the peddler. For... Marla. Her hair. It's red, the ribbon's green. They go. Jory said they go.
+Brannoc: Give it her. Don't say it's from me. Say it's from... an admirer.
+* You old dog. Fine.
+    Brannoc: I'm not old.
+* Why not give it her yourself?
+    Brannoc: Because then she'd look at me, and I'd have to say something. I've seen how that goes. Like hot iron in a bucket.
+give item ribbon
+start quest ribbon
 
 on charcoal_pile
     if quest charcoal stage 0 and not has charcoal
@@ -214,6 +317,7 @@ on hay
 
 dialogue fennick "Granny Fennick"
 == start
+if has davey_letter -> letter
 if quest shovel done -> done
 if has shovel -> shovel
 if quest shovel active -> remind
@@ -248,6 +352,45 @@ Granny: Dig it up. A man needs a good pan. Or a good club. It's both.
 == done
 Granny: Did you find the pan? Don't tell Nell. She'll want it back.
 
+== letter
+Granny: A letter? For me? Nobody's written me a letter since Bertie, and he only ever wrote the one, and it wasn't to me.
+Granny: My eyes aren't what they were, dear. Read it to me?
+Wren: My reading isn't what it was either, Granny. And it never was.
+> You unfold it. Big, careful letters, like a boy copying from a slate. You take it one word at a time.
+Wren: "Dear... Gran. I am... well. The food... is..." Something. "...terrible." Definitely terrible.
+Wren: "The Queen... has called... every man... to Fordwick. They say... Lord... Edric... in the north... will not... kneel."
+Wren: "There is talk... of a wedding. The Queen's... sister... and a Duke. For his... army."
+Wren: "I miss... your turnips." He's lying, Granny. Nobody misses those turnips.
+Wren: "Tell... Wren Pickett... he still owes me... a shilling." ...He's making that up. That's not in there.
+Granny: It's Davey! My Davey. Oh, he always did have lovely writing.
+take item davey_letter
+* Read it to her again. Slower, all the way through.
+    add kindness
+    set read_davey_twice
+    > You read it again, slower. She mouths the words along with you, though she can't see them.
+    Granny: He's alive, and he's eating. That's all I wanted to hear. Twice.
+* That's the gist, Granny.
+    Granny: Well. The gist is lovely.
+complete quest letter
+add jobs
+Granny: Here. Take a pasty. Don't argue, you're thin as a rake handle.
+give item pasty
+
+on granny_chest
+    if flag read_bertie
+        > Granny's chest. Knitting, more knitting, and a love letter you've already read, you rotter.
+    else
+        > Granny's chest. Knitting, more knitting, and a very old letter tied with a ribbon gone grey.
+        * Leave it be.
+            > You close the lid. Some things are nobody's business. Even in Mossbury.
+        * Read it. Just a peek.
+            set read_bertie
+            > "My dearest Nell..."
+            > You stop. You read that again, slowly. It definitely says Nell.
+            > "...I have buried my good pan behind your cottage, where she will never find it. Meet me by it at moonrise. Your Bertie."
+            Wren: Grandpa Fennick, you absolute dog.
+            > At the bottom, in a different hand: "Found this in his coat the week we wed. Kept him anyway. Mab."
+
 on found_pan
     Wren: A frying pan. Buried. By a man who had a thing with Old Nell. Mossbury, you're a wonder.
 
@@ -263,6 +406,17 @@ if quest shovel active
     Tam: Bet you can't catch the frog in the pond. If you do, you can have the shovel.
     Tam: If you don't, you have to say "I'm a big wet frog" in front of Marla.
     start quest frog
+else if not flag courier_seen
+    Tam: Wren! The man in the black coat gave me a penny! A whole one!
+    Tam: I've to run and tell him the minute I see a rider in blue on the north road. I've been looking all morning. My eyes are tired.
+    Wren: What does he want with a rider?
+    Tam: Dunno. He's going to give me another penny after. I'm going to buy a frog.
+    Wren: You can get frogs for free, Tam. They're in the pond.
+    Tam: Not GOOD frogs.
+else if flag rook_gone and not flag tam_unpaid
+    set tam_unpaid
+    Tam: The blue rider came and I ran and told him, like he said. He never gave me the other penny. He just went.
+    Tam: Grown-ups are liars, Wren. Except you. You're just bad at things.
 else
     Tam: Wren! Did you know some walls have cracks? If you whack them, there's stuff behind!
     Tam: And brambles burn. Mum says don't burn things. But they burn.
@@ -272,6 +426,11 @@ Tam: The frog's by the edge, near the bench. He's called Sir Hops. He's never be
 
 == done
 Tam: Sir Hops says hello. He doesn't. Frogs can't talk. But he would.
+
+on queen_portrait
+    > Her Majesty the Queen, painted by someone who had only heard her described.
+    if not has proclamation
+        > A printed proclamation is nailed up beside her. Odo will give you a copy if you ask. Odo will give anybody a copy. Nobody asks.
 
 on frog
     add frog_tries
@@ -385,6 +544,14 @@ if flag stole_cabbage and not flag hobb_cabbage
     Wren: ...It's goat.
     Hobb: I'm watching you.
     end
+if flag rook_gone and not flag hobb_rook
+    set hobb_rook
+    Hobb: Royal rider came through. I told him the road east was shut. Goblins. Watch's orders.
+    Hobb: He said, "Not to the Queen's post." Very rude, the Queen's post.
+    Hobb: And the gentleman in the black coat went after him, nice and slow. Gave the watch a penny not to ask him anything.
+    Wren: You took it?
+    Hobb: Best day's wages I've had. I didn't ask him a single thing. I'm very thorough.
+    end
 if jobs >= 3
     Hobb: You've been working, Pickett. Hauling and fetching. I don't like it.
     Wren: Me working?
@@ -396,6 +563,11 @@ else
     * Is that shield made of a door?
         Hobb: It was a door. Now it's a shield. The tavern's drafty since somebody sang through the window.
         Wren: Shocking.
+    * Goblins? This far west?
+        Hobb: Never used to. Goblins kept to the Grey Hills, east of the woods. Rocks and teeth and stealing sheep.
+        Hobb: This summer they're on the road. Bold as you like. Something's stirred them up. Or somebody's paying them.
+        Wren: Who pays goblins?
+        Hobb: Somebody with more money than sense. Or more sense than you'd like.
     Hobb: Road east is shut. Goblin trouble in the woods. Watch's orders, which is me.
 
 == pig
@@ -410,19 +582,173 @@ Hobb: I'm the watch. I watch. Mind the goblins.
 dialogue odo "Odo"
 == start
 if flag cart_found -> after
+if flag courier_gone -> rider
 Odo: Royal post only, Pickett. No loitering. No goats.
 * What's got you so twitchy?
-    Odo: A royal courier rode through yesterday at a gallop. Didn't stop for water. Didn't stop for anything.
-    Odo: Took the Whisperwood road east with a satchel he wouldn't let a soul near. Not even me. Me!
-    Wren: Maybe he didn't like your face.
-    Odo: Nobody likes my face. That's not the point. The point is the post has rules.
+    Odo: There's a royal rider due through today. Before noon, it says on the board. First on the Duke's road since the old king died.
+    Odo: And a stranger took a room at Marla's last night. Black coat. Silver. Asked me what time the royal rider comes through.
+    Odo: I told him the royal post is not a matter for idle gentlemen. He gave me a penny. I told him "before noon".
+    Wren: So you're for sale for a penny.
+    Odo: I am for sale for a penny on matters that are not secret, Pickett. Before noon is not a secret. It's on the board.
 * Got any letters for me?
     Odo: You'd need somebody who could stand you and could write. Rare combination.
     Wren: Rosie could write. She left me a note on my purse. It said "ta".
+* [not has proclamation] Got anything to read?
+    Odo: YOU? Read? ...Well. Here. The Queen's proclamation. I've forty copies and not one soul in Mossbury who can read one.
+    give item proclamation
+    Odo: Press I and have a look. Mind the margin. Somebody has written in the margin. It wasn't me.
+* [has davey_letter] Jory brought a letter for Granny Fennick.
+    Odo: Jory is not the royal post. That is not a letter. That is gossip with a fold in it.
+    Odo: ...Is it for Granny Fennick? Really? Well. Don't dawdle with it, then. She's waited long enough.
+
+== rider
+Odo: Did you SEE him? A royal rider, in Mossbury, and he watered at the WELL. Like a drover!
+Odo: I have a trough, Pickett. A royal trough. I painted a crown on it.
+Wren: He was in a hurry.
+Odo: The royal post is always in a hurry. That's no excuse for drinking with the peasants.
 
 == after
 Odo: You found the courier? Dead? On the Whisperwood road?
 Odo: Gods. And the satchel? The letter? You HAVE it? Don't open it. Don't even look at it.
+
+# ------------------------------------------------------------ Jory the peddler
+
+dialogue jory "Jory"
+== start
+if not flag met_jory
+    set met_jory
+    Jory: Ribbons! Needles! Remedies for every ailment, including some you haven't got yet!
+    Jory: Wren Pickett, as I live. Still in Mossbury? I thought you'd have drunk your way to the sea by now.
+    Wren: The sea's further than you'd think, Jory.
+    Jory: Here, you'll do. I've a letter for Granny Fennick, carried all the way from Fordwick in my hat.
+    Jory: Old Odo won't touch it, because it didn't come by the royal post. And my knees don't do cottages.
+    give item davey_letter
+    start quest letter
+    Jory: Her place is past the pumpkins. Mind, she'll want it read to her.
+-> topics
+
+== topics
+Jory: What'll it be?
+* What's the news from Fordwick?
+    -> news
+* Show me what's in the pack.
+    shop peddler
+* Nothing. Just passing.
+    Jory: Mind how you pass. I've seen you pass. It's mostly falling.
+
+== news
+Jory: News? Where to start. The old king's eight months dead, and the realm's still squabbling over his chair.
+Jory: Queen Maren's got the crown, and she's mustering men at Fordwick. Every lord came to swear to her at midsummer. Well. Every lord but one.
+* Who didn't come?
+    Jory: Edric Varne. Her cousin, up in the north, in a castle you could break your teeth on. Says the crown should've gone to a man.
+    Jory: Says it to anyone who'll listen. Pays them to listen, mostly.
+* Mustering men? For a war?
+    Jory: Nobody says war. They say "precaution". That's war with its boots off.
+Jory: And there's talk she'll marry her sister off to Duke Aurel, over the river, for the use of his army.
+* Her sister?
+    set heard_isolde
+    Jory: Lady Isolde. Now there's a story. They say she climbs out of the castle at night in a laundress's dress.
+    Jory: Last spring she was gone three days. Turned up selling eggs on the Fordwick market, bold as brass, and nobody the wiser.
+    Wren: A princess selling eggs. Now that's a woman I'd...
+    Jory: You'd what?
+    Wren: ...Buy an egg off. I'd buy an egg off her. Respectfully.
+* A duke. Lucky her.
+    Jory: Ha. Aurel's forty, and they say he counts his soldiers the way other men count sheep. To get to sleep.
+Jory: Anyway. That's the news. Costs nothing, and worth about that.
+
+# ------------------------------------------------------------ the stranger in the black coat
+
+dialogue rook "Stranger"
+== start
+if flag rook_talked -> again
+set rook_talked
+> A lean man in a black riding coat. Good boots, better sword. He's watching the north road like it owes him money.
+Stranger: You. They call you Pickett. The odd-job man.
+Wren: Depends who's asking. And whether there's a job.
+Stranger: There might be a coin in it. The royal post. When it comes through Mossbury, which road does it take east?
+* Down the north road, past the well, out the east road into Whisperwood.
+    set told_rook
+    give gold 2
+    Stranger: Precisely what the boy said, and the old man. Good. Honest men are so restful.
+* Couldn't say. I don't get letters.
+    Stranger: No. I don't suppose you do.
+* West. Over the hills. Long way round. Very scenic.
+    set lied_rook
+    Stranger: The boy said east. You'll forgive me if I trust the boy. He was cheaper.
+Wren: What's your business with the royal post, anyway?
+Stranger: I'm expecting a letter.
+
+== again
+if flag told_rook
+    Stranger: You've had your coin, Pickett. Go and spend it on something that helps you forget faces.
+else
+    Stranger: Run along, odd-job man. I'm busy waiting.
+
+on rook_spot
+    > Where the stranger stood, a scrap of good paper lies in the mud, as if it fell out of a glove.
+    give item rook_note
+    Wren: Somebody's writing. Small and neat. I can make out one word in three, if the words are short. Press I to squint at it.
+
+# ------------------------------------------------------------ a royal rider at the well (cut scene)
+# Plays the first time Wren comes into the square in the afternoon, once the tab is paid and he's done two jobs.
+
+on enter post_office
+    if quest tab done and jobs >= 2 and not flag courier_seen
+        play scene courier_rides_in
+
+on courier_rides_in
+    set courier_seen
+    cutscene
+    > Hoofbeats on the north road. Fast ones.
+    set courier_here
+    walk courier to well_side
+    face courier right
+    face rook courier
+    face wren courier
+    > A rider in the Queen's blue. He's left his horse blowing at the top of the road, and he goes at the well like he's never seen water.
+    wait 1
+    face courier wren
+    Courier: Water. Gods. Is this water? Is it clean?
+    * Cleanest in Mossbury. Somebody's boot fell in, but it was a clean boot.
+        Courier: I'll take my chances.
+    * Here. Let me crank it up for you.
+        add kindness
+        set helped_kit
+        > You haul up a bucket and hold it while he drinks. He drinks like a man who's been told not to stop.
+    Courier: Kit. Kit Ashdown. Royal post, out of Fordwick. First run on the Duke's road.
+    Kit: They gave me the satchel and said, Kit, don't stop for anything. I've stopped for water. Don't tell.
+    * Royal post, eh? What's in the satchel?
+        Kit: One letter. I'm not allowed to say who it's for. ...It's for a duke.
+        Wren: Which duke?
+        Kit: I'm not allowed to say. ...There's only the one.
+    * Nice tabard. Does the Queen pick them out herself?
+        Kit: The Queen's never seen me in her life. My mum sewed the gold bits back on.
+    Wren: Road east goes through Whisperwood. Hobb says there's goblins on it.
+    Kit: "The Queen's post doesn't wait for goblins." That's what they told me to say if anybody asked.
+    Kit: Harvest fair's in a week, back home. I promised my mum I'd be there to dance with her. Badly.
+    * Then don't dawdle. And keep to the middle of the road.
+        add kindness
+        Kit: Middle of the road. Right. Thanks, er...
+        Wren: Wren.
+        Kit: Thanks, Wren.
+    * Dance badly? I can teach you that. Best bad dancer in Mossbury.
+        Kit: Ha! When I'm back through, then. You can show me.
+    walk courier to north_road
+    clear courier_here
+    set courier_gone
+    > Hooves again, going away. Round the square, down the east road, toward the woods.
+    wait 1
+    > The man in the black coat watches him go. Then he tucks something small into his glove, and walks off the same way. Not hurrying.
+    if not flag rook_talked
+        Stranger: Fine day for it, odd-job man.
+    walk rook to road_south
+    set rook_gone
+    time afternoon
+    Wren: Silver in his purse, nowhere to be all morning, and now he's off after a royal rider on foot. Odd.
+    Wren: ...None of my business. Nothing ever is.
+
+on courier_alive
+    Kit: Can't stop. Royal post.
 
 # ------------------------------------------------------------ Farmer Wat and the pig
 
@@ -430,7 +756,10 @@ dialogue wat "Farmer Wat"
 == start
 if flag pig_in_woods -> gone
 if quest pig active -> chase
-if quest tab done and jobs >= 3 -> job
+if quest tab done and jobs >= 4 and flag courier_gone -> job
+if quest tab done and jobs >= 4
+    Wat: Never mind pigs. Is it true? A royal rider, up by the well? Go and have a gawp, lad. I'll keep.
+    end
 Wat: Pumpkins, turnips and one very clever pig. That's my life's work.
 * Got any work going?
     Wat: Maybe. You've a name for starting jobs, Pickett. I want a man who finishes them.
@@ -439,8 +768,8 @@ Wat: Pumpkins, turnips and one very clever pig. That's my life's work.
     Wat: The scarecrow's got my good one. He earned it.
 
 == job
-Wat: Pickett. Word is you've been useful. Never thought I'd say it.
-Wat: My pig's out. Gertrude. Third time this week. She's in the pumpkins, laughing at me.
+Wat: Pickett. Word is you've been useful all day. Never thought I'd say it.
+Wat: Sun's getting low, and my pig's out. Gertrude. Third time this week. She's in the pumpkins, laughing at me.
 Wat: Two coppers to catch her and bring her home.
 * Two coppers? For a pig?
     Wat: She's only a little pig.
@@ -449,6 +778,7 @@ Wat: Two coppers to catch her and bring her home.
 * Done. How hard can it be?
     Wat: Famous last words, that.
 start quest pig
+time evening
 Wat: Get close and she'll bolt. Keep after her. She tires. Eventually. Supposedly.
 
 == chase
@@ -482,9 +812,14 @@ on pig_8
     Hobb: Can't. On duty.
 
 on pig_9
+    cutscene
     > Gertrude ducks under Hobb's legs, crashes through the hedge, and is gone down the east road into Whisperwood.
+    time dusk
+    > Behind you the sun is going down over Mossbury. Ahead, the woods are already dark.
     Wren: Two coppers. Two. Coppers.
     Wren: ...Fine. Fine! Wat's not losing his pig to the goblins on my watch.
+    if flag courier_gone
+        Wren: That rider went this way. Hours ago. He'll be long through by now.
     set pig_in_woods
     quest pig stage 1
 
@@ -498,13 +833,13 @@ Mugwort: Hm? A visitor. The trees said you were coming. They also said you step 
 
 == pig
 Mugwort: A pig went past. Very fast. Very pink. She did not stop to talk. They never do.
-Mugwort: You'll want to be careful down the road. Something bad happened down there in the night. The crows are pleased.
+Mugwort: You'll want to be careful down the road. Something bad happened down that road, not long past noon. The crows are pleased.
 Mugwort: Here. You look like a man about to need fire.
 learn spell spark
 Mugwort: That's Spark. Press K to throw it. Good for goblins and dry brambles. Not for mushrooms.
 
 == after
-Mugwort: So. A dead man in the Queen's colors, and a letter nobody's supposed to see.
+Mugwort: So. A dead man in the Queen's colors, at dusk, on my road. And a letter nobody's supposed to see.
 Mugwort: Thirty years I've lived in these woods to stay out of the business of kings, and now it's walked up my road.
 Mugwort: Be careful who you tell, Wren Pickett. Letters like that get people killed. You've seen that already.
 
@@ -512,10 +847,16 @@ on pig_woods_1
     Wren: Gertrude! GERTRUDE! I know you can hear me!
 
 on pig_woods_3
-    > Gertrude crashes through a holly hedge. You crash through after her. Then you stop.
+    cutscene
+    > Gertrude crashes through a holly hedge. You crash through after her.
+    wait 1
+    > Then you stop.
     > A cart lies on its side across the road. Royal blue, with the Queen's crown painted on the door.
     > Goblins are tearing through the mail sacks. One of them is wearing a letter as a hat.
     > And beside the cart lies a man in the Queen's colors who is not going to get up again.
+    if flag courier_seen
+        > You know that tabard. You watched somebody's mum's stitching catch the light at the well this morning.
+        Wren: ...Kit?
     Goblin: MORE SHINY! Oi. Who's that?
     Wren: Nobody. Just here for the pig.
     Goblin: GET HIM!
@@ -539,6 +880,11 @@ on courier
         > The courier lies where he fell. You've closed his eyes. It's the least you could do, and it's not much.
     else
         > The courier is young. Younger than you. There's a crossbow bolt in his back.
+        if flag courier_seen
+            > Kit Ashdown. Royal post, out of Fordwick. First run on the Duke's road.
+            if flag helped_kit
+                > This morning you held a bucket for him while he drank.
+            Wren: Harvest fair's in a week, he said. He was going to dance with his mum. Badly.
         Wren: Goblins don't use crossbows. Goblins use rocks. And teeth.
         > His hand is still closed tight around a leather satchel. Inside is one letter, heavy paper, sealed in red wax with a crown.
         > You can read a little. Your mother taught you, before the farm went. You make out maybe one word in three.
@@ -552,6 +898,12 @@ on courier
             > They don't fit. Of course they don't fit.
         Wren: Right. A dead royal courier, a letter with the Queen's seal, and goblins who knew which cart to rob.
         Wren: And me, standing in the middle of it, holding the letter. Brilliant. Classic Pickett.
+        if flag rook_gone
+            Wren: And a man in a black coat, who paid half of Mossbury a penny to know which road the post took. And then followed it.
+            if flag told_rook
+                Wren: ...Half of Mossbury, and me. For two coins. Gods, Wren.
+            else if has rook_note
+                Wren: "Rider before noon. Blue. East. Wood road. R." Who in all the hells is R?
         > Somewhere behind you, Gertrude the pig is eating the courier's bread.
         Wren: And I STILL haven't been paid for the pig.
         complete quest pig

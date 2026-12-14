@@ -82,6 +82,8 @@ func _ready() -> void:
 	add_child(hud)
 	Game.warp_requested.connect(func(m, s): load_map(m, s))
 	Game.stats_changed.connect(_refresh_flagged)
+	Game.cue.connect(_on_cue)
+	Game.time_changed.connect(_on_time_changed)
 
 func ui_blocking() -> bool:
 	return hud.blocking()
@@ -117,7 +119,7 @@ func _build(map_id: String) -> void:
 		player.frozen = false
 	tiles = map.tiles
 	map_size = Vector2i(tiles[0].length(), tiles.size())
-	ambient.color = Color(map.get("ambient", "ffffff"))
+	ambient.color = _light_color()
 	for c in entities.get_children():
 		if c != player:
 			c.queue_free()
@@ -146,6 +148,7 @@ func _build(map_id: String) -> void:
 	Audio.music(str(map.get("music", "")))
 	Audio.ambient(str(map.get("ambience", "")))
 	_tint_actors()
+	_set_lamps()
 	Game.fire("enter_map:" + map_id)
 
 ## Plain-art maps (drafts from the toolkit, or never baked) still get real trees and boulders: the
@@ -375,11 +378,101 @@ func _refresh_flagged() -> void:
 		var alive: bool = f.node != null and is_instance_valid(f.node) and not f.node.is_queued_for_deletion()
 		if ok and not alive and not (f.e.get("type", "") == "enemy" and f.e.has("id") and Game.broken.has(Game.map_id + ":" + str(f.e.id))):
 			f.node = _spawn_entity_now(f.e)
-			if f.node and world_ready():
+			if f.node and world_ready() and not Game.in_cutscene:
 				puff(f.node.global_position + Vector2(0, -10))
 		elif not ok and alive:
 			f.node.queue_free()
 			f.node = null
+
+# ---------------------------------------------------------------- time of day
+# The story pack's start section can list times of day, each tinting the light outdoors and indoors:
+#   "times": {"afternoon": {"outdoor": "ffe6c4", "indoor": "fff0dc"}, "dusk": {..., "lamps": true}}
+# Quill's `time dusk` switches to one; the light eases over a few seconds.
+
+func _time_info() -> Dictionary:
+	var t = Mods.start.get("times", {}).get(Game.time_of_day, {})
+	return t if typeof(t) == TYPE_DICTIONARY else {}
+
+func _light_color() -> Color:
+	var base := Color(map.get("ambient", "ffffff"))
+	var t := _time_info()
+	var tint := Color(str(t.get("indoor" if map.has("interior") else "outdoor", "ffffff")))
+	return base * tint
+
+func _on_time_changed() -> void:
+	if map.is_empty():
+		return
+	var tw := create_tween()
+	tw.tween_property(ambient, "color", _light_color(), float(_time_info().get("ease", 4.0))).set_trans(Tween.TRANS_SINE)
+	_set_lamps()
+
+## Lanterns and hearths glow on dark maps, and outdoors once the time of day says "lamps".
+func _set_lamps() -> void:
+	var on: bool = map.get("dark", false) or bool(_time_info().get("lamps", false))
+	for c in entities.get_children():
+		if c.has_node("Light"):
+			var l: PointLight2D = c.get_node("Light")
+			l.enabled = on
+			if on and l.energy <= 0.0:
+				l.energy = 0.9
+
+# ---------------------------------------------------------------- cut scenes
+# Quill's walk / face / wait / fade / cutscene steps arrive here. The script waits for cue_done().
+
+func _on_cue(a: Dictionary) -> void:
+	match str(a.get("do", "")):
+		"walk":
+			var who = actor(str(a.get("who", "")))
+			var to = _cue_spot(a)
+			if who == null or to == null:
+				push_warning("Cut scene: can't walk '%s' to %s" % [a.get("who", ""), a.get("to", "%s,%s" % [a.get("x", "?"), a.get("y", "?")])])
+				Game.cue_done.call_deferred()
+				return
+			who.script_walk(to, float(a.get("speed", 50.0)), Game.cue_done)
+		"face":
+			var who = actor(str(a.get("who", "")))
+			if who == null:
+				return
+			var d := str(a.get("dir", "down"))
+			var dirs := {"down": 0, "up": 1, "left": 2, "right": 3}
+			if dirs.has(d):
+				who.script_face(dirs[d])
+			else:
+				var other = actor(d)
+				if other != null:
+					var to_o: Vector2 = other.global_position - who.global_position
+					who.script_face((2 if to_o.x < 0 else 3) if abs(to_o.x) > abs(to_o.y) else (1 if to_o.y < 0 else 0))
+		"wait":
+			get_tree().create_timer(max(0.05, float(a.get("seconds", 1.0)))).timeout.connect(Game.cue_done)
+		"fade":
+			hud.fade(bool(a.get("out", true)), float(a.get("seconds", 1.0)), Game.cue_done)
+		"cutscene":
+			hud.letterbox(true)
+		"cutscene_end":
+			hud.letterbox(false)
+
+## A person (or creature) on this map by its id, or Wren ("wren", "player", "me").
+func actor(id: String):
+	if id in ["wren", "player", "me", "hero"]:
+		return player
+	for c in entities.get_children():
+		if c.get("kind") == "npc" and str(c.e.get("id", "")) == id and not c.is_queued_for_deletion():
+			return c
+	return null
+
+## Where a walk goes: tile x y, an arrival spot's name, or next to someone.
+func _cue_spot(a: Dictionary):
+	if a.has("x"):
+		return Vector2((float(a.x) + 0.5) * T, (float(a.y) + 1.0) * T - 8.0)
+	var to := str(a.get("to", ""))
+	var spawns: Dictionary = map.get("spawns", {})
+	if spawns.has(to):
+		var p: Array = spawns[to]
+		return Vector2((float(p[0]) + 0.5) * T, (float(p[1]) + 0.5) * T)
+	var other = actor(to)
+	if other != null:
+		return other.global_position + Vector2(0, 26)
+	return null
 
 func world_ready() -> bool:
 	return player != null and not sliding

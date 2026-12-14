@@ -27,6 +27,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	print("Mods found: ", Mods.available.map(func(m): return m.id))
 	Mods.enabled = {"main_story": true, "lost_sock": true}
+	Game.instant_cues = true   # cut scenes don't wait for walking, pauses and fades
 	Game.new_game()
 	ok(Mods.errors.is_empty(), "story packs load without errors " + str(Mods.errors))
 	ok(Mods.data.dialogue.has("odo") and Mods.data.dialogue.has("pell"), "dialogue from both packs")
@@ -99,6 +100,33 @@ func _ready() -> void:
 	talk_through()
 	talk("brannoc")
 	ok(Game.quests.charcoal.done and Game.flags.get("covered_pip", false), "found Pip and covered for him")
+	# The stranger, then the royal rider at the well (a cut scene), once the tab is paid and two jobs done
+	talk("rook")
+	ok(Game.flags.get("told_rook", false), "Wren tells the stranger which road the post takes")
+	main.world.load_map("village", "post")
+	await get_tree().physics_frame
+	ok(Game.flags.get("courier_seen", false), "entering the square plays the royal rider's cut scene")
+	talk_through()
+	await get_tree().physics_frame
+	ok(Game.flags.get("courier_gone", false) and Game.flags.get("rook_gone", false), "the rider rides east and the stranger follows")
+	ok(Game.time_of_day == "afternoon", "the day moves on to afternoon")
+	ok(not Game.in_cutscene and not Game.busy(), "the cut scene ends and Wren is free to move")
+	ok(not main.world.entities.get_children().any(func(c): return c.get("e") is Dictionary and c.e.get("id") in ["rook", "courier"]), "rider and stranger have left the square")
+	Game.fire("rook_spot")
+	talk_through()
+	ok(Game.inventory.has("rook_note") and Mods.item("rook_note").type == "letter", "the stranger dropped a note")
+	Game.read_letter("rook_note")
+	ok(Game.in_dialogue, "reading a letter shows it")
+	talk_through()
+	# Jory's letter for Granny, Brannoc's ribbon for Marla
+	talk("jory")
+	ok(Game.quests.has("letter") and Game.inventory.has("davey_letter"), "Jory hands over Granny's letter")
+	talk("fennick")
+	ok(Game.quests.letter.done and Game.inventory.has("pasty") and Game.flags.get("read_davey_twice", false), "Wren reads Granny her letter, twice")
+	talk("brannoc")
+	ok(Game.quests.has("ribbon") and Game.inventory.has("ribbon"), "Brannoc sends a ribbon")
+	talk("marla")
+	ok(Game.quests.ribbon.done and Game.flags.get("ribbon_secret", false), "the ribbon is from an admirer")
 	# Granny's shovel and Tam's frog
 	talk("fennick")
 	talk("tam")

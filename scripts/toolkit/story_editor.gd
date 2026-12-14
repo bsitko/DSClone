@@ -23,7 +23,8 @@ var _loading := false
 const KEYWORDS := ["dialogue", "quest", "on", "if", "else", "end", "stage", "reward", "give", "take", "set", "clear",
 	"add", "start", "complete", "learn", "heal", "notify", "shop", "warp", "talk", "play", "stop", "save", "and", "or",
 	"not", "has", "flag", "knows", "active", "done", "started", "item", "gold", "xp", "points", "spell", "sound",
-	"music", "ambience", "enter", "enter_map", "kill", "level"]
+	"music", "ambience", "enter", "enter_map", "kill", "level", "cutscene", "walk", "run", "to", "face", "turn",
+	"wait", "pause", "fade", "out", "in", "time", "scene"]
 
 func _ready() -> void:
 	# ---- where the game starts
@@ -47,6 +48,19 @@ func _ready() -> void:
 	find_box.text_submitted.connect(func(_t): find_next())
 	top.add_child(find_box)
 	top.add_child(_button("Quill help", func(): OS.shell_open("https://github.com/bsitko/DSClone/blob/main/docs/QUILL.md")))
+	# ---- cut scenes: write the steps without remembering the words, and watch one play
+	var cut := HBoxContainer.new()
+	add_child(cut)
+	cut.add_child(_lbl("Cut scenes:"))
+	cut.add_child(_button("New cut scene…", _new_scene_dialog, "Write a new cut scene, and choose when it plays"))
+	cut.add_child(_button("+ Walk…", func(): _who_dialog("walk"), "Someone walks (or runs) to an arrival spot or to another person"))
+	cut.add_child(_button("+ Face…", func(): _who_dialog("face"), "Someone turns to face a direction or another person"))
+	cut.add_child(_button("+ Wait", func(): insert_line("wait 1"), "A pause, in seconds"))
+	cut.add_child(_button("+ Fade out", func(): insert_line("fade out 1"), "Fade to black (narration still shows)"))
+	cut.add_child(_button("+ Fade in", func(): insert_line("fade in 1"), "Fade back from black"))
+	cut.add_child(_button("+ Light…", _time_dialog, "Change the time of day (the light)"))
+	cut.add_child(VSeparator.new())
+	cut.add_child(_button("▶ Play this cut scene", _play_scene_dialog, "Start the game and play the 'on …' script the cursor is in"))
 	# ---- files and outline | code | problems
 	var split := HSplitContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -235,6 +249,9 @@ func _check_names(text: String, q) -> Array:
 		["^\\s*talk (\\w+)", 1, dialogue, "There's no conversation called '%s'."],
 		["^\\s*learn spell (\\w+)", 1, d.get("spells", {}), "There's no spell called '%s'."],
 		["\\bknows (\\w+)", 1, d.get("spells", {}), "There's no spell called '%s'.", true],
+		["^\\s*(walk|run|face|turn) (\\w+)", 2, _actor_ids(), "Nobody on any map has the id '%s' (cut scenes move people by their id, or 'wren')."],
+		["^\\s*(walk|run) \\w+ to ([A-Za-z_]\\w*)\\s*$", 2, _spot_names(), "'%s' isn't an arrival spot or a person's id on any map."],
+		["^\\s*play scene (\\w+)", 1, _event_names(parsed), "There's no 'on %s' script to play."],
 	]
 	var lines := text.split("\n")
 	for c in checks:
@@ -253,6 +270,31 @@ func _check_names(text: String, q) -> Array:
 				if not c[2].has(name):
 					out.append([i, c[3] % name])
 	out.sort_custom(func(a, b): return a[0] < b[0])
+	return out
+
+## Ids that cut scenes can move: Wren, and every person on every map.
+func _actor_ids() -> Dictionary:
+	var out := {"wren": true, "player": true, "me": true, "hero": true}
+	for mid in doc.map_ids():
+		for e in doc.get_map(mid).get("entities", []):
+			if e.get("type", "") == "npc" and e.has("id"):
+				out[str(e.id)] = true
+	return out
+
+## Where a walk can go: any map's arrival spots, or next to a person.
+func _spot_names() -> Dictionary:
+	var out := _actor_ids()
+	for mid in doc.map_ids():
+		for sp in doc.get_map(mid).get("spawns", {}):
+			out[sp] = true
+	return out
+
+func _event_names(parsed: Dictionary) -> Dictionary:
+	var out := {}
+	for k in Mods.data.get("events", {}):
+		out[k] = true
+	for k in parsed.get("events", {}):
+		out[k] = true
 	return out
 
 func _goto_line(line: int) -> void:
@@ -379,3 +421,218 @@ func set_start(mid: String, spot: String) -> void:
 	_fill_start()
 	dirty_changed.emit()
 	status.emit("New games now start on %s at '%s'." % [mid, spot])
+
+# ---------------------------------------------------------------- cut scene helpers
+
+## Put a line in at the cursor, indented like the line it follows.
+func insert_line(text: String) -> void:
+	if file == "":
+		status.emit("Open a story file first.")
+		return
+	var ln := code.get_caret_line()
+	var cur := code.get_line(ln)
+	var ind := cur.length() - cur.strip_edges(true, false).length()
+	if cur.strip_edges() == "":
+		# a blank line: indent like the line above, or one step in under an 'on' line
+		var above := code.get_line(ln - 1) if ln > 0 else ""
+		ind = above.length() - above.strip_edges(true, false).length()
+		var at := above.strip_edges()
+		if above.begins_with("on ") or at.begins_with("if ") or at == "else" or at.begins_with("else if ") or at.begins_with("*"):
+			ind += 4
+		code.set_line(ln, " ".repeat(ind) + text)
+		code.set_caret_column(code.get_line(ln).length())
+	else:
+		ind = max(ind, 4)
+		code.insert_line_at(ln + 1, " ".repeat(ind) + text)
+		code.set_caret_line(ln + 1)
+		code.set_caret_column(code.get_line(ln + 1).length())
+	code.grab_focus()
+	_on_text_changed()
+
+func _map_picker(box: VBoxContainer, on_change: Callable) -> OptionButton:
+	var row := HBoxContainer.new()
+	box.add_child(row)
+	row.add_child(_lbl("Map:"))
+	var ob := OptionButton.new()
+	var cur: String = tk.maps.map_id if tk and tk.maps else ""
+	for mid in doc.map_ids():
+		ob.add_item(mid)
+		if mid == cur:
+			ob.select(ob.item_count - 1)
+	if on_change.is_valid():
+		ob.item_selected.connect(func(_i): on_change.call())
+	row.add_child(ob)
+	return ob
+
+func _people(mid: String) -> Array:
+	var out: Array = ["wren"]
+	for e in doc.get_map(mid).get("entities", []):
+		if e.get("type", "") == "npc" and e.has("id"):
+			out.append(str(e.id))
+	return out
+
+func _fill(ob: OptionButton, items: Array) -> void:
+	ob.clear()
+	for it in items:
+		ob.add_item(str(it))
+
+## + Walk… / + Face…: pick who, and where to or which way, from the map.
+func _who_dialog(kind: String) -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Walk someone somewhere" if kind == "walk" else "Turn someone"
+	var box := VBoxContainer.new()
+	dlg.add_child(box)
+	var who := OptionButton.new()
+	var to := OptionButton.new()
+	var running := CheckBox.new()
+	var maps_ob := _map_picker(box, Callable())
+	var r1 := HBoxContainer.new()
+	box.add_child(r1)
+	r1.add_child(_lbl("Who:"))
+	r1.add_child(who)
+	var r2 := HBoxContainer.new()
+	box.add_child(r2)
+	r2.add_child(_lbl("To:" if kind == "walk" else "Facing:"))
+	r2.add_child(to)
+	if kind == "walk":
+		running.text = "Run instead of walk"
+		box.add_child(running)
+		var tip := _lbl("Walk targets are the map's arrival spots (the ⚑ markers you can add and drag on the map)\nor another person. People walk straight there.")
+		tip.add_theme_color_override("font_color", Color("b8ad98"))
+		box.add_child(tip)
+	var refill := func():
+		if maps_ob.item_count == 0:
+			return
+		var mid := maps_ob.get_item_text(maps_ob.selected)
+		var people := _people(mid)
+		_fill(who, people)
+		if kind == "walk":
+			var spots: Array = doc.get_map(mid).get("spawns", {}).keys()
+			_fill(to, spots + people)
+		else:
+			_fill(to, ["down", "up", "left", "right"] + people)
+	maps_ob.item_selected.connect(func(_i): refill.call())
+	refill.call()
+	dlg.confirmed.connect(func():
+		if who.item_count > 0 and to.item_count > 0:
+			var w := who.get_item_text(who.selected)
+			var t := to.get_item_text(to.selected)
+			if kind == "walk":
+				insert_line("%s %s to %s" % ["run" if running.button_pressed else "walk", w, t])
+			else:
+				insert_line("face %s %s" % [w, t])
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered(Vector2i(460, 0))
+
+func _time_dialog() -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Change the time of day"
+	var box := VBoxContainer.new()
+	dlg.add_child(box)
+	box.add_child(_lbl("The light eases into the new time over a few seconds.\nTimes and their colors are in data.json, under start → times."))
+	var ob := OptionButton.new()
+	ob.add_item("morning (plain daylight)")
+	for t in Mods.start.get("times", {}):
+		ob.add_item(t)
+	box.add_child(ob)
+	dlg.confirmed.connect(func():
+		var t := ob.get_item_text(ob.selected)
+		insert_line("time " + ("morning" if t.begins_with("morning") else t))
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered()
+
+## New cut scene…: a named scene with a starter script, and when it plays.
+func _new_scene_dialog() -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "New cut scene"
+	var box := VBoxContainer.new()
+	dlg.add_child(box)
+	box.add_child(_lbl("Name (one word, e.g. stranger_arrives):"))
+	var le := LineEdit.new()
+	le.text = "my_scene"
+	box.add_child(le)
+	box.add_child(_lbl("When does it play?"))
+	var when := OptionButton.new()
+	when.add_item("The first time Wren walks onto a screen")
+	when.add_item("When something calls it (a story trigger, a thing's script, or 'play scene')")
+	box.add_child(when)
+	var screens := OptionButton.new()
+	var maps_ob := _map_picker(box, Callable())
+	box.add_child(screens)
+	_fill_screens(screens, maps_ob.get_item_text(maps_ob.selected) if maps_ob.item_count > 0 else "")
+	maps_ob.item_selected.connect(func(i): _fill_screens(screens, maps_ob.get_item_text(i)))
+	when.item_selected.connect(func(i): screens.visible = i == 0)
+	dlg.confirmed.connect(func():
+		var name := le.text.strip_edges().to_lower().replace(" ", "_")
+		if name == "":
+			return
+		var txt := ""
+		if when.selected == 0 and screens.item_count > 0:
+			var scr := screens.get_item_text(screens.selected)
+			txt += "on enter %s\n    if not flag %s_seen\n        play scene %s\n\n" % [scr, name, name]
+		txt += "on %s\n    set %s_seen\n    cutscene\n    > Something happens. Write what the player sees.\n    wait 1\n    Wren: Well, that happened.\n" % [name, name]
+		open_or_create("on " + name, txt)
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered(Vector2i(460, 0))
+
+func _fill_screens(ob: OptionButton, mid: String) -> void:
+	ob.clear()
+	if mid == "":
+		return
+	var m: Dictionary = doc.get_map(mid)
+	var named: Dictionary = m.get("screens", {})
+	var tiles: Array = m.get("tiles", [])
+	var sw := int(ceil(float(tiles[0].length()) / 20.0)) if tiles.size() > 0 else 1
+	var sh := int(ceil(float(tiles.size()) / 10.0)) if tiles.size() > 0 else 1
+	for y in sh:
+		for x in sw:
+			ob.add_item(str(named.get("%d,%d" % [x, y], "%s_%d_%d" % [mid, x, y])))
+
+## The 'on …' script the cursor is in.
+func _scene_at_caret() -> String:
+	var ln := code.get_caret_line()
+	while ln >= 0:
+		var l := code.get_line(ln)
+		if l.begins_with("on "):
+			return l.substr(3).strip_edges().replace(" ", ":")
+		if l.begins_with("dialogue ") or l.begins_with("quest "):
+			return ""
+		ln -= 1
+	return ""
+
+func _play_scene_dialog() -> void:
+	var ev := _scene_at_caret()
+	if ev == "":
+		status.emit("Put the cursor inside an 'on …' script (a cut scene) first.")
+		return
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Play '%s'" % ev.replace(":", " ")
+	dlg.ok_button_text = "▶ Play"
+	var box := VBoxContainer.new()
+	dlg.add_child(box)
+	box.add_child(_lbl("Start a fresh game here, then play the scene straight away:"))
+	var spot := OptionButton.new()
+	var maps_ob := _map_picker(box, Callable())
+	maps_ob.item_selected.connect(func(i): _fill(spot, doc.get_map(maps_ob.get_item_text(i)).get("spawns", {}).keys()))
+	var r := HBoxContainer.new()
+	r.add_child(_lbl("Arrival spot:"))
+	r.add_child(spot)
+	box.add_child(r)
+	if maps_ob.item_count > 0:
+		_fill(spot, doc.get_map(maps_ob.get_item_text(maps_ob.selected)).get("spawns", {}).keys())
+	var tip := _lbl("It's a fresh game, so anything the scene checks (quests, flags) starts empty.")
+	tip.add_theme_color_override("font_color", Color("b8ad98"))
+	box.add_child(tip)
+	dlg.confirmed.connect(func():
+		if maps_ob.item_count > 0 and spot.item_count > 0:
+			tk._launch(["--at=%s:%s" % [maps_ob.get_item_text(maps_ob.selected), spot.get_item_text(spot.selected)], "--scene=" + ev])
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered(Vector2i(420, 0))

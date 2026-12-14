@@ -25,6 +25,10 @@ func _ready() -> void:
 	for a in args:
 		if a.begins_with("--at="):
 			play_at.call_deferred(a.substr(5))
+			# "--scene=stranger_arrives" plays that cut scene on arrival (the toolkit's Play this cut scene)
+			for b in args:
+				if b.begins_with("--scene="):
+					(func(): Game.fire(b.substr(8))).call_deferred()
 			return
 	if "--new-game" in args:
 		new_game.call_deferred()

@@ -63,6 +63,8 @@ Marla: Turnip juice? On the house.
 | `play sound <name>` / `play music <name>` / `play ambience <name>` | Cue a sound effect, switch the music (it crossfades) or the background loop |
 | `stop music` | Fade the music out |
 | `save [prompt]` | Offer to save the game after the conversation (works under every save rule) |
+| `play scene <name>` | Play the `on <name>` script next (a cut scene), once this one finishes |
+| `time <name>` | Change the time of day: the light eases to that time's colors (see *Time of day*) |
 
 ## Conditions
 
@@ -77,6 +79,7 @@ Use these after `if`, and inside `[ ]` on a choice. Combine with `and`, `or`, an
 | `quest <id> stage <n>` | Quest is on that stage |
 | `gold >= <n>`, `level >= <n>` | Money or level |
 | `<counter> >= <n>` | A counter, e.g. `letters >= 2`. Kills are counted automatically as `kill.<enemy>`, e.g. `kill.rat >= 4` |
+| `time <name>` | It is that time of day, e.g. `time dusk` |
 
 ## Quests
 
@@ -99,6 +102,75 @@ quest parcel "Return to Sender"
 | `on <name>` | A map trigger or object with `"event": "<name>"` fires it |
 
 Events can contain dialogue lines and choices too, which is how cutscenes work.
+
+## Cut scenes
+
+A cut scene is an ordinary `on` script with a few extra commands. People move, the camera holds,
+lines of dialogue play in between, and Wren is not under the player's control until it ends.
+
+```
+on enter post_office
+    if quest tab done and not flag courier_seen
+        play scene courier_rides_in
+
+on courier_rides_in
+    set courier_seen
+    cutscene
+    > Hoofbeats on the north road. Fast ones.
+    set courier_here
+    walk courier to well_side
+    face courier wren
+    wait 1
+    Courier: Water. Gods. Is this water?
+    walk courier to north_road
+    clear courier_here
+    fade out
+    > An hour later...
+    fade in
+```
+
+| Command | Does |
+| --- | --- |
+| `cutscene` | Black bars slide in and Wren stops taking orders, until the script ends. The dialogue box moves to the top if Wren is low on the screen |
+| `walk <who> to <spot>` | Someone walks to an arrival spot of this map (the ⚑ markers in the toolkit), or up to another person: `walk wren to marla`. The script waits until they get there |
+| `walk <who> to <x> <y>` | Walk to a tile instead |
+| `run <who> to ...` | The same, faster |
+| `face <who> <way>` | Turn to `up`, `down`, `left`, `right`, or toward another person: `face kit wren` |
+| `wait <seconds>` | A pause, e.g. `wait 1.5` |
+| `fade out [seconds]` / `fade in [seconds]` | Fade to black and back. Narration still shows over the black, which is good for "Later that day...". A scene that ends in the dark fades back in by itself |
+
+`<who>` is a person's id on the current map (the "Id" box when you select them in the toolkit), or `wren`.
+To bring someone on or off during a scene, give them an `"if"` on the map (`"if": "flag courier_here"`) and
+`set` or `clear` the flag: during a cut scene they appear and vanish without the usual puff. People walk
+straight to where they're going, so pick spots with a clear line between them.
+
+The toolkit's Story tab has buttons for all of this, including **▶ Play this cut scene**.
+
+## Time of day
+
+The story pack's `start` section can name times of day, each a color the light is multiplied by, outdoors
+and indoors. `"lamps": true` lights the lanterns and hearths, and `"ease"` is how many seconds the change takes:
+
+```json
+"times": {
+  "afternoon": {"outdoor": "fff0d8", "indoor": "fff4e6"},
+  "evening": {"outdoor": "ffd8a4", "indoor": "ffe6c4", "lamps": true},
+  "dusk": {"outdoor": "a48ea0", "indoor": "d8b89c", "lamps": true, "ease": 6.0}
+}
+```
+
+`time evening` in a script switches to one; `time morning` (or any name not in the list) is plain daylight.
+`"time"` in `start` sets the time a new game begins at. The time is saved with the game.
+
+## Letters and notes
+
+An item with `"type": "letter"` and `"text"` (a list of pages) is something Wren can read. Letters are listed
+separately in the inventory, and pressing E on one shows its pages like narration:
+
+```json
+"rook_note": {"name": "A Scrap in a Neat Hand", "type": "letter", "desc": "Left where the stranger stood.",
+  "text": ["Good paper, torn from something bigger.", "\"Rider... before... noon... blue...\""]}
+```
 
 ## Story packs (mods)
 
