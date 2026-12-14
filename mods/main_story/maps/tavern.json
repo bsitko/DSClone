@@ -8,20 +8,11 @@
    "interior": {
     "wall_h": 2.6,
     "walls": "plaster",
-    "windows": [
-     4,
-     11
-    ]
+    "windows": [4, 11]
    },
    "spawns": {
-    "door": [
-     10,
-     8
-    ],
-    "stairs": [
-     2,
-     5
-    ]
+    "door": [10, 8],
+    "stairs": [2, 5]
    },
    "screens": {
     "0,0": "tipsy_turnip"
@@ -45,39 +36,39 @@
      "x": 185.67,
      "y": 9.67,
      "base_y": 89.6,
-     "scale": 0.33333
+     "scale": 0.3333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_4.png",
-     "x": 414.0,
-     "y": 109.0,
+     "x": 414,
+     "y": 109,
      "base_y": 153.6,
-     "scale": 0.33333
+     "scale": 0.3333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_5.png",
-     "x": 581.0,
+     "x": 581,
      "y": 159.33,
      "base_y": 185.6,
-     "scale": 0.33333
+     "scale": 0.3333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_6.png",
-     "x": 131.0,
+     "x": 131,
      "y": 178.33,
      "base_y": 217.6,
-     "scale": 0.33333
+     "scale": 0.3333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_7.png",
-     "x": 291.0,
+     "x": 291,
      "y": 210.33,
      "base_y": 249.6,
-     "scale": 0.33333
+     "scale": 0.3333
     },
     {
      "type": "decor",
@@ -223,23 +214,15 @@
    "interior": {
     "wall_h": 2.2,
     "walls": "plank",
-    "windows": [
-     10
-    ],
-    "sun": 10.0,
+    "windows": [10],
+    "sun": 10,
     "fill": 0.04,
-    "room_fill": 220.0,
+    "room_fill": 220,
     "exposure": 1.2
    },
    "spawns": {
-    "start": [
-     7,
-     3
-    ],
-    "hatch": [
-     12,
-     6
-    ]
+    "start": [7, 3],
+    "hatch": [12, 6]
    },
    "screens": {
     "0,0": "turnip_attic"
@@ -261,9 +244,9 @@
      "type": "sprite",
      "image": "art/tavern_attic/decor_2.png",
      "x": 265.33,
-     "y": 55.0,
+     "y": 55,
      "base_y": 89.6,
-     "scale": 0.33333
+     "scale": 0.3333
     },
     {
      "type": "sprite",
@@ -271,7 +254,7 @@
      "x": 156.67,
      "y": 44.33,
      "base_y": 121.6,
-     "scale": 0.33333
+     "scale": 0.3333
     },
     {
      "type": "sprite",
@@ -279,15 +262,15 @@
      "x": 201.67,
      "y": 142.67,
      "base_y": 153.6,
-     "scale": 0.33333
+     "scale": 0.3333
     },
     {
      "type": "sprite",
      "image": "art/tavern_attic/decor_6.png",
-     "x": 165.0,
+     "x": 165,
      "y": 191.33,
      "base_y": 217.6,
-     "scale": 0.33333
+     "scale": 0.3333
     },
     {
      "type": "decor",
@@ -343,13 +326,14 @@
     },
     {
      "type": "decor",
-     "walk": true,
+     "walk": false,
      "art": "chamber_pot",
      "x": 6,
      "y": 4,
      "text": "The chamber pot. Your other boot was in it. You've decided not to think about that.",
      "glint_y": 10,
-     "baked": true
+     "baked": true,
+     "event": "chamber_pot"
     },
     {
      "type": "decor",
