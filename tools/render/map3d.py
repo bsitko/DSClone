@@ -590,7 +590,7 @@ if not INTERIOR and any(c in row for row in tiles for c in "COG"):
                         if (nx, ny) not in seen_o and at(nx, ny) == "O":
                             seen_o.add((nx, ny)); stack.append((nx, ny))
                 xs = [c[0] for c in comp]; ys = [c[1] for c in comp]
-                add("tower_%d_%d" % (x, y), castle.tower(min(xs), min(ys), max(xs) + 1, max(ys) + 1, x * 5 + y), max(ys) + 0.98)
+                add("tower_%d_%d" % (x, y), castle.tower(min(xs), min(ys), max(xs) + 1, max(ys) + 1, x * 5 + y), max(ys) + 0.94)   # behind the wall ends, which hide its flanks
 
 # ---------------------------------------------------------------- trees, fences, rocks, flower beds, bridges
 prng = random.Random(7)
