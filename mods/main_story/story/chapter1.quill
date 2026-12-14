@@ -63,8 +63,6 @@ on start
     > Mossbury. A nothing village at the edge of the kingdom of Bramblemoor, eight months after the old king died.
     > Nobody in Mossbury has ever met a king. They mostly noticed because the ale went up a penny.
     > Wren Pickett wakes in the attic of the Tipsy Turnip with a head like a kicked bucket.
-    > He lives in Farmer Wat's hay barn, these days. Marla lets him crash up here when he can't find the way back. Then she charges him for it.
-    > Half of Mossbury is waiting on a job he promised to do. Some of them have been waiting since spring.
     fade in 2
     > The other half of the bed is empty. So is his purse.
     Wren: She said her name was Rosie. Or Posy. Something with an "osie".
@@ -82,6 +80,8 @@ if quest tab done -> done
 if quest tab stage 2 -> paid
 if quest tab active -> remind
 Marla: There he is. The Prince of Mossbury. Your highness owes me for the room, six ales, and a window.
+Marla: Third time this month I've found you snoring on my floor. You've got a bed, Wren. It's in Wat's barn.
+Wren: I was aiming for the barn. The barn moved.
 * What window?
     Marla: The one you sang through. Not out of. Through.
 * Put it on the tab?
