@@ -165,6 +165,7 @@ on well
     if quest tab stage 0 and has bucket
         Wren: Bucket's already full. The trough's by the tavern. Walk, Wren. You can do it.
     else if quest tab stage 0
+        play sound splash
         > You crank up a bucket of water. It's heavier than it looks. Everything is, this morning.
         give item bucket
     else
@@ -173,6 +174,7 @@ on well
 on trough
     if quest tab stage 0 and has bucket
         take item bucket
+        play sound splash
         add buckets
         if buckets >= 3
             > Third bucket. Your arms have filed a complaint.
@@ -910,6 +912,12 @@ on courier
         set chapter1_done
         notify Chapter 1 complete. Chapter 2, The Road, is being written.
         save Rest a moment and save? (Chapter 1 complete)
+
+on dead_horse
+    if flag courier_seen
+        > The grey horse Kit left blowing at the top of Mossbury this morning. Still in her traces. They shot her first, so the cart couldn't run.
+    else
+        > A grey horse, dead in her traces. Somebody shot her first, so the cart couldn't run. Goblins don't plan like that.
 
 on pig_found
     if flag has_letter

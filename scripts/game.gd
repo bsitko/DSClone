@@ -178,6 +178,7 @@ func read_letter(id: String) -> void:
 	var steps: Array = []
 	for t in pages:
 		steps.append({"t": "line", "who": "", "text": str(t)})
+	Audio.play("page")
 	_run_script({"nodes": {"start": steps}}, "")
 
 func give_item(id: String, count: int = 1) -> void:
