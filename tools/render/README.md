@@ -5,7 +5,9 @@ camera looking north and down at 45 degrees, lit by a sun in the upper left.
 
 - `common.py` sets up the camera, lighting and simple materials. One tile is 1 Blender unit; renders are 2x (64 px per tile).
 - `yard.py` renders the test screen: the ground with all shadows baked in (`yard_ground`), then each tall object on its own so characters can walk behind it.
-- `people.py` renders character frames: 4 directions x 3 frames, 160 x 160 px each. Characters are seen from a
+- `people.py` renders character frames: 4 directions x 9 frames (stand, 6 walk, cast, swing). The court and war cast
+  (king, queen, Edric, boar knight, Varne man-at-arms, bailiff, Queen's knight, royal guard) adds armour options:
+  `mail`, `plate`, `bascinet`, `shield`, `charge` (tabard badge), `mantle` + `fur`, `crown`, `cudgel`, `flare`. Characters are seen from a
   lower camera (30 degrees down) than the ground so their faces read.
 - `sheet.py` packs those frames into a sprite sheet and adds a dark outline around the figure.
 - `water.py` (used by `map3d.py`) builds ponds, streams, fords, riverbanks, cliffs and waterfalls, and the
