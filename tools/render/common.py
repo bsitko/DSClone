@@ -18,7 +18,10 @@ GRIME = CRISP and os.environ.get("GRIME", "1") == "1"
 
 THETA = math.radians(45)       # camera tilt away from straight down
 K = 1 / math.cos(THETA)        # ground depth per tile so tiles look square
-PX = 64                        # pixels per tile in renders (2x)
+# pixels per tile in renders: RES=2 (64 px, the old default) or RES=3 (96 px, sharp at 1920x1080).
+# The game reads the size from the pictures, so maps and characters can be at either.
+RES = float(os.environ.get("RES", "2"))
+PX = int(round(32 * RES))
 
 
 def reset():

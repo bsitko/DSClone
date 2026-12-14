@@ -46,10 +46,7 @@ func _ready() -> void:
 	if Mods.start.has("player_sheet"):
 		var tex := Mods.texture(Mods.start_mod, Mods.start.player_sheet)
 		if tex:
-			sprite.texture = tex
-			sprite.hframes = int(tex.get_width() / 160)   # 3 walk frames, plus cast and swing if rendered
-			sprite.scale = Vector2(0.5, 0.5)
-			sprite.offset = Vector2(0, -56)
+			Mods.apply_sheet(sprite, tex)   # stand, walk frames, plus cast and swing if rendered
 			sh.visible = false
 	add_child(sprite)
 	carry = Sprite2D.new()

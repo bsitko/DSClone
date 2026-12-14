@@ -53,11 +53,9 @@ func _ready() -> void:
 			sprite.hframes = 3
 			sprite.vframes = 4
 			if e.get("look", {}).has("sheet"):
-				sprite.texture = Mods.texture(world.map.get("_mod", ""), e.look.sheet)
-				if sprite.texture:
-					sprite.hframes = int(sprite.texture.get_width() / 160)
-				sprite.scale = Vector2(0.5, 0.5)
-				sprite.offset = Vector2(0, -56)
+				var sheet := Mods.texture(world.map.get("_mod", ""), e.look.sheet)
+				if sheet:
+					Mods.apply_sheet(sprite, sheet)
 			else:
 				sprite.texture = Art.make_character(e.get("look", {}))
 				sprite.offset = Vector2(0, -14)

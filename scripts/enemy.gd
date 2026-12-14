@@ -49,10 +49,7 @@ func _ready() -> void:
 	var sheet: Texture2D = Mods.texture(str(def.get("_mod", "")), look.sheet) if look.has("sheet") else null
 	if sheet:
 		# pre-rendered sheet: 160 px frames drawn at half size, feet 24 px above the frame bottom
-		sprite.texture = sheet
-		sprite.hframes = int(sheet.get_width() / 160)
-		sprite.scale = Vector2(0.5, 0.5) * float(look.get("scale", 1.0))
-		sprite.offset = Vector2(0, -56)
+		Mods.apply_sheet(sprite, sheet, float(look.get("scale", 1.0)))
 	else:
 		sprite.texture = Art.make_critter(look) if look.get("shape", "") == "critter" else Art.make_character(look)
 		sprite.offset = Vector2(0, -14)

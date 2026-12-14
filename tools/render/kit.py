@@ -212,6 +212,83 @@ def rock(tx, ty, size=0.5, seed=0):
     return [ball((bx, by, size * 0.3), size, M("stone"), scale=(1.2, 1, 0.75), subdiv=3, displace=0.18 * size / 0.5, seed=seed)]
 
 
+def crag(loc, size, m, scale=(1, 1, 1), seed=0, facets=0.16, rot=(0, 0, 0)):
+    """A broken, angular rock: a lumpy ball cut down to big flat facets with sharp edges, so it reads
+    as split stone rather than clay. The material's bump adds the grit on each face."""
+    bpy.ops.mesh.primitive_ico_sphere_add(location=loc, radius=size, subdivisions=4)
+    o = bpy.context.object
+    o.scale = scale
+    o.rotation_euler = rot
+    for k, (ns, st) in enumerate(((size * 1.1, size * 0.7), (size * 0.35, size * 0.22))):
+        t = bpy.data.textures.new("crag%d_%d" % (seed, k), 'CLOUDS')
+        t.noise_scale = ns
+        t.noise_basis = 'VORONOI_F1' if k == 0 else 'BLENDER_ORIGINAL'
+        d = o.modifiers.new("lump%d" % k, 'DISPLACE')
+        d.texture = t
+        d.strength = st
+        d.mid_level = 0.5
+        d.texture_coords = 'GLOBAL'
+    dec = o.modifiers.new("facets", 'DECIMATE')
+    dec.ratio = facets
+    o.data.materials.clear()
+    o.data.materials.append(m)
+    for p in o.data.polygons:
+        p.use_smooth = False
+    return o
+
+
+def cave_rock_mat():
+    """Cold grey-brown stone with sediment layers, damp dark creases and pale dusty tops."""
+    m = bpy.data.materials.get("caverock2")
+    if m:
+        return m
+    m = tex_mat("caverock2", "#8a8378", "#2a2622", rough=0.88, scale=2.6, var=0.95, bump=2.4, bump_scale=30)
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    # strata: thin horizontal bands, bumped into the normal and tinting the color
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    wave = nt.nodes.new("ShaderNodeTexWave")
+    wave.bands_direction = 'Z'
+    wave.inputs["Scale"].default_value = 3.4
+    wave.inputs["Distortion"].default_value = 9
+    wave.inputs["Detail"].default_value = 6
+    nt.links.new(geo.outputs["Position"], wave.inputs["Vector"])
+    b = nt.nodes.new("ShaderNodeBump")
+    b.inputs["Strength"].default_value = 0.5
+    nt.links.new(wave.outputs["Fac"], b.inputs["Height"])
+    old_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].links else None
+    if old_n is not None:
+        nt.links.new(old_n, b.inputs["Normal"])
+    nt.links.new(b.outputs["Normal"], bsdf.inputs["Normal"])
+    col_src = bsdf.inputs["Base Color"].links[0].from_socket
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["To Min"].default_value = 0.0; mr.inputs["To Max"].default_value = 0.22
+    nt.links.new(wave.outputs["Fac"], mr.inputs["Value"])
+    nt.links.new(mr.outputs["Result"], mix.inputs["Factor"])
+    nt.links.new(col_src, mix.inputs[6]); mix.inputs[7].default_value = (*lin("#5a4c3c"), 1)
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    return m
+
+
+def cave_wall(x, y, prng):
+    """One tile of cave wall: tall broken slabs of stone leaning together, plus fallen rubble."""
+    m = cave_rock_mat()
+    o = []
+    for k in range(prng.choice((2, 3, 3))):
+        cx, cy = x + 0.1 + k * 0.4 + prng.uniform(-0.15, 0.15), y + 0.5 + prng.uniform(-0.3, 0.2)
+        h = prng.uniform(1.4, 2.4)
+        o.append(crag(W_(cx, cy, 0)[:2] + (prng.uniform(0.2, 0.55),), prng.uniform(0.4, 0.58), m,
+                      scale=(prng.uniform(0.7, 1.15), prng.uniform(0.8, 1.1), h), seed=x * 13 + y * 5 + k,
+                      rot=(prng.uniform(-0.15, 0.15), prng.uniform(-0.2, 0.2), prng.uniform(0, 3.1))))
+    for k in range(prng.randint(1, 4)):
+        cx, cy = x + prng.uniform(0.05, 0.95), y + prng.uniform(0.9, 1.3)
+        r = prng.uniform(0.05, 0.17)
+        o.append(crag(W_(cx, cy, 0)[:2] + (r * 0.35,), r, m, scale=(1.2, 1.0, 0.7), seed=x * 31 + y * 7 + k + 100,
+                      facets=0.25, rot=(0, 0, prng.uniform(0, 3))))
+    return o
+
+
 # ---------------------------------------------------------------- fences and yards
 def fence_line(a, b, seed=0):
     rng = random.Random(seed)
