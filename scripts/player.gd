@@ -16,6 +16,11 @@ var hurt_t := 0.0
 var knock := Vector2.ZERO
 var frozen := false
 var light: PointLight2D
+# stamina: swings spend it, it refills after a short breather; an empty bar means a weak, slow flail
+const SWING_COST := 11.0
+const STA_REGEN := 13.0
+var sta_wait := 0.0
+var sta_show := 0.0
 # something carried in hand or on the shoulder (an item with "carry": "art/....png" in data.json)
 var carry: Sprite2D
 var carry_item := ""
@@ -41,10 +46,7 @@ func _ready() -> void:
 	if Mods.start.has("player_sheet"):
 		var tex := Mods.texture(Mods.start_mod, Mods.start.player_sheet)
 		if tex:
-			sprite.texture = tex
-			sprite.hframes = int(tex.get_width() / 160)   # 3 walk frames, plus cast and swing if rendered
-			sprite.scale = Vector2(0.5, 0.5)
-			sprite.offset = Vector2(0, -56)
+			Mods.apply_sheet(sprite, tex)   # stand, walk frames, plus cast and swing if rendered
 			sh.visible = false
 	add_child(sprite)
 	carry = Sprite2D.new()
@@ -67,6 +69,7 @@ func _physics_process(delta: float) -> void:
 	attack_t = max(0.0, attack_t - delta)
 	cast_t = max(0.0, cast_t - delta)
 	hurt_t = max(0.0, hurt_t - delta)
+	_tick_stamina(delta)
 	sprite.modulate = Color(1, 0.5, 0.5) if hurt_t > 0.3 else Color.WHITE
 	sprite.visible = not (hurt_t > 0 and int(hurt_t * 20) % 2 == 0)
 	if frozen or Game.in_dialogue or world.ui_blocking():
@@ -114,8 +117,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		world.interact(global_position + dir_vec() * 18.0 + Vector2(0, -6))
 
 func attack() -> void:
-	attack_t = 0.3
-	world.swing(self, global_position + dir_vec() * 18.0 + Vector2(0, -8), Game.attack_damage())
+	var cost := float(Mods.item(Game.weapon).get("stamina", SWING_COST))
+	var dmg := Game.attack_damage()
+	var sta := float(Game.s.get("sta", 0))
+	if sta < cost:
+		# winded: a weak, slow flail
+		attack_t = 0.55
+		dmg = max(1, int(dmg / 3.0))
+		if sta_show < 0.9:
+			world.float_text(global_position + Vector2(0, -34), "winded", Color("e8d9a8"))
+		Audio.play("winded", -4.0)
+	else:
+		attack_t = 0.3
+	Game.s.sta = max(0.0, sta - cost)
+	sta_wait = 0.55
+	sta_show = 1.6
+	world.swing(self, global_position + dir_vec() * 18.0 + Vector2(0, -8), dmg)
 	queue_redraw()
 
 func cast() -> void:
@@ -144,8 +161,31 @@ func cast() -> void:
 	p.global_position = global_position + dir_vec() * 12.0 + Vector2(0, -10)
 	world.entities.add_child(p)
 
+func _tick_stamina(delta: float) -> void:
+	if Game.s.is_empty():
+		return
+	var mx := float(Game.s.get("max_sta", 30))
+	if sta_wait > 0.0:
+		sta_wait -= delta
+	elif float(Game.s.get("sta", mx)) < mx:
+		Game.s.sta = min(mx, float(Game.s.sta) + STA_REGEN * delta)
+	if float(Game.s.get("sta", mx)) < mx:
+		sta_show = 1.0
+	elif sta_show > 0.0:
+		sta_show = max(0.0, sta_show - delta * 2.0)
+	queue_redraw()
+
+## Stamina is drawn as a thin bar at Wren's feet, only while it isn't full (no HUD clutter).
 func _draw() -> void:
-	pass
+	if sta_show <= 0.0 or Game.s.is_empty():
+		return
+	var k: float = clamp(float(Game.s.get("sta", 0)) / max(1.0, float(Game.s.get("max_sta", 30))), 0.0, 1.0)
+	var a: float = min(1.0, sta_show) * 0.85
+	var w := 18.0
+	draw_rect(Rect2(-w / 2 - 1, 5, w + 2, 3), Color(0.08, 0.06, 0.05, a * 0.8))
+	var col := Color("e0c062") if k > 0.35 else Color("d9734f")
+	col.a = a
+	draw_rect(Rect2(-w / 2, 6, w * k, 1.5), col)
 
 func take_hit(amount: int, from: Vector2) -> void:
 	if hurt_t > 0.0:

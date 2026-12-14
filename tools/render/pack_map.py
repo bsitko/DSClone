@@ -13,6 +13,9 @@ info = json.load(open(os.path.join(tmp, "meta.json")))
 art = os.path.join(pack, "art", map_id)
 os.makedirs(art, exist_ok=True)
 sharpen(Image.open(os.path.join(tmp, "ground.png")).convert("RGB")).save(os.path.join(art, "ground.jpg"), quality=95)
+# the render's size: 64 px per tile at 2x, 96 at 3x; sprite positions are in the game's 32 px tiles
+W = len(json.load(open(map_file))["maps"][map_id]["tiles"][0])
+f = Image.open(os.path.join(tmp, "ground.png")).width / (W * 32.0)
 sprites = []
 for name, m in sorted(info["meta"].items(), key=lambda kv: kv[1]["base_y"]):
     im = Image.open(os.path.join(tmp, name + ".png")).convert("RGBA")
@@ -21,7 +24,8 @@ for name, m in sorted(info["meta"].items(), key=lambda kv: kv[1]["base_y"]):
         continue
     sharpen(im.crop(box)).save(os.path.join(art, name + ".png"), optimize=True)
     sprites.append({"type": "sprite", "image": "art/%s/%s.png" % (map_id, name),
-                    "x": (m["left"] + box[0]) / 2, "y": (m["top"] + box[1]) / 2, "base_y": round(m["base_y"] * 32, 1)})
+                    "x": round((m["left"] + box[0]) / f, 2), "y": round((m["top"] + box[1]) / f, 2),
+                    "base_y": round(m["base_y"] * 32, 1), "scale": round(1.0 / f, 5)})
 data = json.load(open(map_file))
 mp = data["maps"][map_id]
 mp["backdrop"] = "art/%s/ground.jpg" % map_id

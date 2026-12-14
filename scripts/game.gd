@@ -73,7 +73,7 @@ func new_game() -> void:
 	active_mods = Mods.active_ids()
 	var st: Dictionary = Mods.start
 	s = {"level": 1, "xp": 0, "points": 0, "str": 3, "def": 1, "mag": 1, "gold": int(st.get("gold", 0)),
-		"hp": 20, "max_hp": 20, "mp": 5, "max_mp": 5}
+		"hp": 20, "max_hp": 20, "mp": 5, "max_mp": 5, "sta": 30, "max_sta": 30}
 	inventory = {}
 	spells = []
 	weapon = ""
@@ -89,6 +89,7 @@ func new_game() -> void:
 	recalc()
 	s.hp = s.max_hp
 	s.mp = s.max_mp
+	s.sta = s.max_sta
 
 func _spawn_point(mid: String, spawn: String) -> Vector2:
 	var m: Dictionary = Mods.data.maps.get(mid, {})
@@ -98,6 +99,8 @@ func _spawn_point(mid: String, spawn: String) -> Vector2:
 func recalc() -> void:
 	s.max_hp = 20 + (int(s.level) - 1) * 6 + int(s.def) * 2
 	s.max_mp = 3 + int(s.mag) * 2
+	s.max_sta = 30 + (int(s.level) - 1) * 4   # stamina: every swing spends it; it grows slowly with level
+	s.sta = min(float(s.get("sta", s.max_sta)), float(s.max_sta))
 	s.hp = min(s.hp, s.max_hp)
 	s.mp = min(s.mp, s.max_mp)
 	stats_changed.emit()
@@ -114,6 +117,7 @@ func add_xp(amount: int) -> void:
 		recalc()
 		s.hp = s.max_hp
 		s.mp = s.max_mp
+		s.sta = s.max_sta
 		level_up.emit(s.level)
 		message.emit("Level %d! You have stat points to spend (press I)." % s.level)
 		Audio.play("level_up", 0.0, 0.0)
@@ -487,6 +491,7 @@ func load_game(slot: int) -> bool:
 	s = d.stats
 	for k in s:
 		s[k] = int(s[k])
+	s.sta = int(s.get("max_sta", 30))   # older saves have no stamina; it always starts full
 	inventory = {}
 	for k in d.inventory:
 		inventory[k] = int(d.inventory[k])

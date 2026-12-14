@@ -50,7 +50,7 @@ for name, build in (("carry_bucket", bucket), ("carry_sack", sack)):
     s = reset()
     sun()
     s.cycles.samples = 128
-    camera(0, 0, FW / PX, FW, FW, theta=math.radians(60))
+    camera(0, 0, FW / 64, FW, FW, theta=math.radians(60))   # always 2x: the game shows it at half size
     objs = build()
     s.render.filepath = os.path.join(OUT, name + ".png")
     bpy.ops.render.render(write_still=True)

@@ -1,6 +1,6 @@
 # Bramblemoor
 
-An original, old-school top-down action RPG in a cozy medieval fantasy kingdom, built in Godot 4. You play Wren Pickett, a broke, hungover odd-jobs man in the village of Mossbury, whose hunt for a runaway pig is about to end at a dead royal courier and a letter that decides who wears the crown.
+An original, old-school top-down action RPG in a grounded medieval kingdom with a little magic, built in Godot 4. You play Wren Pickett, a broke, hungover odd-jobs man in the village of Mossbury, whose hunt for a runaway pig is about to end at a dead royal courier and a letter that decides who wears the crown.
 
 Everything a story needs (quests, conversations, cutscenes, secrets) is written in **Quill**, a simple story language, and loaded from story packs. The main campaign is itself a story pack, so anyone can write new adventures the same way. See [docs/QUILL.md](docs/QUILL.md).
 
@@ -36,7 +36,11 @@ Everything a story needs (quests, conversations, cutscenes, secrets) is written 
 
 ## Art
 
-The art is placeholder pixel art drawn in code (`scripts/art.gd`), aimed at a warm, cozy farm-game look. Maps and story packs refer to tiles and characters by name, so hand-drawn sprite sheets can replace it later without touching the story.
+Maps, characters and interiors are pre-rendered in Blender (grounded medieval realism, a 45-degree camera, sun from the upper left), then graded and sharpened. The render scripts live in `tools/render/` (see its README). Story packs refer to art by file name, so a mod can bring its own pictures.
+
+## Toolkit
+
+The Bramblemoor Toolkit is a map editor and story editor that ships next to the game. Edits save to a `mods` folder beside the game, with no rebuild. See [docs/TOOLKIT.md](docs/TOOLKIT.md).
 
 ## Project layout
 
@@ -45,7 +49,8 @@ The art is placeholder pixel art drawn in code (`scripts/art.gd`), aimed at a wa
 | `scripts/` | The engine: story loader (`mods.gd`), Quill parser (`quill.gd`), game state and story commands (`game.gd`), world, player, enemies, HUD |
 | `mods/main_story/` | Return to Sender: `story/*.quill`, `data.json` (items, spells, enemies, shops), `maps/` |
 | `mods/lost_sock/` | Example mod |
-| `tools/make_maps.py` | Generates the Chapter 1 maps |
+| `tools/render/` | Blender scripts that render maps, characters and interiors |
+| `tools/make_maps.py` | Generates the Chapter 1 map layouts |
 | `tests/` | `godot --headless --path . res://tests/test.tscn` plays through Chapter 1 by script and checks it |
 
 When exporting the game, add `*.json, *.quill` to the export preset's **Filters to export non-resource files** so story packs are included.
