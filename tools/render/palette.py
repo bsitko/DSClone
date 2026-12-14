@@ -69,7 +69,7 @@ def group(name):
     if name.startswith("house"):
         return "Buildings"
     if name.startswith("tree_") or name in ("boulder", "fence", "bush_small", "stump", "log", "mushrooms", "rock",
-                                             "sunflower", "flower_pot", "flower_box", "crystal", "bones"):
+                                             "sunflower", "flower_pot", "flower_box", "crystal", "bones", "waterwheel", "cave_mouth"):
         return "Nature"
     if name in INDOOR:
         return "Furniture"

@@ -20,7 +20,7 @@ func _ready() -> void:
 	await _wait(10)
 	await shot("02_tavern")
 	me.open_map("village")
-	me.group_pick.select(3)
+	me.group_pick.select(me.GROUPS.find("Props"))
 	me._fill_palette()
 	me.canvas.selected = 0
 	for i in me.map.entities.size():
