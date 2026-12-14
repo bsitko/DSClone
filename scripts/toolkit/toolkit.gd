@@ -259,6 +259,7 @@ func _help() -> void:
 • Pick a map on the left. Wheel zooms, right-drag or middle-drag pans.
 • Pick something in the Palette, then click on the map. Ground, trees, water and fences are tiles you paint; props, furniture, people and creatures are placed. Right-click or Esc goes back to Select.
 • House: click to drop a cottage, or drag to size it. Door: click a cottage's door to make a room behind it (both ways are linked for you) or to send it to another map.
+• Show: untick a layer (or press 1 to 5) to hide trees, buildings, props, people or markers and edit what's underneath. 0 shows everything.
 • Grow: the arrows add a column or row of screens (20 x 10 tiles each) to that side.
 • Select something to change it on the right (what it says, who a person talks to, when it appears). Del deletes, arrow keys nudge, Ctrl+Z undoes.
 

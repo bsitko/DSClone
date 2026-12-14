@@ -45,6 +45,15 @@ replaces the village), and everything you haven't touched still comes from the g
   - *Fountain* (3 x 3): its water shimmers and pours in the game. *Benches* are save spots (sit to save).
   - Walls are about three tiles tall on screen and towers higher, so the ground just behind a wall is hidden:
     keep places the player walks a few rows clear of a wall's back.
+- **Show** (the row above the map): untick a layer to hide it so you can see and edit what's underneath.
+  The layers are *1 Trees & rocks*, *2 Buildings* (cottages, castle walls, fences, cave walls), *3 Props*
+  (props, furniture, signs, chests and other story things), *4 People* (people and creatures) and *5 Ways & spots*
+  (ways to other maps, story triggers, arrival spots). The number keys 1 to 5 switch them on and off; 0 shows everything.
+  - Hidden things can't be clicked, so you can select and drag whatever they were covering.
+  - Hidden trees and buildings leave a faint outline, so you still see where they stand.
+  - The baked picture is one painting with the trees and buildings in it, so while either is hidden the map
+    shows its plain tiles. Tick it again (or press 0) to get the picture back.
+  - *Baked picture*, *Tile types* and *Grid* on the same row change how the map is drawn.
 - **House**: click to drop a 6 x 3 cottage, or drag to make it bigger or smaller.
 - **Door**: click a cottage's door. Choose *Make a new room behind this door* and the toolkit makes the
   room, the way in and the way back out. Or send the door to any other map.
