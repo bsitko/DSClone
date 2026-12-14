@@ -38,6 +38,11 @@ var occupied := {}
 var backdrop: Texture2D
 var draft := false
 var ground: Node2D
+var water_fx: Sprite2D      # moving water over the ground picture (see shaders/water.gdshader)
+var water_clock := 0.0
+var scenery: Array = []        # [{sprite, rect}] pre-rendered pieces you can walk behind
+var see_through := ShaderMaterial.new()
+var water_clock_manual := false   # tests step the water's clock themselves
 var cast: Node2D
 var entities: Node2D
 var player
@@ -61,6 +66,24 @@ func _ready() -> void:
 	ground = Node2D.new()
 	ground.draw.connect(_draw_ground)
 	add_child(ground)
+	water_fx = Sprite2D.new()
+	water_fx.centered = false
+	var wm := ShaderMaterial.new()
+	wm.shader = preload("res://shaders/water.gdshader")
+	var nt := NoiseTexture2D.new()
+	nt.width = 256
+	nt.height = 256
+	nt.seamless = true
+	nt.generate_mipmaps = true
+	var fn := FastNoiseLite.new()
+	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fn.frequency = 0.02
+	fn.fractal_octaves = 3
+	nt.noise = fn
+	wm.set_shader_parameter("noise", nt)
+	water_fx.material = wm
+	water_fx.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	add_child(water_fx)
 	cast = Node2D.new()
 	cast.draw.connect(_draw_cast_shadows)
 	add_child(cast)
@@ -129,6 +152,7 @@ func _build(map_id: String) -> void:
 		if c is StaticBody2D:
 			c.queue_free()
 	triggers.clear()
+	scenery.clear()
 	warps.clear()
 	flagged.clear()
 	occupied.clear()
@@ -141,6 +165,7 @@ func _build(map_id: String) -> void:
 	draft = map.get("draft", false)
 	backdrop = Mods.texture(map.get("_mod", ""), map.backdrop) if map.has("backdrop") and not draft else null
 	_build_solids()
+	_setup_water()
 	for e in map.get("entities", []):
 		_spawn_entity(e)
 	if backdrop == null:
@@ -226,6 +251,44 @@ func _build_solids() -> void:
 		body.add_child(shape)
 
 ## How much the map's backdrop picture is shrunk to fit 32 px tiles (0.5 for a 2x render).
+## Moving water: baked maps bring a water picture from the render (exact shorelines, which way the
+## current runs, where the falls are); drafts and old maps get one made from their water tiles.
+func _setup_water() -> void:
+	var tex: Texture2D = null
+	if backdrop and map.has("water_fx"):
+		tex = Mods.texture(map.get("_mod", ""), map.water_fx)
+	if tex == null:
+		tex = _tile_water_fx()
+	water_fx.visible = tex != null
+	if tex == null:
+		return
+	water_fx.texture = tex
+	var px := Vector2(map_size) * T
+	water_fx.scale = px / Vector2(tex.get_size())
+	(water_fx.material as ShaderMaterial).set_shader_parameter("map_px", px)
+
+const WATER_TILES := {"~": Vector2(0.0, 0.05), "-": Vector2(0.0, 0.6), ",": Vector2(0.0, 0.5), "v": Vector2(0.0, 1.0)}
+
+func _tile_water_fx() -> Texture2D:
+	var any := false
+	for row in tiles:
+		for ch in WATER_TILES:
+			if (row as String).contains(ch):
+				any = true
+	if not any:
+		return null
+	var img := Image.create(map_size.x, map_size.y, false, Image.FORMAT_RGBA8)
+	for y in map_size.y:
+		var row: String = tiles[y]
+		for x in map_size.x:
+			var ch := row[x]
+			if WATER_TILES.has(ch):
+				var fl: Vector2 = WATER_TILES[ch]
+				img.set_pixel(x, y, Color(1.0, 0.5 + fl.x * 0.5, 0.5 + fl.y * 0.5, 1.0 if ch == "v" else 0.0))
+			else:
+				img.set_pixel(x, y, Color(0, 0.5, 0.5, 0))
+	return ImageTexture.create_from_image(img)
+
 func art_scale() -> float:
 	if backdrop == null or map_size.x <= 0:
 		return 0.5
@@ -359,6 +422,8 @@ func _spawn_entity_now(e: Dictionary) -> Node:
 				holder.position = Vector2(float(e.x), float(e.base_y))
 				holder.add_child(sp)
 				entities.add_child(holder)
+				scenery.append({"sprite": sp, "base": float(e.base_y),
+					"rect": Rect2(Vector2(float(e.x), float(e.y)), tex.get_size() * sp.scale)})
 				return holder
 		"warp", "trigger":
 			var r := Rect2(float(e.get("x", 0)) * T, float(e.get("y", 0)) * T, float(e.get("w", 1)) * T, float(e.get("h", 1)) * T)
@@ -485,11 +550,18 @@ func _cue_spot(a: Dictionary):
 func world_ready() -> bool:
 	return player != null and not sliding
 
+func _process(delta: float) -> void:
+	_see_through()
+	if water_fx.visible and not water_clock_manual:
+		water_clock += delta
+		(water_fx.material as ShaderMaterial).set_shader_parameter("now", water_clock)
+
 func _physics_process(_delta: float) -> void:
 	if player == null or map.is_empty():
 		return
 	_check_screen(false)
 	var p: Vector2 = player.global_position
+	_wade(p, _delta)
 	for w in warps:
 		if w.rect.has_point(p):
 			if w.e.has("if") and not Game.check(_cond(w.e["if"])):
@@ -515,6 +587,44 @@ func _physics_process(_delta: float) -> void:
 				if e.has("event"):
 					Game.fire(e.event)
 		t.inside = inside
+
+## Trees, roofs and walls in front of the player get a soft see-through spot round him.
+func _see_through() -> void:
+	if see_through.shader == null:
+		see_through.shader = preload("res://shaders/see_through.gdshader")
+	if player == null or not is_instance_valid(player):
+		return
+	var mid: Vector2 = player.global_position - Vector2(0, 16)
+	see_through.set_shader_parameter("hole", mid)
+	for s in scenery:
+		var sp: Sprite2D = s.sprite
+		if not is_instance_valid(sp):
+			continue
+		var front: bool = s.base > player.global_position.y and (s.rect as Rect2).grow(-4).has_point(mid)
+		sp.material = see_through if front else null
+
+## Wading through a ford: rings spread round your legs and the water splashes as you go.
+var _wade_t := 0.0
+var _wade_last := Vector2.ZERO
+func _wade(p: Vector2, delta: float) -> void:
+	var tx := int(p.x / T)
+	var ty := int((p.y - 2.0) / T)
+	if ty < 0 or ty >= map_size.y or tx < 0 or tx >= map_size.x or tiles[ty][tx] != ",":
+		_wade_t = 0.0
+		_wade_last = p
+		return
+	_wade_t -= delta
+	if _wade_t <= 0.0:
+		var moving := p.distance_to(_wade_last) > 1.0
+		_wade_t = 0.42 if moving else 1.6
+		_wade_last = p
+		var fx := Node2D.new()
+		fx.set_script(preload("res://scripts/fx.gd"))
+		fx.kind = "ripple"
+		fx.position = p + Vector2(0, -1)
+		entities.add_child(fx)
+		if moving:
+			Audio.play("splash", -6.0, 0.15)
 
 func screen_of(pos: Vector2) -> Vector2i:
 	return Vector2i(floori(pos.x / SCREEN_PX.x), floori(pos.y / SCREEN_PX.y))

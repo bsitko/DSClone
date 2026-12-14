@@ -28,7 +28,7 @@ os.makedirs(OUT, exist_ok=True)
 # footprint (w, h) in tiles for things that are bigger than one tile
 SIZE = {"hearth": (3, 1), "bar_counter": (5, 1), "shelves": (5, 1), "trestle_table": (3, 1), "stairs": (2, 3),
         "bed": (2, 2), "trough": (2, 1), "pigeonholes": (4, 1), "post_counter": (4, 1), "loom": (2, 1),
-        "stall": (2, 1), "cart": (2, 1), "laundry": (2, 1), "cart_wrecked": (2, 1), "house": (6, 3)}
+        "stall": (2, 1), "waterwheel": (2, 2), "cave_mouth": (3, 2), "cart": (2, 1), "laundry": (2, 1), "cart_wrecked": (2, 1), "house": (6, 3)}
 SIZED = {"hearth", "bar_counter", "shelves", "trestle_table", "stairs", "bed", "trough", "pigeonholes", "post_counter", "loom"}
 INDOOR = {"hearth", "bar_counter", "shelves", "trestle_table", "stool", "stairs", "bed",
           "chamber_pot", "bottles", "trapdoor", "hatch", "clothes_chest", "trough", "pigeonholes", "post_counter",
@@ -69,7 +69,7 @@ def group(name):
     if name.startswith("house"):
         return "Buildings"
     if name.startswith("tree_") or name in ("boulder", "fence", "bush_small", "stump", "log", "mushrooms", "rock",
-                                             "sunflower", "flower_pot", "flower_box", "crystal", "bones"):
+                                             "sunflower", "flower_pot", "flower_box", "crystal", "bones", "waterwheel", "cave_mouth"):
         return "Nature"
     if name in INDOOR:
         return "Furniture"

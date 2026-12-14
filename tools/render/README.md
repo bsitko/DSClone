@@ -8,6 +8,8 @@ camera looking north and down at 45 degrees, lit by a sun in the upper left.
 - `people.py` renders character frames: 4 directions x 3 frames, 160 x 160 px each. Characters are seen from a
   lower camera (30 degrees down) than the ground so their faces read.
 - `sheet.py` packs those frames into a sprite sheet and adds a dark outline around the figure.
+- `water.py` (used by `map3d.py`) builds ponds, streams, fords, riverbanks, cliffs and waterfalls, and the
+  water picture (`art/<map>/water.png`) the game animates. `WATER=deep|clear|brown` picks the water's look.
 - `pack.py` crops a screen render into sprites and writes them into a story pack's map.
 
 Colors are given as `#rrggbb` (as you would pick them on screen) and converted with `lin()`. Surfaces use

@@ -345,6 +345,7 @@
     "level_up": "audio/level_up.ogg",
     "quest": "audio/quest.ogg",
     "swing": "audio/swing.ogg",
+    "brook": "audio/brook.ogg",
     "page": "audio/page.ogg",
     "splash": "audio/splash.ogg",
     "village_day": "audio/village_day.ogg"

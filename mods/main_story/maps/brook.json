@@ -1,0 +1,722 @@
+{
+ "maps": {
+  "brook": {
+   "name": "Bramble Water",
+   "ambient": "fff6e8",
+   "life": "butterflies",
+   "flow_from": "north",
+   "spawns": {
+    "north": [
+     15.5,
+     1
+    ],
+    "ravine": [
+     42.5,
+     1
+    ],
+    "falls": [
+     56,
+     5
+    ],
+    "start": [
+     15.5,
+     1
+    ]
+   },
+   "screens": {
+    "0,0": "brook_meadow",
+    "1,0": "old_mill",
+    "2,0": "bramble_falls",
+    "0,1": "reed_marsh",
+    "1,1": "the_ford",
+    "2,1": "stony_glade"
+   },
+   "ambience": "brook",
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_0.png",
+     "x": 21.0,
+     "y": 0.0,
+     "base_y": 24.3,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_1.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 59.5,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_2.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 87.2,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/decor_2.png",
+     "x": 862.0,
+     "y": 72.33,
+     "base_y": 89.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/rocks_2.png",
+     "x": 222.33,
+     "y": 66.33,
+     "base_y": 92.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_3.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 120.1,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/decor_3.png",
+     "x": 644.33,
+     "y": 86.67,
+     "base_y": 121.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/house0.png",
+     "x": 650.33,
+     "y": 0.0,
+     "base_y": 124.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/rocks_3.png",
+     "x": 190.33,
+     "y": 98.33,
+     "base_y": 124.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/decor_4.png",
+     "x": 1410.33,
+     "y": 122.67,
+     "base_y": 153.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_4.png",
+     "x": 0.0,
+     "y": 25.67,
+     "base_y": 154.7,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_5.png",
+     "x": 0.0,
+     "y": 19.67,
+     "base_y": 187.7,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/fence_3_6.png",
+     "x": 95.0,
+     "y": 177.33,
+     "base_y": 216.0,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_6.png",
+     "x": 0.0,
+     "y": 50.67,
+     "base_y": 220.7,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/rocks_6.png",
+     "x": 1822.33,
+     "y": 194.33,
+     "base_y": 220.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_7.png",
+     "x": 0.0,
+     "y": 131.0,
+     "base_y": 245.1,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/decor_7.png",
+     "x": 546.33,
+     "y": 218.67,
+     "base_y": 249.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/rocks_7.png",
+     "x": 1694.33,
+     "y": 226.33,
+     "base_y": 252.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_8.png",
+     "x": 0.0,
+     "y": 141.67,
+     "base_y": 275.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/decor_9.png",
+     "x": 65.33,
+     "y": 289.33,
+     "base_y": 313.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_9.png",
+     "x": 0.0,
+     "y": 148.67,
+     "base_y": 314.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_10.png",
+     "x": 0.0,
+     "y": 169.0,
+     "base_y": 347.9,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_11.png",
+     "x": 0.0,
+     "y": 211.33,
+     "base_y": 380.2,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_12.png",
+     "x": 0.0,
+     "y": 257.33,
+     "base_y": 404.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/decor_12.png",
+     "x": 1147.33,
+     "y": 393.0,
+     "base_y": 409.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/rocks_12.png",
+     "x": 734.33,
+     "y": 386.33,
+     "base_y": 412.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_13.png",
+     "x": 1041.0,
+     "y": 299.33,
+     "base_y": 442.5,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/rocks_13.png",
+     "x": 766.33,
+     "y": 418.33,
+     "base_y": 444.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_14.png",
+     "x": 777.0,
+     "y": 312.67,
+     "base_y": 471.3,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/rocks_14.png",
+     "x": 1438.33,
+     "y": 450.33,
+     "base_y": 476.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/decor_15.png",
+     "x": 1212.0,
+     "y": 482.0,
+     "base_y": 505.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_15.png",
+     "x": 0.0,
+     "y": 337.0,
+     "base_y": 507.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_16.png",
+     "x": 0.0,
+     "y": 398.33,
+     "base_y": 533.5,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_17.png",
+     "x": 0.0,
+     "y": 415.67,
+     "base_y": 564.1,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_18.png",
+     "x": 0.0,
+     "y": 468.33,
+     "base_y": 598.9,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/brook/trees_19.png",
+     "x": 0.0,
+     "y": 463.67,
+     "base_y": 627.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "warp",
+     "x": 15,
+     "y": 0,
+     "w": 2,
+     "h": 1,
+     "to": "village",
+     "spawn": "brook"
+    },
+    {
+     "type": "warp",
+     "x": 42,
+     "y": 0,
+     "w": 2,
+     "h": 1,
+     "to": "whisperwood",
+     "spawn": "ravine",
+     "if": "flag pig_in_woods",
+     "blocked": "Deadfall and thorn choke the top of the ravine. Not without a good reason to climb it."
+    },
+    {
+     "type": "sign",
+     "x": 17,
+     "y": 7,
+     "text": "Bramble Water. Out of Mossbury's pond, past the old mill, down to the reed marsh. Do not wash socks upstream of the mill. By order of the Miller (deceased).",
+     "baked": true
+    },
+    {
+     "type": "sign",
+     "x": 24,
+     "y": 3,
+     "art": "none",
+     "text": "The old Tollen mill. The door is nailed shut and the wheel seized years back. Somebody has scratched a very rude drawing of the miller into the frame."
+    },
+    {
+     "type": "decor",
+     "art": "waterwheel",
+     "x": 27,
+     "y": 4,
+     "flat": true,
+     "baked": true
+    },
+    {
+     "type": "sign",
+     "x": 44,
+     "y": 4,
+     "text": "Bramble Falls. Locals say the water sings at night. Locals also say a lot of things after the Tipsy Turnip closes.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "cave_mouth",
+     "x": 56,
+     "y": 4,
+     "flat": true,
+     "baked": true
+    },
+    {
+     "type": "crack",
+     "id": "falls_boulder",
+     "art": "boulder",
+     "x": 56,
+     "y": 4,
+     "secret": true,
+     "hint": "A boulder sits snug against the cliff. Cold air breathes out round its edges.",
+     "do": [
+      {
+       "do": "set_flag",
+       "flag": "falls_grotto_open"
+      }
+     ]
+    },
+    {
+     "type": "warp",
+     "x": 56,
+     "y": 4,
+     "w": 1,
+     "h": 1,
+     "to": "falls_grotto",
+     "spawn": "door",
+     "if": "flag falls_grotto_open"
+    },
+    {
+     "type": "chest",
+     "id": "island_chest",
+     "x": 48,
+     "y": 14,
+     "do": [
+      {
+       "do": "give_gold",
+       "amount": 15
+      },
+      {
+       "do": "give_item",
+       "item": "tonic"
+      }
+     ]
+    },
+    {
+     "type": "decor",
+     "art": "log",
+     "x": 10,
+     "y": 9,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "stump",
+     "x": 20,
+     "y": 7,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "crate_stack",
+     "x": 20,
+     "y": 3,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "sacks",
+     "x": 27,
+     "y": 2,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "bench",
+     "x": 36,
+     "y": 12,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "bush_small",
+     "x": 2,
+     "y": 9,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "bush_small",
+     "x": 38,
+     "y": 15,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "log",
+     "x": 46,
+     "y": 9,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "mushrooms",
+     "x": 55,
+     "y": 9,
+     "baked": true
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "x": 11,
+     "y": 9
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "x": 47,
+     "y": 10
+    }
+   ],
+   "tiles": [
+    "TTTTTTTTTTTT-TT==TTTTTTTTTTTTTTTTTTTTTTTTT==TTTTTTT--TTTTTTT",
+    "TTTT........-..==TTT.rrrrrr.........TTTTTT==TTTTTTT--TTTTTTT",
+    "TTTT...R....-..==TTT.rrrrrr.........TTTT..==.^^^^^^vv^^^^^^^",
+    "TTTT..R.....--.==....hwhdwh.........TTTT..==.^^^^^^vv^^^^^^^",
+    "T...........---bb.......=.................==....-------....T",
+    "T...........---bb-----------~~~~~~~.......==....-------....T",
+    "T..ffffff....--bb----------~~~~~~~~~......==....---......R.T",
+    "T..............==.......=..~~~~~~~~~--....==.------..R.....T",
+    "T..............==========...~~~~~~~----,,,,,-----..........T",
+    "T.......T......==............~~~~...---,,,,,--.............T",
+    "TTT............==.......======bb=========..................T",
+    "TTT...~~~~~~...==========.....bb..............^^^^^^..=....T",
+    "T...~~~~~~~~~~.===...T.R.--------.....................=....T",
+    "---~~~~~~~~~~~..==.-----R-----...TT.R....R..R..~~~~...=..TTT",
+    "---~~~~~~~~~~~-,,,,-------TT.....TT..........R~~..,...=..TTT",
+    "T...~~~~~~~~~~-,,,--...........................~~~~..=...TTT",
+    "T....~~~~~~.....=====================================....TTT",
+    "T........................................................TTT",
+    "T..........................................................T",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+   ],
+   "backdrop": "art/brook/ground.jpg",
+   "water_fx": "art/brook/water.png"
+  },
+  "falls_grotto": {
+   "name": "Behind Bramble Falls",
+   "ambient": "8a96a8",
+   "life": "dust",
+   "dark": true,
+   "flow_from": "north",
+   "spawns": {
+    "door": [
+     8.5,
+     8
+    ]
+   },
+   "screens": {
+    "0,0": "grotto"
+   },
+   "ambience": "cave_drips",
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/walls_0.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 30.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/walls_1.png",
+     "x": 0.0,
+     "y": 0.0,
+     "base_y": 62.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/walls_2.png",
+     "x": 0.0,
+     "y": 29.0,
+     "base_y": 94.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/decor_3.png",
+     "x": 105.0,
+     "y": 106.0,
+     "base_y": 121.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/walls_3.png",
+     "x": 0.0,
+     "y": 65.33,
+     "base_y": 126.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/walls_4.png",
+     "x": 0.0,
+     "y": 92.67,
+     "base_y": 158.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/decor_5.png",
+     "x": 489.0,
+     "y": 170.0,
+     "base_y": 185.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/walls_5.png",
+     "x": 0.0,
+     "y": 126.67,
+     "base_y": 190.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/decor_6.png",
+     "x": 394.0,
+     "y": 207.67,
+     "base_y": 217.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/walls_6.png",
+     "x": 0.0,
+     "y": 161.67,
+     "base_y": 222.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/rocks_7.png",
+     "x": 286.0,
+     "y": 226.0,
+     "base_y": 252.8,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/walls_7.png",
+     "x": 0.0,
+     "y": 186.33,
+     "base_y": 254.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/walls_8.png",
+     "x": 0.0,
+     "y": 217.33,
+     "base_y": 286.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/falls_grotto/walls_9.png",
+     "x": 0.0,
+     "y": 252.33,
+     "base_y": 318.4,
+     "scale": 0.33333
+    },
+    {
+     "type": "warp",
+     "x": 8,
+     "y": 9,
+     "w": 2,
+     "h": 1,
+     "to": "brook",
+     "spawn": "falls"
+    },
+    {
+     "type": "chest",
+     "id": "grotto_chest",
+     "x": 14,
+     "y": 3,
+     "do": [
+      {
+       "do": "give_gold",
+       "amount": 30
+      },
+      {
+       "do": "give_item",
+       "item": "tonic"
+      }
+     ]
+    },
+    {
+     "type": "sign",
+     "x": 4,
+     "y": 4,
+     "art": "none",
+     "text": "Scratched into the wet rock: 'R + M. The water keeps secrets better than you do.' Below it, in a different hand: 'It really does not.'"
+    },
+    {
+     "type": "decor",
+     "art": "bones",
+     "x": 12,
+     "y": 6,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "crystal",
+     "x": 3,
+     "y": 3,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "crystal",
+     "x": 15,
+     "y": 5,
+     "baked": true
+    }
+   ],
+   "tiles": [
+    "####################",
+    "####___~~~~~__######",
+    "###___~~~~~~~___####",
+    "##____~~~~~~~____###",
+    "##______~~~______###",
+    "##_______________###",
+    "###______________###",
+    "####_____R____######",
+    "#######______#######",
+    "########__##########"
+   ],
+   "backdrop": "art/falls_grotto/ground.jpg",
+   "water_fx": "art/falls_grotto/water.png"
+  }
+ }
+}

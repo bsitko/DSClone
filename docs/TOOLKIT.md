@@ -21,6 +21,14 @@ replaces the village), and everything you haven't touched still comes from the g
   - Props, furniture, people and creatures are *placed* one at a time (hold Shift to place several).
   - Story things: signs, chests, dig spots, cracked walls, bramble bushes, spots you can press E on,
     ways to another map, story triggers and arrival spots.
+- **Water and cliffs**: paint *pond or lake* (still water), *stream or river* (flowing water), *ford*
+  (ankle-deep water the player can wade through, with ripples and splashes), *bridge*, *cliff* and *waterfall*.
+  - Riverbanks make themselves: wet mud along every shore, reeds and rushes and lily pads by still water,
+    stones and foam along streams, gravel under the shallows. Just paint the water's shape.
+  - A *cliff* is a rock face one tile tall; paint two rows for a taller one. The ground above it reads as higher ground.
+  - A *waterfall* goes in a cliff row: put stream tiles above it and below it. Water flows away from
+    waterfalls; with none on the map it flows in from the edge chosen under *Name, music and light*.
+  - In the game the water moves: current streaks run downstream, ponds shimmer, waterfalls pour and foam churns.
 - **House**: click to drop a 6 x 3 cottage, or drag to make it bigger or smaller.
 - **Door**: click a cottage's door. Choose *Make a new room behind this door* and the toolkit makes the
   room, the way in and the way back out. Or send the door to any other map.
