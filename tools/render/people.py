@@ -76,6 +76,11 @@ PEOPLE = {
     "jory": dict(skin="#d49c78", hair="#8a7a68", eyes="#2a2018", beard="#8a7a68", coat="#7a5a3a", trim="#5a4028",
                  shirt="#d8ccb0", legs="#4e4a3a", boots="#3a2818", belt="#4a3220", hood="#5e6e40", satchel="#8a6a3a",
                  tails=0.5, height=0.96, girth=1.18, hairdo="short"),
+    # "Meg Hedge", hiding in the holly by the wrecked cart: a young woman in a plain dun kirtle and a grey
+    # travelling hood, chestnut hair coming down, mud to the knee. Lady Isolde in disguise (Chapter 1 doesn't say so)
+    "isolde": dict(skin="#e6bf9c", hair="#6a3a22", eyes="#3a2a1a", coat="#7a6e52", trim="#5a5040", shirt="#e4dac4",
+                   legs="#5a5040", boots="#3a2a1c", belt="#4a3220", hood="#6e6c68",
+                   tails=0.86, height=0.93, girth=0.9, hairdo="long"),
     # goblins: small, wiry, grey-green, ragged hide jerkins, long pointed ears
     "goblin": dict(skin="#7f8a5c", hair="#2a2a1e", eyes="#c9a02a", coat="#6a5a44", trim="#4a3e2e", shirt="#7a6e58",
                    legs="#4a4034", boots="#3a2c1e", belt="#2e2216", hood="#4e4a36", ears=True, sword=True,

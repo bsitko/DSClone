@@ -173,6 +173,16 @@
         "You've never got past \"sorry\". You've never needed to. Sorry is the gist."
       ]
     },
+    "fine_handkerchief": {
+      "name": "A Fine Handkerchief",
+      "type": "letter",
+      "desc": "Meg Hedge dropped it in the mud by the cart. Too good for a maid. Much too good.",
+      "text": [
+        "Good linen, soft as a lamb's ear, with a little lace at the edge. Mud on one corner. Blood on another, not much.",
+        "In the clean corner, a letter stitched in blue silk, all curls and flourishes. Could be an I. Could be a J. Could be a snake.",
+        "It smells of something that isn't Mossbury. Lavender, maybe. Or money."
+      ]
+    },
     "proclamation": {
       "name": "The Queen's Proclamation",
       "type": "letter",

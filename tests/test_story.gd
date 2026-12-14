@@ -199,8 +199,13 @@ func _ready() -> void:
 	for g in gobs:
 		g.hit(999, g.global_position)
 		talk_through()
+	ok(Game.flags.get("met_meg", false) and Game.flags.get("isolde_here", false), "a woman in the holly helps tend the dying courier")
+	await get_tree().physics_frame
+	ok(main.world.entities.get_children().any(func(c): return c.get("e") is Dictionary and c.e.get("id") == "isolde"), "Meg Hedge is at the cart")
 	Game.fire("courier")
 	talk_through()
+	await get_tree().physics_frame
+	ok(not Game.flags.get("isolde_here", false) and Game.inventory.has("fine_handkerchief"), "Meg slips away and leaves a handkerchief")
 	ok(Game.inventory.has("sealed_letter") and Game.quests.pig.done and Game.flags.get("chapter1_done", false), "the letter, end of Chapter 1")
 	ok(int(Game.counters.get("kindness", 0)) >= 5, "kindness counted (%d)" % int(Game.counters.get("kindness", 0)))
 	# After the chapter: Gloomhollow and the boss
