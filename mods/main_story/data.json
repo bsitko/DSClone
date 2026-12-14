@@ -19,7 +19,24 @@
     "saving": "spots",
     "save_prompt": "Sit a spell and rest? (saves your progress)",
     "save_hint": "You can't save here. Sit on a bench or sleep in a bed to save.",
-    "player_sheet": "art/wren.png"
+    "player_sheet": "art/wren.png",
+    "times": {
+      "afternoon": {
+        "outdoor": "fff0d8",
+        "indoor": "fff4e6"
+      },
+      "evening": {
+        "outdoor": "ffd8a4",
+        "indoor": "ffe6c4",
+        "lamps": true
+      },
+      "dusk": {
+        "outdoor": "a48ea0",
+        "indoor": "d8b89c",
+        "lamps": true,
+        "ease": 6.0
+      }
+    }
   },
   "items": {
     "satchel": {
@@ -116,13 +133,72 @@
     },
     "goblin_note": {
       "name": "Goblin Note",
-      "type": "key",
-      "desc": "Dead Letter. Scrawled in charcoal: GIV US 10 SHINY OR WE EET THE BOX. Someone has corrected the spelling of SHINY."
+      "type": "letter",
+      "desc": "Dead Letter. Scrawled in charcoal: GIV US 10 SHINY OR WE EET THE BOX. Someone has corrected the spelling of SHINY.",
+      "text": [
+        "Dead Letter. Scrawled in charcoal: GIV US 10 SHINY OR WE EET THE BOX. Someone has corrected the spelling of SHINY."
+      ]
     },
     "torn_note": {
       "name": "Torn Note",
+      "type": "letter",
+      "desc": "Good paper, folded small. Grubnak dropped it.",
+      "text": [
+        "Good paper, a neat hand, folded small enough to hide in a fist.",
+        "\"Half now. Half when the letter is in my hand. Leave nobody talking. R.\""
+      ]
+    },
+    "farm_notice": {
+      "name": "The Notice",
+      "type": "letter",
+      "desc": "The paper that took the farm. You keep meaning to burn it.",
+      "text": [
+        "Folded and refolded until the creases have gone soft. Your mother read it to you once, slowly, at the kitchen table. You haven't needed it read since.",
+        "\"NOTICE OF DISTRAINT. Whereas the holding called Pickett's Farm, with its house, barn, two fields and one ox, stands in debt to the creditor named below...\"",
+        "\"...the said holding is SEIZED in full settlement, and the tenants are to quit it by Michaelmas. By the bailiffs of the Northern Reach.\"",
+        "The creditor's name has been left blank. Only a seal: black wax, pressed with some beast. A boar, maybe. Or a very fat dog.",
+        "Your father signed for it with an X, because by then he'd stopped arguing. He died that winter. You've never thrown it out."
+      ]
+    },
+    "proclamation": {
+      "name": "The Queen's Proclamation",
+      "type": "letter",
+      "desc": "One of Odo's forty copies. Nobody in Mossbury can read it, which hasn't stopped him nailing it up.",
+      "text": [
+        "A printed sheet, very official, with a crown at the top. Odo read it to you twice, the second time slower and louder.",
+        "\"BY ORDER of Her Majesty MAREN, by the grace of the gods Queen of Bramblemoor. Know that our royal father, King Osric, is dead, and left no son.\"",
+        "\"Every lord of the realm shall come to Fordwick before midsummer and swear his oath to the Crown, or be named a traitor to it.\"",
+        "Somebody has written in the margin, in pencil: \"Midsummer was three months ago. One lord in the north never came.\" Odo swears it wasn't him."
+      ]
+    },
+    "davey_letter": {
+      "name": "Letter for Granny Fennick",
       "type": "key",
-      "desc": "Dead Letter. Good paper, neat hand: 'Half now. Half when the letter is in my hand. Leave nobody talking. R.'"
+      "desc": "Carried all the way from Fordwick in a peddler's hat. Addressed in big, careful letters."
+    },
+    "ribbon": {
+      "name": "Green Ribbon",
+      "type": "key",
+      "desc": "Silk, from the river market. Brannoc bought it. Brannoc would like nobody to know that."
+    },
+    "pasty": {
+      "name": "Granny's Pasty",
+      "type": "consumable",
+      "heal": 12,
+      "price": 3,
+      "desc": "Turnip, mostly. Still warm. Restores 12 HP."
+    },
+    "rook_note": {
+      "name": "A Scrap in a Neat Hand",
+      "type": "letter",
+      "desc": "Left where the stranger stood. Good paper. You can read about one word in three.",
+      "text": [
+        "Good paper, torn from something bigger. The hand is small and very neat. You go at it slowly, one finger under the words.",
+        "\"Mossbury... post... one old man... watch... one fool... with a... door?\"",
+        "\"Rider... before... noon... blue... east... wood road... two... leagues.\"",
+        "And at the bottom, one letter on its own: \"R.\"",
+        "\"One fool with a door.\" That's Hobb. Somebody's been writing about Hobb. That's never happened before."
+      ]
     }
   },
   "spells": {
@@ -235,6 +311,14 @@
       "name": "Brannoc's Smithy",
       "items": [
         "potion",
+        "ether"
+      ]
+    },
+    "peddler": {
+      "name": "Jory's Pack",
+      "items": [
+        "potion",
+        "pasty",
         "ether"
       ]
     }

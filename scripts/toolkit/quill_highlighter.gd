@@ -3,7 +3,8 @@ extends SyntaxHighlighter
 ## commands and comments. Prose stays plain so dialogue reads like a script.
 
 const COMMANDS := ["give", "take", "set", "clear", "add", "start", "complete", "learn", "heal", "notify", "shop",
-	"warp", "talk", "play", "stop", "save", "quest", "stage", "reward", "end", "if", "else"]
+	"warp", "talk", "play", "stop", "save", "quest", "stage", "reward", "end", "if", "else",
+	"cutscene", "walk", "run", "face", "turn", "wait", "pause", "fade", "time"]
 
 const C_HEAD := Color("f07a5a")
 const C_SECTION := Color("6fb7e8")

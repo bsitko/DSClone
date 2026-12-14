@@ -32,6 +32,22 @@
     "nell": [
      6,
      14
+    ],
+    "north_road": [
+     19,
+     1
+    ],
+    "well_side": [
+     15,
+     8
+    ],
+    "post_rail": [
+     8,
+     5
+    ],
+    "road_south": [
+     19,
+     9
     ]
    },
    "screens": {
@@ -945,6 +961,53 @@
      "h": 1,
      "to": "nell_cottage",
      "spawn": "door"
+    },
+    {
+     "type": "npc",
+     "id": "rook",
+     "name": "Stranger",
+     "x": 11,
+     "y": 6,
+     "face": 3,
+     "talk": "rook",
+     "if": "not flag rook_gone",
+     "look": {
+      "sheet": "art/rook.png"
+     }
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "id": "rook_spot",
+     "x": 11,
+     "y": 6,
+     "event": "rook_spot",
+     "if": "flag rook_gone and not has rook_note"
+    },
+    {
+     "type": "npc",
+     "id": "courier",
+     "name": "Royal Courier",
+     "x": 19,
+     "y": 1,
+     "face": 0,
+     "event": "courier_alive",
+     "if": "flag courier_here",
+     "look": {
+      "sheet": "art/courier_rider.png"
+     }
+    },
+    {
+     "type": "npc",
+     "id": "jory",
+     "name": "Jory",
+     "x": 23,
+     "y": 6,
+     "talk": "jory",
+     "wander": 1,
+     "look": {
+      "sheet": "art/jory.png"
+     }
     }
    ],
    "tiles": [

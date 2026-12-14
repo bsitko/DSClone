@@ -56,7 +56,9 @@ func _ready() -> void:
 	loc_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	loc_label.add_theme_constant_override("outline_size", 4)
 	root.add_child(loc_label)
+	_build_cinema()
 	Game.stats_changed.connect(refresh)
+	Game.cue.connect(_on_cue)
 	Game.message.connect(func(t): toasts.append(t))
 	Game.dialogue_show.connect(_on_line)
 	Game.dialogue_closed.connect(func(): dlg.visible = false)
@@ -178,6 +180,48 @@ func _build_menu() -> void:
 	menu_foot.add_theme_color_override("font_color", Color("6e4527"))
 	menu.add_child(menu_foot)
 
+# ---------------------------------------------------------------- cut scenes: letterbox bars and fades
+
+var bar_top: ColorRect
+var bar_bottom: ColorRect
+var black: ColorRect
+const BAR_H := 34.0
+
+func _build_cinema() -> void:
+	black = ColorRect.new()
+	black.color = Color(0.03, 0.02, 0.02, 0.0)
+	black.size = Vector2(640, 360)
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_top = ColorRect.new()
+	bar_bottom = ColorRect.new()
+	for b in [bar_top, bar_bottom]:
+		b.color = Color(0.03, 0.02, 0.02)
+		b.size = Vector2(640, 0)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar_bottom.position.y = 360
+	# under the dialogue box and menus, over the world and the status bar
+	for n in [black, bar_top, bar_bottom]:
+		root.add_child(n)
+		root.move_child(n, dlg.get_index())
+
+func letterbox(on: bool) -> void:
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+	var h := BAR_H if on else 0.0
+	tw.tween_property(bar_top, "size:y", h, 0.5)
+	tw.tween_property(bar_bottom, "size:y", h, 0.5)
+	tw.tween_property(bar_bottom, "position:y", 360.0 - h, 0.5)
+	if not on and black.color.a > 0.0:
+		fade(false, 0.6, Callable())   # a scene that ends in the dark fades back in
+
+func fade(to_black: bool, seconds: float, done: Callable) -> void:
+	var tw := create_tween()
+	tw.tween_property(black, "color:a", 1.0 if to_black else 0.0, max(0.05, seconds))
+	if done.is_valid():
+		tw.tween_callback(done)
+
+func _on_cue(_a: Dictionary) -> void:
+	dlg.visible = false   # the last line has been read; the scene moves on
+
 func blocking() -> bool:
 	return menu.visible or dead
 
@@ -234,6 +278,11 @@ func _draw_choices() -> void:
 		dlg_choices.add_child(l)
 	dlg.size.y = 64 + 14 * choices.size()
 	dlg.position.y = 314 - dlg.size.y
+	# in a cut scene, keep the box off the action: if Wren is in the lower half, talk at the top
+	if Game.in_cutscene and world and world.player:
+		var on_screen: Vector2 = world.player.global_position - world.cam.position
+		if on_screen.y > 170.0:
+			dlg.position.y = BAR_H + 6.0
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
@@ -249,6 +298,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if Game.in_dialogue and dlg.visible:
 		_dialogue_input(event)
 		get_viewport().set_input_as_handled()
+		return
+	if Game.busy() and not menu.visible:
+		get_viewport().set_input_as_handled()   # a cut scene is playing
 		return
 	if menu.visible:
 		_menu_input(event)
@@ -333,11 +385,20 @@ func _rebuild_menu() -> void:
 			menu_rows.append(_row("Magic     %d   (spell power and MP)%s" % [Game.s.mag, "   [+]" if pts > 0 else ""], func(): Game.spend_point("mag"), pts > 0))
 			menu_rows.append(_row("HP %d/%d   MP %d/%d   XP %d/%d   Gold %d   Points to spend: %d" % [Game.s.hp, Game.s.max_hp, Game.s.mp, Game.s.max_mp, Game.s.xp, Game.xp_to_next(), Game.s.gold, pts], null, false))
 			menu_rows.append(_row("-- Items --", null, false))
+			var letters: Array = []
 			for id in Game.inventory:
 				var it := Mods.item(id)
+				if it.get("type", "") == "letter":
+					letters.append(id)
+					continue
 				var mark := "  (equipped)" if id == Game.weapon else ""
 				var cnt := " x%d" % Game.inventory[id] if int(Game.inventory[id]) > 1 else ""
 				menu_rows.append(_row("%s%s%s  -  %s" % [it.get("name", id), cnt, mark, it.get("desc", "")], func(): Game.use_item(id)))
+			if not letters.is_empty():
+				menu_rows.append(_row("-- Letters and notes (E to read) --", null, false))
+				for id in letters:
+					var it := Mods.item(id)
+					menu_rows.append(_row("%s  -  %s" % [it.get("name", id), it.get("desc", "")], _read.bind(id)))
 			menu_rows.append(_row("-- Spells --", null, false))
 			for id in Game.spells:
 				var sp := Mods.spell(id)
@@ -427,6 +488,10 @@ func _menu_input(event: InputEvent) -> void:
 			r.action.call()
 			if menu.visible:
 				_rebuild_menu()
+
+func _read(id: String) -> void:
+	close_menu()
+	Game.read_letter(id)
 
 func _set_spell(id: String) -> void:
 	Game.spell = id
