@@ -195,6 +195,9 @@ func _ready() -> void:
 	knight.hit(999, knight.global_position)
 	talk_through()
 	ok(Game.inventory.has("torn_note"), "boss drops the torn note")
+	ok(Game.journal.has("torn_note") and Game.journal_total() >= Game.journal.size(), "letters go into the journal (%d of %d)" % [Game.journal.size(), Game.journal_total()])
+	Game.run_actions([{"do": "journal", "item": "goblin_note"}])
+	ok(Game.journal.has("goblin_note") and not Game.inventory.has("goblin_note"), "Quill journal adds a note without carrying it")
 	ok(int(Game.s.level) >= 2, "leveled up (level %d)" % Game.s.level)
 	var crack = null
 	for c in main.world.entities.get_children():

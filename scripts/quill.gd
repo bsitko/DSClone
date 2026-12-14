@@ -250,6 +250,8 @@ func _command(w: Array, n: int):
 					return {"do": "give_xp", "amount": int(arg.call(2, "0"))}
 				"points":
 					return {"do": "give_points", "amount": int(arg.call(2, "1"))}
+		"journal":
+			return {"do": "journal", "item": arg.call(1)}
 		"learn":
 			return {"do": "learn_spell", "spell": arg.call(2) if arg.call(1) == "spell" else arg.call(1)}
 		"set":

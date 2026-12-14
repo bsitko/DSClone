@@ -26,6 +26,7 @@ var counters: Dictionary = {}
 var quests: Dictionary = {}       # quest id -> {stage:int, done:bool}
 var secrets: Array = []           # "map:id"
 var broken: Array = []            # "map:id" of opened chests, broken walls etc.
+var journal: Array = []           # letters and notes Wren has found (item ids), kept even after he gives them away
 var map_id: String = ""
 var spawn_pos: Vector2 = Vector2.ZERO
 var active_mods: Array = []
@@ -92,6 +93,7 @@ func new_game() -> void:
 	quests = {}
 	secrets = []
 	broken = []
+	journal = []
 	time_of_day = str(st.get("time", ""))
 	map_id = st.get("map", "")
 	spawn_pos = _spawn_point(map_id, st.get("spawn", "start"))
@@ -174,6 +176,22 @@ func use_item(id: String) -> void:
 	stats_changed.emit()
 
 ## A letter or note: its "text" (one string per page) is shown like narration, headed by its name.
+## Letters and notes go into the journal (Q) the first time Wren finds them, and stay there.
+## Quill: `journal <letter id>` adds one he only reads where it hangs (a notice, a gravestone).
+func add_to_journal(id: String) -> void:
+	if journal.has(id):
+		return
+	journal.append(id)
+	message.emit("In your journal: %s (Q)" % Mods.item(id).get("name", id))
+
+## All letter-type items the active story packs define (for the journal's "found 3 of 9").
+func journal_total() -> int:
+	var n := 0
+	for id in Mods.data.get("items", {}):
+		if Mods.item(id).get("type", "") == "letter":
+			n += 1
+	return n
+
 func read_letter(id: String) -> void:
 	var it := Mods.item(id)
 	var pages = it.get("text", [it.get("desc", "")])
@@ -188,6 +206,8 @@ func read_letter(id: String) -> void:
 func give_item(id: String, count: int = 1) -> void:
 	inventory[id] = int(inventory.get(id, 0)) + count
 	var it := Mods.item(id)
+	if it.get("type", "") == "letter":
+		add_to_journal(id)
 	if it.get("type", "") == "weapon" and weapon == "":
 		weapon = id
 	stats_changed.emit()
@@ -284,6 +304,8 @@ func run_action(a: Dictionary) -> void:
 				message.emit("Got %s%s." % [Mods.item(a.item).get("name", a.item), (" x%d" % int(a.count)) if int(a.get("count", 1)) > 1 else ""])
 		"take_item":
 			take_item(a.item, int(a.get("count", 1)))
+		"journal":
+			add_to_journal(str(a.item))
 		"give_gold":
 			s.gold = int(s.gold) + int(a.amount)
 			message.emit("Got %d gold." % int(a.amount))
@@ -530,7 +552,7 @@ func save_game(slot: int, player_pos: Vector2) -> bool:
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	var d := {"version": 1, "mods": active_mods, "stats": s, "inventory": inventory, "spells": spells,
 		"weapon": weapon, "spell": spell, "flags": flags, "counters": counters, "quests": quests,
-		"secrets": secrets, "broken": broken, "map": map_id, "time_of_day": time_of_day, "pos": [player_pos.x, player_pos.y],
+		"secrets": secrets, "broken": broken, "journal": journal, "map": map_id, "time_of_day": time_of_day, "pos": [player_pos.x, player_pos.y],
 		"time": Time.get_datetime_string_from_system()}
 	var f := FileAccess.open("%s/slot%d.json" % [SAVE_DIR, slot], FileAccess.WRITE)
 	if f == null:
@@ -569,6 +591,10 @@ func load_game(slot: int) -> bool:
 		quests[k] = {"stage": int(d.quests[k].stage), "done": bool(d.quests[k].done)}
 	secrets = d.secrets
 	broken = d.broken
+	journal = d.get("journal", [])
+	for id in inventory:   # older saves: anything carried counts as found
+		if Mods.item(id).get("type", "") == "letter" and not journal.has(id):
+			journal.append(id)
 	time_of_day = str(d.get("time_of_day", Mods.start.get("time", "")))
 	map_id = d.map
 	spawn_pos = Vector2(d.pos[0], d.pos[1])

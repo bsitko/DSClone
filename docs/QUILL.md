@@ -49,6 +49,7 @@ Marla: Turnip juice? On the house.
 | `give gold <n>` / `take gold <n>` | Money |
 | `give xp <n>` | Experience (levels up automatically) |
 | `give points <n>` | Stat points to spend |
+| `journal <letter id>` | Put a letter or note in Wren's journal (Q) without carrying it, e.g. a notice nailed to a door or words on a gravestone. Letters he's given go in on their own. The journal shows "found 3 of 9", counting every item with `"type": "letter"` |
 | `learn spell <id>` | Teach a spell |
 | `set <flag>` / `clear <flag>` | Remember a yes/no fact, like `set peeked` |
 | `add <counter> [n]` | Count something, like `add letters` |

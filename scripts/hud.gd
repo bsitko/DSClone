@@ -430,8 +430,8 @@ func _rebuild_menu() -> void:
 				var mark := "  (ready)" if id == Game.spell else ""
 				menu_rows.append(_row("%s  %d MP%s  -  %s" % [sp.get("name", id), int(sp.get("mp", 1)), mark, sp.get("desc", "")], _set_spell.bind(id)))
 		"quests":
-			menu_title.text = "Quest Journal"
-			foot = "[Esc] close"
+			menu_title.text = "Journal"
+			foot = "[Esc] close" if Game.journal.is_empty() else "[Up/Down] choose   [E] read   [Esc] close"
 			for id in Game.quests:
 				var q: Dictionary = Mods.data.quests.get(id, {})
 				var st: Dictionary = Game.quests[id]
@@ -444,6 +444,12 @@ func _rebuild_menu() -> void:
 					menu_rows.append(_row("      " + line, null, false))
 			if Game.quests.is_empty():
 				menu_rows.append(_row("Nothing yet. Talk to people!", null, false))
+			if not Game.journal.is_empty():
+				menu_rows.append(_row("-- Letters and notes  (found %d of %d) --" % [Game.journal.size(), Game.journal_total()], null, false))
+				for id in Game.journal:
+					var it := Mods.item(id)
+					var gone := "" if Game.inventory.has(id) else "  (no longer carried)"
+					menu_rows.append(_row("%s%s" % [it.get("name", id), gone], _read.bind(id)))
 		"pause":
 			menu_title.text = "Paused"
 			menu_rows.append(_row("Resume", func(): close_menu()))
