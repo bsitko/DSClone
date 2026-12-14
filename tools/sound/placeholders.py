@@ -44,7 +44,12 @@ def pluck(freq, sec, damp=0.996, bright=0.5):
         buf[i % n] = damp * 0.5 * (buf[i % n] + buf[(i + 1) % n])
     return out
 
+# these are real recordings now (tools/sound/recorded.py); don't overwrite them with synth
+RECORDED = {"swing", "hit", "break", "coins", "chest", "cast_lightning", "page", "splash"}
+
 def save(name, x, gain=0.8):
+    if name in RECORDED:
+        return
     x = np.asarray(x, dtype=np.float64)
     x = x / (np.max(np.abs(x)) + 1e-9) * gain
     tmp = tempfile.NamedTemporaryFile(suffix=".wav", delete=False).name

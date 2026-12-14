@@ -261,6 +261,8 @@
     "level_up": "audio/level_up.ogg",
     "quest": "audio/quest.ogg",
     "swing": "audio/swing.ogg",
+    "page": "audio/page.ogg",
+    "splash": "audio/splash.ogg",
     "village_day": "audio/village_day.ogg"
   },
   "music": {
