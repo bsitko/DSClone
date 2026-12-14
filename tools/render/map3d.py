@@ -95,7 +95,8 @@ WF = wt.fields(tiles, R, wob, blur, mask, mp.get("flow_from", "north")) if HAS_W
 wetm = WF["wet"] if HAS_WATER else np.zeros((H * R, W * R), np.float32)
 cliffm = mask(wt.CLIFF + wt.FALL)
 bank = np.clip(blur(wetm, 6) * 2.2, 0, 1) * (1 - wetm)
-cave = mask("_#") + (mask("R") if any("_" in row for row in tiles) else 0)   # boulders sit on cave floor only underground
+UNDER = any("_" in row for row in tiles)
+cave = mask("_#") + (mask("R~-,") if UNDER else 0)   # underground, boulders and pools sit on cave floor
 # roads are worn, not swept: two wheel ruts, a darker damp edge, the odd puddle
 pb = blur(mask("="), 14)
 rut = np.exp(-((pb - 0.86) / 0.05) ** 2) * np.clip(1 - np.abs(blur(rng.random(pb.shape).astype(np.float32), 4) - 0.5) * 3, 0.3, 1)
