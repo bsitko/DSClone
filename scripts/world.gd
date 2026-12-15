@@ -42,6 +42,7 @@ var water_fx: Sprite2D      # moving water over the ground picture (see shaders/
 var water_clock := 0.0
 var scenery: Array = []        # [{sprite, rect}] pre-rendered pieces you can walk behind
 var see_through := ShaderMaterial.new()
+var see_through_prop := ShaderMaterial.new()   # props (a well's roof, a stall): only a faint spot, so they still read as in front
 var water_clock_manual := false   # tests step the water's clock themselves
 var cast: Node2D
 var entities: Node2D
@@ -428,7 +429,7 @@ func _spawn_entity_now(e: Dictionary) -> Node:
 				holder.position = Vector2(float(e.x), float(e.base_y))
 				holder.add_child(sp)
 				entities.add_child(holder)
-				scenery.append({"sprite": sp, "base": float(e.base_y),
+				scenery.append({"sprite": sp, "base": float(e.base_y), "prop": str(e.image).get_file().begins_with("decor_"),
 					"rect": Rect2(Vector2(float(e.x), float(e.y)), tex.get_size() * sp.scale)})
 				return holder
 		"warp", "trigger":
@@ -929,12 +930,17 @@ func _see_through() -> void:
 		return
 	var mid: Vector2 = player.global_position - Vector2(0, 16)
 	see_through.set_shader_parameter("hole", mid)
+	if see_through_prop.shader == null:
+		see_through_prop.shader = see_through.shader
+		see_through_prop.set_shader_parameter("min_alpha", 0.7)
+	see_through_prop.set_shader_parameter("hole", mid)
 	for s in scenery:
 		var sp: Sprite2D = s.sprite
 		if not is_instance_valid(sp):
 			continue
 		var front: bool = s.base > player.global_position.y and (s.rect as Rect2).grow(-4).has_point(mid)
-		sp.material = see_through if front else null
+		var prop: bool = s.get("prop", false)
+		sp.material = (see_through_prop if prop else see_through) if front else null
 
 ## Wading through a ford: rings spread round your legs and the water splashes as you go.
 var _wade_t := 0.0

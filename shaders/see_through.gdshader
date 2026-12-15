@@ -4,6 +4,7 @@ shader_type canvas_item;
 
 uniform vec2 hole;              // the player's middle, in world pixels
 uniform float radius = 30.0;
+uniform float min_alpha = 0.3;   // how clear the spot gets (props use a fainter spot than trees and houses)
 varying vec2 wpos;
 
 void vertex() {
@@ -13,6 +14,6 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	float d = length((wpos - hole) * vec2(1.0, 0.75));
-	c.a *= mix(0.3, 1.0, smoothstep(radius * 0.55, radius, d));
+	c.a *= mix(min_alpha, 1.0, smoothstep(radius * 0.55, radius, d));
 	COLOR = c;
 }
