@@ -339,9 +339,6 @@ def barrel(tx, ty, z=0.0):
     bx, by, _ = W_(tx, ty)
     prof = [(0.27, 0.0), (0.31, 0.15), (0.34, 0.4), (0.31, 0.65), (0.27, 0.8)]
     o = [lathe((bx, by, z), prof, M("staves"))]
-    for height, radius in ((0.12, 0.31), (0.68, 0.31)):
-        o.append(cyl((bx, by, z + height), radius, 0.065, M("iron"), verts=24))
-    o.append(cyl((bx + 0.12, by, z + 0.82), 0.048, 0.03, M("wood"), verts=10))
     for zz in (0.1, 0.7):
         bpy.ops.mesh.primitive_torus_add(location=(bx, by, z + zz), major_radius=0.3, minor_radius=0.018)
         o.append(assign(bpy.context.object, M("iron")))
@@ -800,6 +797,15 @@ DECOR = {
     "cart_wrecked": cart_wrecked, "sacks": sacks, "mail_sacks": sacks, "torch": torch, "campfire": campfire,
     "bones": bones, "crystal": crystal,
 }
+
+# The one list of pieces that are painted into the ground picture (things you walk on or past, and
+# things flat on the back wall) instead of being cut out as sprites. map3d.py uses it, and palette.py
+# copies it into toolkit/palette/palette.json ("flat"), where the Toolkit reads it.
+FLAT = {"stairs", "stairs_down", "trapdoor", "hatch", "bottles", "fountain", "guest_door", "wall_candle", "woven_runner"}
+# Pieces the Toolkit places as walk-through ("walk"): rugs, a stairwell, a candle on the wall.
+WALK = {"stairs_down", "woven_runner", "wall_candle"}
+# Pieces that cut a hole in an interior's floor where they stand.
+HOLES = {"stairs_down"}
 
 
 # ---------------------------------------------------------------- by the water

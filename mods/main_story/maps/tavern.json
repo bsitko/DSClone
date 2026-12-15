@@ -45,15 +45,15 @@
     {
      "type": "sprite",
      "image": "art/tavern/decor_2.png",
-     "x": 185.67,
-     "y": 10.67,
+     "x": 186.0,
+     "y": 9.0,
      "base_y": 89.6,
      "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_4.png",
-     "x": 413.33,
+     "x": 413.67,
      "y": 108.33,
      "base_y": 153.6,
      "scale": 0.33333
@@ -62,30 +62,30 @@
      "type": "sprite",
      "image": "art/tavern/decor_5.png",
      "x": 581.0,
-     "y": 159.0,
+     "y": 159.33,
      "base_y": 185.6,
      "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_6.png",
-     "x": 130.67,
-     "y": 177.33,
+     "x": 131.67,
+     "y": 178.33,
      "base_y": 217.6,
      "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_7.png",
-     "x": 291.0,
-     "y": 209.33,
+     "x": 290.67,
+     "y": 209.67,
      "base_y": 249.6,
      "scale": 0.33333
     },
     {
      "type": "decor",
      "walk": true,
-     "art": "hearth",
+     "art": "hearth_rough",
      "x": 6,
      "y": 2,
      "w": 3,
@@ -107,7 +107,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "bar_counter",
+     "art": "bar_counter_planked",
      "x": 13,
      "y": 4,
      "w": 5,
@@ -118,7 +118,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "trestle_table",
+     "art": "trestle_table_planked",
      "x": 4,
      "y": 6,
      "w": 3,
@@ -129,7 +129,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "trestle_table",
+     "art": "trestle_table_planked",
      "x": 9,
      "y": 7,
      "w": 3,
@@ -149,7 +149,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "barrel",
+     "art": "barrel_banded",
      "x": 18,
      "y": 5,
      "text": "A barrel of turnip ale. It's been tapped from the bottom, and not by Marla.",
@@ -233,21 +233,12 @@
     "fill": 0.06,
     "room_fill": 245,
     "exposure": 1.2,
-    "sun_dir": [
-     -0.52,
-     -0.85,
-     -0.49
-    ],
     "joinery": true
    },
    "spawns": {
     "start": [
      7,
      3
-    ],
-    "hatch": [
-     12,
-     6
     ],
     "door": [
      13,
@@ -304,7 +295,7 @@
     },
     {
      "type": "decor",
-     "art": "bed",
+     "art": "bed_draped",
      "x": 5,
      "y": 2,
      "w": 2,
@@ -347,7 +338,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "clothes_chest",
+     "art": "clothes_chest_strapped",
      "x": 14,
      "y": 3,
      "glint_y": 18,
@@ -377,7 +368,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "barrel",
+     "art": "barrel_banded",
      "x": 5,
      "y": 6,
      "text": "An empty ale barrel. Somebody, possibly you, has drawn a face on it.",
@@ -442,8 +433,8 @@
     {
      "type": "sprite",
      "image": "art/tavern_hall/decor_3.png",
-     "x": 263.67,
-     "y": 100.67,
+     "x": 259.0,
+     "y": 83.0,
      "base_y": 121.6,
      "scale": 0.33333
     },
@@ -499,27 +490,7 @@
      "y": 5,
      "walk": true,
      "glint": false,
-     "w": 4,
-     "baked": true
-    },
-    {
-     "type": "decor",
-     "art": "woven_runner",
-     "x": 8,
-     "y": 5,
-     "walk": true,
-     "glint": false,
-     "w": 4,
-     "baked": true
-    },
-    {
-     "type": "decor",
-     "art": "woven_runner",
-     "x": 12,
-     "y": 5,
-     "walk": true,
-     "glint": false,
-     "w": 4,
+     "w": 12,
      "baked": true
     },
     {

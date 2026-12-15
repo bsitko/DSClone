@@ -16,8 +16,15 @@
  "bar_counter": {
   "group": "Furniture",
   "h": 1,
+  "ox": -4,
+  "oy": -38,
+  "w": 5
+ },
+ "bar_counter_planked": {
+  "group": "Furniture",
+  "h": 1,
   "ox": -5,
-  "oy": -40,
+  "oy": -39,
   "w": 5
  },
  "barrel": {
@@ -27,7 +34,21 @@
   "oy": -1,
   "w": 1
  },
+ "barrel_banded": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 10,
+  "oy": -1,
+  "w": 1
+ },
  "bed": {
+  "group": "Furniture",
+  "h": 2,
+  "ox": -7,
+  "oy": -39,
+  "w": 2
+ },
+ "bed_draped": {
   "group": "Furniture",
   "h": 2,
   "ox": -7,
@@ -63,6 +84,7 @@
   "w": 1
  },
  "bottles": {
+  "flat": true,
   "group": "Furniture",
   "h": 1,
   "ox": 3,
@@ -149,8 +171,15 @@
  "clothes_chest": {
   "group": "Furniture",
   "h": 1,
+  "ox": 8,
+  "oy": 15,
+  "w": 1
+ },
+ "clothes_chest_strapped": {
+  "group": "Furniture",
+  "h": 1,
   "ox": 7,
-  "oy": 9,
+  "oy": 12,
   "w": 1
  },
  "crate": {
@@ -196,6 +225,7 @@
   "w": 1
  },
  "fountain": {
+  "flat": true,
   "group": "Props",
   "h": 3,
   "ox": -3,
@@ -203,6 +233,7 @@
   "w": 3
  },
  "guest_door": {
+  "flat": true,
   "group": "Furniture",
   "h": 1,
   "ox": -10,
@@ -210,6 +241,7 @@
   "w": 1
  },
  "hatch": {
+  "flat": true,
   "group": "Furniture",
   "h": 1,
   "ox": -4,
@@ -226,8 +258,15 @@
  "hearth": {
   "group": "Furniture",
   "h": 1,
-  "ox": -55,
-  "oy": -107,
+  "ox": -59,
+  "oy": -109,
+  "w": 3
+ },
+ "hearth_rough": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": -59,
+  "oy": -110,
   "w": 3
  },
  "house": {
@@ -268,8 +307,8 @@
  "leak_bucket": {
   "group": "Furniture",
   "h": 1,
-  "ox": 15,
-  "oy": 10,
+  "ox": -1,
+  "oy": -25,
   "w": 1
  },
  "log": {
@@ -378,6 +417,7 @@
   "w": 1
  },
  "stairs": {
+  "flat": true,
   "group": "Furniture",
   "h": 3,
   "ox": -4,
@@ -385,11 +425,13 @@
   "w": 2
  },
  "stairs_down": {
+  "flat": true,
   "group": "Furniture",
   "h": 2,
-  "ox": -1,
-  "oy": -37,
-  "w": 2
+  "ox": -6,
+  "oy": -45,
+  "w": 2,
+  "walk": true
  },
  "stall": {
   "group": "Props",
@@ -434,6 +476,7 @@
   "w": 1
  },
  "trapdoor": {
+  "flat": true,
   "group": "Furniture",
   "h": 1,
   "ox": 1,
@@ -464,8 +507,15 @@
  "trestle_table": {
   "group": "Furniture",
   "h": 1,
+  "ox": 6,
+  "oy": -28,
+  "w": 3
+ },
+ "trestle_table_planked": {
+  "group": "Furniture",
+  "h": 1,
   "ox": 5,
-  "oy": -29,
+  "oy": -28,
   "w": 3
  },
  "trough": {
@@ -483,11 +533,13 @@
   "w": 1
  },
  "wall_candle": {
+  "flat": true,
   "group": "Furniture",
   "h": 1,
-  "ox": 11,
-  "oy": -62,
-  "w": 1
+  "ox": 7,
+  "oy": -68,
+  "w": 1,
+  "walk": true
  },
  "waterwheel": {
   "group": "Nature",
@@ -504,10 +556,12 @@
   "w": 1
  },
  "woven_runner": {
+  "flat": true,
   "group": "Furniture",
   "h": 1,
   "ox": -1,
-  "oy": -3,
-  "w": 4
+  "oy": 2,
+  "w": 4,
+  "walk": true
  }
 }
