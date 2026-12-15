@@ -144,7 +144,8 @@
      "x": 15,
      "y": 6,
      "glint_y": 18,
-     "baked": true
+     "baked": true,
+     "text": "A stool. Still warm. Somebody left in a hurry without paying, and Marla is already looking at you."
     },
     {
      "type": "decor",
@@ -384,6 +385,14 @@
      "h": 1,
      "to": "tavern_hall",
      "spawn": "attic"
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "x": 10,
+     "y": 2,
+     "event": "attic_window",
+     "glint_y": 40
     }
    ],
    "backdrop": "art/tavern_attic/ground.jpg",
@@ -481,7 +490,7 @@
      "x": 8,
      "y": 4,
      "walk": true,
-     "glint": false,
+     "text": "A bucket under a drip. Marla says the roof's leaked ever since somebody sang through the attic window. She said it looking at you.",
      "baked": true
     },
     {

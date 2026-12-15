@@ -232,6 +232,8 @@ func _parse_one(lines: Array, i: int, steps: Array) -> int:
 			var tag := tags[k]
 			if tag in ["box", "bubble", "bubbles"]:
 				step["speech"] = "box" if tag == "box" else "bubble"
+			elif tag in ["aside", "thinks", "self"]:
+				step["aside"] = true   # Wren [aside]: talking to himself, shown in italics
 			elif tag == "at" and k + 1 < tags.size():
 				step["at"] = tags[k + 1]   # Marla [at hatch]: the bubble hangs over the hatch (she's downstairs)
 				k += 1

@@ -183,6 +183,7 @@ screen by their name or id, so `Meg:` finds "Meg Hedge" and `Granny:` finds "Gra
 | `speech default` | Back to the story's default |
 | `Marla [box]: text` / `Marla [bubble]: text` | Just this one line |
 | `Marla [at hatch]: text` | Hang the bubble over an arrival spot or a thing instead, with its tail pointing at it: a voice from downstairs, behind a door or off screen |
+| `Wren [aside]: text` | Said to oneself: the line is set in italics. Combine: `Wren [aside box]:` |
 | `Woman [isolde]: text` | Put the bubble over the person with that id, when the name on the line isn't theirs (a stranger, a disguise, a nickname). Combine: `Woman [isolde box]:` |
 
 A bubble holds about three lines (roughly 120 characters). A longer line goes over several bubble pages:

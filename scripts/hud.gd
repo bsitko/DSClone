@@ -326,6 +326,10 @@ func _on_line(speaker: String, text: String, opts: Array) -> void:
 	dlg.visible = true
 	dlg_name.text = speaker
 	dlg_text.text = text.replace(" | ", " ").replace("|", " ")
+	if Game.line_aside:
+		dlg_text.add_theme_font_override("normal_font", preload("res://fonts/italic.tres"))
+	else:
+		dlg_text.remove_theme_font_override("normal_font")
 	full_chars = dlg_text.text.length()
 	typing = dlg_text
 	typing.visible_characters = 0 if text != "" else -1
@@ -336,7 +340,7 @@ func _show_page() -> void:
 	var t: String = pages[page_i]
 	var last := page_i >= pages.size() - 1
 	dlg.visible = last and not choices.is_empty()
-	bubble.show_line(page_speaker, t, page_who)
+	bubble.show_line(page_speaker, t, page_who, Game.line_aside)
 	bubble.more = not last
 	if page_i > 0:
 		bubble._pop = 1.0   # the next page of the same bubble: no pop-in
@@ -525,8 +529,8 @@ func show_death() -> void:
 	menu_list.add_child(_label(Vector2.ZERO, "Wren's rounds end here. Everything since your last save is lost.", 11))
 	menu_foot.text = "[E] Load your last save"
 
-func _row(text: String, action = null, enabled := true) -> Dictionary:
-	return {"text": text, "action": action, "enabled": enabled}
+func _row(text: String, action = null, enabled := true, style := "") -> Dictionary:
+	return {"text": text, "action": action, "enabled": enabled, "style": style}
 
 func _rebuild_menu() -> void:
 	menu_rows = []
@@ -564,16 +568,20 @@ func _rebuild_menu() -> void:
 		"quests":
 			menu_title.text = "Journal"
 			foot = "[Esc] close" if Game.journal.is_empty() else "[Up/Down] choose   [E] read   [Esc] close"
+			# open jobs first, each with what to do next under it; finished ones after, faded
 			for id in Game.quests:
 				var q: Dictionary = Mods.data.quests.get(id, {})
 				var st: Dictionary = Game.quests[id]
 				if st.done:
-					menu_rows.append(_row("[done] " + q.get("name", id), null, false))
-				else:
-					var stages: Array = q.get("stages", [])
-					var line: String = stages[int(st.stage)] if int(st.stage) < stages.size() else ""
-					menu_rows.append(_row(q.get("name", id), null, false))
-					menu_rows.append(_row("      " + line, null, false))
+					continue
+				var stages: Array = q.get("stages", [])
+				var line: String = stages[int(st.stage)] if int(st.stage) < stages.size() else ""
+				menu_rows.append(_row(q.get("name", id), null, false, "quest"))
+				if line != "":
+					menu_rows.append(_row(line, null, false, "step"))
+			for id in Game.quests:
+				if Game.quests[id].done:
+					menu_rows.append(_row(Mods.data.quests.get(id, {}).get("name", id) + "  (done)", null, false, "done"))
 			if Game.quests.is_empty():
 				menu_rows.append(_row("Nothing yet. Talk to people!", null, false))
 			if not Game.journal.is_empty():
@@ -614,8 +622,37 @@ func _rebuild_menu() -> void:
 	for i in menu_rows.size():
 		var r: Dictionary = menu_rows[i]
 		var l := _label(Vector2.ZERO, ("> " if i == menu_i and r.action != null else "  ") + r.text, 10)
+		# long lines wrap inside the page instead of running off it
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = menu.size.x - 28.0
 		var col := Color("2b1f1a")
-		if r.action == null:
+		match r.get("style", ""):
+			"quest":   # a job's name: dark, a touch bigger, with a little air above it
+				l.text = r.text
+				l.add_theme_font_size_override("font_size", 11)
+				l.add_theme_color_override("font_color", Color("2b1f1a"))
+				if menu_list.get_child_count() > 0:
+					var gap := Control.new()
+					gap.custom_minimum_size.y = 3
+					menu_list.add_child(gap)
+				menu_list.add_child(l)
+				continue
+			"step":    # what to do next, under its job: indented as a block, so wrapped lines line up
+				var box := MarginContainer.new()
+				box.add_theme_constant_override("margin_left", 14)
+				l.text = r.text
+				l.custom_minimum_size.x = menu.size.x - 42.0
+				l.add_theme_font_override("font", preload("res://fonts/italic.tres"))
+				l.add_theme_color_override("font_color", Color("6e4527"))
+				box.add_child(l)
+				menu_list.add_child(box)
+				continue
+			"done":
+				l.text = r.text
+				l.add_theme_color_override("font_color", Color("a08a70"))
+				menu_list.add_child(l)
+				continue
+		if r.action == null and r.get("style", "") != "quest":
 			col = Color("6e4527")
 		elif not r.enabled:
 			col = Color("a08a70")

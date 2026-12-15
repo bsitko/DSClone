@@ -37,6 +37,7 @@ var in_cutscene := false          # a script ran `cutscene`: letterbox on, Wren 
 var speech_scene := ""            # `speech bubbles` / `speech box` in the running script ("" = the story's default)
 var line_speech := ""             # the line on show: "box" or "bubble" if the line asked for one ("Name [box]: ...")
 var line_as := ""                 # the line on show: the id of the person to put its bubble over, if it named one
+var line_aside := false            # the line on show is said to oneself ("Wren [aside]: ..."): italics
 var line_at := ""                 # the line on show: a spot or thing to hang its bubble over ("Marla [at hatch]: ...")
 var talker = null                 # the person Wren pressed E on, while their conversation runs
 var _waiting := false             # a script is paused on a cut scene step (someone walking, a wait, a fade)
@@ -500,6 +501,7 @@ func _continue() -> void:
 				line_speech = str(step.get("speech", ""))
 				line_as = str(step.get("as", ""))
 				line_at = str(step.get("at", ""))
+				line_aside = bool(step.get("aside", false))
 				_choices = []
 				if frame[1] < frame[0].size() and frame[0][frame[1]].t == "choice":
 					_choices = _visible(frame[0][frame[1]].options)
@@ -514,6 +516,7 @@ func _continue() -> void:
 				line_speech = ""
 				line_as = ""
 				line_at = ""
+				line_aside = false
 				in_dialogue = true
 				dialogue_show.emit("", "", _choices.map(func(c): return c.text))
 				return

@@ -991,7 +991,8 @@ def stairs_down(tx, ty, w=2, h=2):
     tread = w / n
     dark = tex_mat("well_wall", "#3a2e22", "#16110c", rough=0.69, scale=12, grain='Z', bump=0.5)
     # lamplight coming up the stairs from the taproom below, so the steps read in the dark well
-    _light('POINT', (x0 + 0.35, yc, -1.05), 45.0, (1.0, 0.62, 0.3), 0.25, name="stairglow")
+    _light('POINT', (x0 + 0.35, yc, -1.05), 140.0, (1.0, 0.62, 0.3), 0.25, name="stairglow")
+    _light('POINT', (x0 + w * 0.6, yc, -0.35), 40.0, (1.0, 0.7, 0.4), 0.3, name="stairglow_top")   # spill on the upper steps
     for i in range(n):                               # step 0 at the east edge, just below the floor
         top = 0.045 - rise * (i + 1)
         xs = x0 + w - tread * (i + 0.5)

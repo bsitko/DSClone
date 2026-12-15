@@ -65,8 +65,8 @@ on start
     > Wren Pickett wakes upstairs at the Tipsy Turnip with a head like a kicked bucket.
     fade in 2
     > The other half of the bed is empty. So is his purse.
-    Wren: If they are going to steal from me, I really need to remember their names.
-    Wren: Lovely girl.. I think. Took my last three coppers and, somehow, my boot?
+    Wren [aside]: If they are going to steal from me, I really need to remember their names.
+    Wren [aside]: Lovely girl.. I think. Took my last three coppers and, somehow, my boot?
     walk wren to chamber_pot
     > He finds the boot in the chamber pot. It's going to be that kind of day.
     Marla [at door]: WREN PICKETT! Get down here! That room isn't paying for itself!
@@ -174,9 +174,13 @@ add jobs
 > She ties it in her hair before you've reached the door. She thinks you didn't see.
 
 # Marla's attic: not Wren's room, whatever he tells women.
+on attic_window
+    > One shutter hangs by a single hinge. There's a smear of turnip ale on the sill, and a cold draught.
+    Wren [aside]: I remember a song. Something about a goose. ...And then a lot of glass.
+
 on attic_chest
     > Marla's chest. Spare blankets, a bent candlestick, and a jar marked "WREN", stuffed with IOUs in your own handwriting.
-    Wren: She kept them. All of them. That's either love or evidence.
+    Wren [aside]: She kept them. All of them. That's either love or evidence.
 
 # Wren's things live where he does: a corner of Farmer Wat's hay barn. Pip naps in the same hay.
 on wren_chest
@@ -188,7 +192,7 @@ on wren_chest
             > And at the bottom, folded small, the notice. The paper that took the farm.
             * Take it with you.
                 give item farm_notice
-                Wren: Don't know why I keep it. Something to hate that fits in a pocket.
+                Wren [aside]: Don't know why I keep it. Something to hate that fits in a pocket.
             * Leave it at the bottom, where it belongs.
                 > You leave it. It'll keep. It always does.
         if not has cecily_letter
@@ -198,7 +202,7 @@ on wren_chest
                 set knows_cecily
                 play scene the_stile
             * Leave it where it is.
-                Wren: Some letters you read once. Some you read as far as "sorry" and stop.
+                Wren [aside]: Some letters you read once. Some you read as far as "sorry" and stop.
 
 # A short flashback, all narration in the dark, the first time Wren picks up Cecily's letter.
 on the_stile
@@ -211,11 +215,11 @@ on the_stile
     > That night Cecily's little brother brought a letter over the stile. Wren read as far as "sorry". Then he walked to the Tipsy Turnip.
     > He has more or less been there since.
     fade in 1
-    Wren: Even the ox married up.
+    Wren [aside]: Even the ox married up.
 
 on well
     if quest tab stage 0 and has bucket
-        Wren: Bucket's already full. The trough's by the tavern. Walk, Wren. You can do it.
+        Wren [aside]: Bucket's already full. The trough's by the tavern. Walk, Wren. You can do it.
     else if quest tab stage 0
         play sound splash
         > You crank up a bucket of water. It's heavier than it looks. Everything is, this morning.
@@ -230,7 +234,7 @@ on trough
         add buckets
         if buckets >= 3
             > Third bucket. Your arms have filed a complaint.
-            Wren: That's the lot. Who needs that much water? Nobody in this village washes.
+            Wren [aside]: That's the lot. Who needs that much water? Nobody in this village washes.
             Marla: (from the tavern) WREN! The rats you said you'd see to last WEEK are coming up out of the cellar!
             quest tab stage 1
             notify Press Space to swing your fists. Rats bite back, so keep moving.
@@ -354,7 +358,7 @@ on charcoal_pile
         > You heave a sack of charcoal onto your shoulder. Your shirt was nearly clean. Was.
         give item charcoal
     else if has charcoal
-        Wren: One sack at a time. I'm a man, not a mule. Close, but no.
+        Wren [aside]: One sack at a time. I'm a man, not a mule. Close, but no.
     else
         > Crates of charcoal, waiting for the forge.
 
@@ -463,7 +467,7 @@ on granny_chest
             > At the bottom, in a different hand: "Found this in his coat the week we wed. Kept him anyway. Mab."
 
 on found_pan
-    Wren: A frying pan. Buried. By a man who had a thing with Old Nell. Mossbury, you're a wonder.
+    Wren [aside]: A frying pan. Buried. By a man who had a thing with Old Nell. Mossbury, you're a wonder.
 
 # ------------------------------------------------------------ Tam and the frog
 
@@ -508,7 +512,7 @@ on frog
     if frog_tries >= 3
         > Third try. You stop chasing. You sit at the edge of the pond and wait.
         > After a while, Sir Hops hops right onto your boot.
-        Wren: Patience. Who knew.
+        Wren [aside]: Patience. Who knew.
         Tam: You caught him! Nobody ever catches him!
         * Give Tam the frog. And the bet.
             add kindness
@@ -581,9 +585,9 @@ on goat
         > The goat looks at you. You look at the goat. The thatch gives way.
         > You land in Nell's washing.
         Nell: Not the good sheets!
-        Wren: Right. New plan. A plan with no falling.
+        Wren [aside]: Right. New plan. A plan with no falling.
     else
-        Wren: Not climbing again. Need something a goat wants more than standing on a roof.
+        Wren [aside]: Not climbing again. Need something a goat wants more than standing on a roof.
 
 on goat_pet
     > Butterball butts your knee, friendly as you like, and checks your pockets for cabbage.
@@ -834,8 +838,8 @@ on courier_rides_in
     walk rook to road_south
     set rook_gone
     time afternoon
-    Wren: Silver in his purse, nowhere to be all morning, and now he's off after a royal rider on foot. Odd.
-    Wren: ...None of my business. Nothing ever is.
+    Wren [aside]: Silver in his purse, nowhere to be all morning, and now he's off after a royal rider on foot. Odd.
+    Wren [aside]: ...None of my business. Nothing ever is.
 
 on courier_alive
     Kit [courier]: Can't stop. Royal post.
@@ -963,7 +967,7 @@ on kill goblin
     if flag cart_found and cart_goblins >= 3 and not flag goblins_gone
         set goblins_gone
         Wren: Ha. HA. I won. I actually won a fight. Somebody write that down.
-        Wren: ...Somebody being me. Gods, my hands are shaking.
+        Wren [aside]: ...Somebody being me. Gods, my hands are shaking.
         play scene meg_in_the_holly
 
 # Somebody has been hiding in the holly since noon. She's Lady Isolde, the Queen's sister, though
@@ -1091,8 +1095,8 @@ on meg_slips_away
     > When you turn round, Meg Hedge is gone. Only the holly, a thread of grey wool, and a handkerchief in the mud.
     give item fine_handkerchief
     > Good linen, with a letter stitched in the corner in blue silk. You can't read embroidery. You can barely read writing.
-    Wren: A dead courier, a royal letter, a pig, and a woman who lies for fun. Best day I've had in three years.
-    Wren: And I STILL haven't been paid for the pig.
+    Wren [aside]: A dead courier, a royal letter, a pig, and a woman who lies for fun. Best day I've had in three years.
+    Wren [aside]: And I STILL haven't been paid for the pig.
     complete quest pig
     set chapter1_done
     notify Chapter 1 complete. Chapter 2, The Road, is being written.
@@ -1125,8 +1129,8 @@ on kill knight
     > Grubnak drops a scrap of good paper, folded small, with a neat hand on it.
     give item torn_note
     Wren: "Half now. Half when the letter is in my hand. Leave nobody talking. R."
-    Wren: Somebody paid goblins to rob the Queen's post. And somebody else made sure the courier didn't talk.
-    Wren: I really, really should have stayed in bed.
+    Wren [aside]: Somebody paid goblins to rob the Queen's post. And somebody else made sure the courier didn't talk.
+    Wren [aside]: I really, really should have stayed in bed.
 
 # Bill's test scene, switched off for now: it showed "You look around." every single time Wren came
 # into the tavern (and got in the way of Marla's first line). Take the #s off to bring it back.

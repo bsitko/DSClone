@@ -355,8 +355,8 @@ func _check_names(text: String, q) -> Array:
 					out.append([i, "'%s' isn't an arrival spot, a person or a thing on any map ([at …] hangs the bubble over one)." % where])
 				k += 2
 				continue
-			if not t in ["box", "bubble", "bubbles"] and not ids.has(t):
-				out.append([i, "Nobody on any map has the id '%s' (write [box], [bubble], [at a spot], or a person's id)." % t])
+			if not t in ["box", "bubble", "bubbles", "aside", "thinks", "self"] and not ids.has(t):
+				out.append([i, "Nobody on any map has the id '%s' (write [box], [bubble], [aside], [at a spot], or a person's id)." % t])
 			k += 1
 	out.sort_custom(func(a, b): return a[0] < b[0])
 	return out

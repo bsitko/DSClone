@@ -94,8 +94,15 @@ func set_name_font(f: Font) -> void:
 	if f:
 		name_label.add_theme_font_override("font", f)
 
-func show_line(speaker: String, text: String, who: Node2D) -> void:
+## Lines said to oneself ("Wren [aside]: ...") are set in italics.
+var italic: Font = preload("res://fonts/italic.tres")
+var upright: Font = null
+
+func show_line(speaker: String, text: String, who: Node2D, aside := false) -> void:
 	target = who
+	if upright == null:
+		upright = label.get_theme_font("font")
+	label.add_theme_font_override("font", italic if aside else upright)
 	name_label.text = speaker
 	label.text = text
 	label.visible_characters = 0
