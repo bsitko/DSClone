@@ -28,12 +28,13 @@ ONLY = set(args[1:])
 os.makedirs(OUT, exist_ok=True)
 
 # footprint (w, h) in tiles for things that are bigger than one tile
-SIZE = {"hearth": (3, 1), "bar_counter": (5, 1), "shelves": (5, 1), "trestle_table": (3, 1), "stairs": (2, 3),
+SIZE = {"woven_runner": (4, 1), "stairs_down": (2, 2), "hearth": (3, 1), "bar_counter": (5, 1), "shelves": (5, 1), "trestle_table": (3, 1), "stairs": (2, 3),
         "bed": (2, 2), "trough": (2, 1), "pigeonholes": (4, 1), "post_counter": (4, 1), "loom": (2, 1),
         "stall": (2, 1), "waterwheel": (2, 2), "cave_mouth": (3, 2), "cart": (2, 1), "laundry": (2, 1), "cart_wrecked": (2, 1), "house": (6, 3),
         "house_shop": (4, 3), "castle_wall": (3, 1), "castle_tower": (2, 2), "castle_gate": (4, 1), "fountain": (3, 3)}
-SIZED = {"hearth", "bar_counter", "shelves", "trestle_table", "stairs", "bed", "trough", "pigeonholes", "post_counter", "loom"}
-INDOOR = {"hearth", "bar_counter", "shelves", "trestle_table", "stool", "stairs", "bed",
+SIZED = {"woven_runner", "stairs_down", "hearth", "bar_counter", "shelves", "trestle_table", "stairs", "bed", "trough", "pigeonholes", "post_counter", "loom"}
+INDOOR = {"guest_door", "wall_candle", "leak_bucket", "woven_runner", "stairs_down",
+          "hearth", "bar_counter", "shelves", "trestle_table", "stool", "stairs", "bed",
           "chamber_pot", "bottles", "trapdoor", "hatch", "clothes_chest", "trough", "pigeonholes", "post_counter",
           "turnips", "loom", "portrait", "soup_pot"}
 
@@ -81,7 +82,7 @@ def build(name):
         return kit.DECOR[name](AX + 0.5, AY + 0.75)
     kw = {}
     if name in SIZED:
-        kw = {"w": SIZE[name][0]} if name not in ("stairs", "bed") else {"w": SIZE[name][0], "h": SIZE[name][1]}
+        kw = {"w": SIZE[name][0]} if name not in ("stairs", "stairs_down", "bed") else {"w": SIZE[name][0], "h": SIZE[name][1]}
     return kit.DECOR[name](AX + 0.5, AY + 0.75, **kw)
 
 

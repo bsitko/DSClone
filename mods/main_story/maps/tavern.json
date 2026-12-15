@@ -11,7 +11,10 @@
     "windows": [
      4,
      11
-    ]
+    ],
+    "room_fill": 180,
+    "exposure": 1.0,
+    "joinery": true
    },
    "spawns": {
     "door": [
@@ -43,15 +46,15 @@
      "type": "sprite",
      "image": "art/tavern/decor_2.png",
      "x": 185.67,
-     "y": 9.67,
+     "y": 10.67,
      "base_y": 89.6,
      "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_4.png",
-     "x": 414.0,
-     "y": 109.0,
+     "x": 413.33,
+     "y": 108.33,
      "base_y": 153.6,
      "scale": 0.33333
     },
@@ -59,15 +62,15 @@
      "type": "sprite",
      "image": "art/tavern/decor_5.png",
      "x": 581.0,
-     "y": 159.33,
+     "y": 159.0,
      "base_y": 185.6,
      "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_6.png",
-     "x": 131.0,
-     "y": 178.33,
+     "x": 130.67,
+     "y": 177.33,
      "base_y": 217.6,
      "scale": 0.33333
     },
@@ -75,7 +78,7 @@
      "type": "sprite",
      "image": "art/tavern/decor_7.png",
      "x": 291.0,
-     "y": 210.33,
+     "y": 209.33,
      "base_y": 249.6,
      "scale": 0.33333
     },
@@ -180,8 +183,8 @@
      "y": 2,
      "w": 2,
      "h": 1,
-     "to": "tavern_attic",
-     "spawn": "hatch"
+     "to": "tavern_hall",
+     "spawn": "stairs"
     },
     {
      "type": "warp",
@@ -227,9 +230,15 @@
      10
     ],
     "sun": 10.0,
-    "fill": 0.04,
-    "room_fill": 220.0,
-    "exposure": 1.2
+    "fill": 0.06,
+    "room_fill": 245,
+    "exposure": 1.2,
+    "sun_dir": [
+     -0.52,
+     -0.85,
+     -0.49
+    ],
+    "joinery": true
    },
    "spawns": {
     "start": [
@@ -238,6 +247,10 @@
     ],
     "hatch": [
      12,
+     6
+    ],
+    "door": [
+     13,
      6
     ]
    },
@@ -253,7 +266,7 @@
     "XXXXX..........XXXXX",
     "XXXXXo.........XXXXX",
     "XXXXX..........XXXXX",
-    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXdXXXXXX",
     "XXXXXXXXXXXXXXXXXXXX"
    ],
    "entities": [
@@ -372,26 +385,174 @@
      "baked": true
     },
     {
-     "type": "decor",
-     "art": "hatch",
+     "type": "warp",
      "x": 13,
-     "y": 7,
+     "y": 8,
+     "w": 1,
+     "h": 1,
+     "to": "tavern_hall",
+     "spawn": "attic"
+    }
+   ],
+   "backdrop": "art/tavern_attic/ground.jpg",
+   "actor_tint": "c4b096"
+  },
+  "tavern_hall": {
+   "name": "The Tipsy Turnip, upstairs",
+   "ambient": "fff1dc",
+   "actor_tint": "d8c4a8",
+   "music": "",
+   "ambience": "",
+   "interior": {
+    "wall_h": 2.5,
+    "walls": "plaster",
+    "windows": [
+     10
+    ],
+    "room_fill": 195,
+    "exposure": 1.05,
+    "joinery": true
+   },
+   "spawns": {
+    "attic": [
+     15,
+     4
+    ],
+    "stairs": [
+     4,
+     5
+    ]
+   },
+   "screens": {
+    "0,0": "turnip_hall"
+   },
+   "tiles": [
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XX....o.o....o....XX",
+    "XX................XX",
+    "XXss..............XX",
+    "XXss..............XX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX"
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/tavern_hall/decor_3.png",
+     "x": 263.67,
+     "y": 100.67,
+     "base_y": 121.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "decor",
+     "art": "guest_door",
+     "x": 6,
+     "y": 3,
      "walk": true,
      "glint": false,
      "baked": true
     },
     {
-     "type": "warp",
+     "type": "decor",
+     "art": "guest_door",
      "x": 13,
-     "y": 7,
+     "y": 3,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "guest_door",
+     "x": 15,
+     "y": 3,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "wall_candle",
+     "x": 16,
+     "y": 3,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "leak_bucket",
+     "x": 8,
+     "y": 3,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "woven_runner",
+     "x": 4,
+     "y": 5,
+     "walk": true,
+     "glint": false,
+     "w": 4,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "woven_runner",
+     "x": 8,
+     "y": 5,
+     "walk": true,
+     "glint": false,
+     "w": 4,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "woven_runner",
+     "x": 12,
+     "y": 5,
+     "walk": true,
+     "glint": false,
+     "w": 4,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "stairs_down",
+     "x": 2,
+     "y": 5,
+     "walk": true,
+     "glint": false,
+     "w": 2,
+     "h": 2,
+     "baked": true
+    },
+    {
+     "type": "warp",
+     "x": 15,
+     "y": 3,
      "w": 1,
+     "h": 1,
+     "to": "tavern_attic",
+     "spawn": "door"
+    },
+    {
+     "type": "warp",
+     "x": 2,
+     "y": 6,
+     "w": 2,
      "h": 1,
      "to": "tavern",
      "spawn": "stairs"
     }
    ],
-   "backdrop": "art/tavern_attic/ground.jpg",
-   "actor_tint": "c4b096"
+   "backdrop": "art/tavern_hall/ground.jpg"
   }
  }
 }

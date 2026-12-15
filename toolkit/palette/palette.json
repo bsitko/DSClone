@@ -16,8 +16,8 @@
  "bar_counter": {
   "group": "Furniture",
   "h": 1,
-  "ox": -4,
-  "oy": -38,
+  "ox": -5,
+  "oy": -40,
   "w": 5
  },
  "barrel": {
@@ -149,8 +149,8 @@
  "clothes_chest": {
   "group": "Furniture",
   "h": 1,
-  "ox": 8,
-  "oy": 15,
+  "ox": 7,
+  "oy": 9,
   "w": 1
  },
  "crate": {
@@ -202,6 +202,13 @@
   "oy": -3,
   "w": 3
  },
+ "guest_door": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": -10,
+  "oy": -91,
+  "w": 1
+ },
  "hatch": {
   "group": "Furniture",
   "h": 1,
@@ -219,8 +226,8 @@
  "hearth": {
   "group": "Furniture",
   "h": 1,
-  "ox": -59,
-  "oy": -109,
+  "ox": -55,
+  "oy": -107,
   "w": 3
  },
  "house": {
@@ -257,6 +264,13 @@
   "ox": -29,
   "oy": -36,
   "w": 2
+ },
+ "leak_bucket": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 15,
+  "oy": 10,
+  "w": 1
  },
  "log": {
   "group": "Nature",
@@ -370,6 +384,13 @@
   "oy": -153,
   "w": 2
  },
+ "stairs_down": {
+  "group": "Furniture",
+  "h": 2,
+  "ox": -1,
+  "oy": -37,
+  "w": 2
+ },
  "stall": {
   "group": "Props",
   "h": 1,
@@ -443,8 +464,8 @@
  "trestle_table": {
   "group": "Furniture",
   "h": 1,
-  "ox": 6,
-  "oy": -28,
+  "ox": 5,
+  "oy": -29,
   "w": 3
  },
  "trough": {
@@ -461,6 +482,13 @@
   "oy": 10,
   "w": 1
  },
+ "wall_candle": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": 11,
+  "oy": -62,
+  "w": 1
+ },
  "waterwheel": {
   "group": "Nature",
   "h": 2,
@@ -474,5 +502,12 @@
   "ox": -44,
   "oy": -135,
   "w": 1
+ },
+ "woven_runner": {
+  "group": "Furniture",
+  "h": 1,
+  "ox": -1,
+  "oy": -3,
+  "w": 4
  }
 }

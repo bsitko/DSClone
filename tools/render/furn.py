@@ -160,6 +160,11 @@ def room(tiles, cfg):
                 parts.append(box((cx, fy - 0.04, wh - 0.1), (1.02, 0.1, 0.2), M("beam")))   # wall plate
                 if x % 3 == 0 and not STONE:
                     parts.append(box((cx - 0.45, fy - 0.05, wh / 2), (0.16, 0.1, wh), M("beam")))   # timber post
+                    if cfg.get("joinery"):
+                        parts.append(bevel(box((cx - 0.45, fy - 0.09, wh - 0.28),
+                                               (0.36, 0.21, 0.2), M("oak")), 0.025))
+                        parts.append(limb((cx - 0.45, fy - 0.11, wh - 0.85),
+                                          (cx + 0.23, fy - 0.11, wh - 0.14), 0.08, 0.08, M("beam")))
                 if x % 6 == 1 and not STONE:
                     parts.append(limb((cx - 0.4, fy - 0.04, 0.3), (cx + 0.6, fy - 0.04, wh - 0.3), 0.06, 0.06, M("beam")))  # brace
             if south_open:
@@ -218,9 +223,14 @@ def hearth(tx, ty, w=3):
     by += 0.15
     o = []
     hs = mats["hearthstone"]
-    o.append(bevel(box((bx - w / 2 + 0.3, by, 1.3), (0.6, 0.8, 2.6), hs), 0.05))
-    o.append(bevel(box((bx + w / 2 - 0.3, by, 1.3), (0.6, 0.8, 2.6), hs), 0.05))
-    o.append(bevel(box((bx, by, 1.9), (w, 0.8, 0.5), hs), 0.05))
+    for side in (-1, 1):
+        for course in range(6):
+            width = 0.62 + 0.07 * ((course + side) % 3)
+            x = bx + side * (w - width) / 2
+            o.append(bevel(box((x, by, (course + 0.5) * 0.42),
+                               (width, 0.79 + 0.04 * (course % 2), 0.41), hs), 0.045))
+    o.append(bevel(box((bx, by, 1.92), (w - 1.26, 0.81, 0.47), hs), 0.045))
+    o.append(bevel(box((bx, by, 2.36), (w - 1.26, 0.74, 0.38), hs), 0.04))
     o.append(box((bx, by - 0.38, 1.66), (w + 0.2, 0.2, 0.12), M("beam")))   # mantel
     o.append(box((bx, by + 0.3, 0.9), (w - 1.2, 0.2, 1.8), mats["soot"]))
     o.append(bevel(box((bx, by - 0.1, 0.06), (w + 0.4, 1.2, 0.12), hs), 0.03))
@@ -237,11 +247,19 @@ def hearth(tx, ty, w=3):
     return o
 
 
+def oak_top(x, y, z, width, depth):
+    boards = _mats()["plank"]
+    return [bevel(box((x, y + i * depth / 3, z), (width, depth / 3 - 0.012, 0.09),
+                      boards[i + 1]), 0.014) for i in (-1, 0, 1)]
+
+
 def bar_counter(tx, ty, w=5):
     mats = _mats()
     bx, by, _ = _center(tx, ty, w)
     o = [bevel(box((bx, by, 0.55), (w, 0.6, 1.1), M("wood")), 0.03)]
-    o.append(bevel(box((bx, by + 0.02, 1.13), (w + 0.1, 0.75, 0.07), M("oak")), 0.02))
+    o.extend(oak_top(bx, by, 1.125, w + 0.14, 0.82))
+    for z in (0.16, 0.98):
+        o.append(bevel(box((bx, by - 0.34, z), (w + 0.08, 0.1, 0.12), M("oak")), 0.018))
     for k in range(int(w) + 1):
         o.append(box((bx - w / 2 + k * w / int(w), by - 0.31, 0.55), (0.08, 0.04, 1.1), M("beam")))
     r = random.Random(int(tx * 7 + ty))
@@ -297,13 +315,14 @@ def trestle_table(tx, ty, w=3):
     """A long rough table with a bench on each side, cups, a trencher of bread, a candle stub."""
     mats = _mats()
     bx, by, _ = _center(tx, ty, w)
-    o = [bevel(box((bx, by, 0.76), (w - 0.2, 0.9, 0.08), M("oak")), 0.02)]
+    o = oak_top(bx, by, 0.755, w - 0.2, 0.9)
     for sx in (-1, 1):
         o.append(box((bx + sx * (w / 2 - 0.45), by, 0.37), (0.1, 0.7, 0.74), M("oak")))
         o.append(box((bx + sx * (w / 2 - 0.45), by, 0.06), (0.14, 0.85, 0.1), M("oak")))
     o.append(box((bx, by, 0.2), (w - 0.9, 0.08, 0.08), M("oak")))
     for sy in (-1, 1):   # benches
-        o.append(bevel(box((bx, by + sy * 0.72, 0.42), (w - 0.4, 0.3, 0.06), M("oak")), 0.02))
+        o.append(bevel(box((bx, by + sy * 0.72, 0.42), (w - 0.4, 0.31, 0.1), mats["plank"][2]), 0.02))
+        o.append(box((bx, by + sy * 0.72, 0.22), (w - 0.85, 0.08, 0.09), M("beam")))
         for sx in (-1, 1):
             o.append(box((bx + sx * (w / 2 - 0.5), by + sy * 0.72, 0.2), (0.07, 0.26, 0.4), M("oak")))
     r = random.Random(int(tx * 5 + ty * 3))
@@ -365,13 +384,35 @@ def bed(tx, ty, w=2, h=2, slept=True):
     o.append(box((bx, by + L / 2 - 0.04, 0.6), (Wd, 0.06, 0.4), M("oak")))   # headboard
     o.append(bevel(box((bx, by, 0.4), (Wd - 0.08, L - 0.1, 0.18), mats["linen"]), 0.07))
     o.append(ball((bx, by + L / 2 - 0.3, 0.55), 0.2, mats["linen"], scale=(1.4, 0.8, 0.45), subdiv=2, displace=0.03, seed=3))
+    o.append(bevel(box((bx, by + L / 2 - 0.04, 0.84), (Wd + 0.1, 0.15, 0.1), M("beam")), 0.025))
+    for sx in (-1, 1):
+        o.append(bevel(box((bx + sx * Wd / 2, by, 0.3), (0.09, L, 0.19), M("oak")), 0.02))
     # blanket: lumpy, crooked, dragged off one side
-    bl = box((bx + 0.04, by - 0.2, 0.52), (Wd + 0.02, L * 0.62, 0.1), mats["wool"], rot=(0, 0, 0.06))
-    sd = bl.modifiers.new("sub", 'SUBSURF'); sd.subdivision_type = 'SIMPLE'; sd.levels = sd.render_levels = 4
-    tex = bpy.data.textures.new("rumple", 'CLOUDS'); tex.noise_scale = 0.25
-    dm = bl.modifiers.new("rumple", 'DISPLACE'); dm.texture = tex; dm.strength = 0.12
+    # A continuous quilt surface curls over the right rail. Gather the top
+    # edge diagonally and turn back a narrow band of the linen lining.
+    verts, faces = [], []
+    for row in range(25):
+        v = row / 24
+        for col in range(33):
+            u = col / 32
+            x = bx + Wd * (min(u, 0.78) / 0.78 - 0.46) + 0.04 * math.sin(9*v)
+            y = by + L * (-0.44 + v * (0.81 - 0.2*u)) + 0.04 * math.cos(12*u)
+            z = 0.59 + 0.045 * math.sin(19*u + 7*v) + 0.026 * math.sin(24*v - 5*u)
+            z += 0.09 * math.exp(-((v - 0.9) / 0.06)**2)
+            verts.append((x, y, z - max(0, u - 0.78) * 1.9))
+            if row and col:
+                i = len(verts) - 1
+                faces.append((i-34, i-33, i, i-1))
+    mesh = bpy.data.meshes.new("Coverlet")
+    mesh.from_pydata(verts, [], faces)
+    bl = bpy.data.objects.new("Coverlet", mesh)
+    bpy.context.collection.objects.link(bl)
+    mesh.materials.append(mats["wool"])
+    mesh.materials.append(mats["linen"])
+    for face in mesh.polygons:
+        face.material_index = int(face.index >= 22 * 32)
+    bl.modifiers.new("Hem", 'SOLIDIFY').thickness = 0.035
     o.append(smooth(bl))
-    o.append(box((bx + Wd / 2 + 0.05, by - 0.35, 0.28), (0.06, 0.7, 0.5), mats["wool"], rot=(0, 0.2, 0.05)))
     if slept:
         o.append(ball((bx - Wd / 2 - 0.3, by - L / 2 + 0.2, 0.08), 0.12, M("staves"), scale=(1.6, 0.8, 0.6), subdiv=2))  # a boot
     return o
@@ -423,7 +464,11 @@ def clothes_chest(tx, ty):
     mats = _mats()
     o = kit.chest(tx, ty)
     bx, by, _ = W_(tx, ty)
-    o.append(box((bx + 0.1, by - 0.1, 0.52), (0.5, 0.4, 0.04), mats["linen"], rot=(0.1, 0.05, 0.3)))
+    o.append(bevel(box((bx, by, 0.53), (0.76, 0.5, 0.1), M("wood")), 0.025))
+    for side in (-1, 1):
+        o.append(box((bx + side * 0.26, by, 0.586), (0.055, 0.51, 0.015), M("iron")))
+    o.append(bevel(box((bx, by - 0.26, 0.41), (0.12, 0.05, 0.2), M("iron")), 0.015))
+    o.append(box((bx + 0.1, by - 0.1, 0.61), (0.5, 0.4, 0.04), mats["linen"], rot=(0.1, 0.05, 0.3)))
     return o
 
 
@@ -488,7 +533,9 @@ def post_counter(tx, ty, w=4):
     mats = _mats()
     bx, by, _ = _center(tx, ty, w)
     o = [bevel(box((bx, by, 0.55), (w, 0.6, 1.1), M("wood")), 0.03)]
-    o.append(bevel(box((bx, by + 0.02, 1.13), (w + 0.1, 0.75, 0.07), M("oak")), 0.02))
+    o.extend(oak_top(bx, by, 1.125, w + 0.14, 0.82))
+    for z in (0.16, 0.98):
+        o.append(bevel(box((bx, by - 0.34, z), (w + 0.08, 0.1, 0.12), M("oak")), 0.018))
     for k in range(int(w) + 1):
         o.append(box((bx - w / 2 + k * w / int(w), by - 0.31, 0.55), (0.08, 0.04, 1.1), M("beam")))
     paper = tex_mat("paper", "#e6dcc2", "#b8a888", rough=0.9, scale=20, var=0.3, bump=0.1)
@@ -573,41 +620,71 @@ def soup_pot(tx, ty):
 kit.DECOR.update({"pigeonholes": pigeonholes, "post_counter": post_counter, "turnips": turnips, "loom": loom,
                   "portrait": portrait, "soup_pot": soup_pot})
 
-# Tipsy Turnip-specific variants keep other inns and cottages unchanged.
-def turnip_bed(tx, ty, w=2, h=2):
-    o = bed(tx, ty, w, h)
-    bx, by, _ = _center(tx, ty, w, h)
-    cloth = tex_mat("turnip_blanket_border", "#b19a70", "#776044", rough=0.95, scale=35, bump=0.3)
-    o.append(box((bx, by - h * K * 0.38, 0.59), (w * 0.60, 0.055, 0.025), cloth, rot=(0, 0, 0.06)))
+
+def guest_door(tx, ty):
+    x, y, _ = W_(tx, ty - 0.62)
+    o = []
+    for side in (-1, 1):
+        o.append(bevel(box((x + side * 0.53, y, 1), (0.14, 0.2, 2), M("beam")), 0.02))
+    o.append(bevel(box((x, y, 2), (1.28, 0.24, 0.16), M("oak")), 0.02))
+    for i in range(5):
+        o.append(bevel(box((x + (i - 2) * 0.19, y, 1), (0.187, 0.12, 1.9), M("door")), 0.009))
+    for z in (0.38, 1.58):
+        o.append(box((x - 0.23, y - 0.08, z), (0.5, 0.04, 0.075), M("iron")))
+    o.append(ball((x + 0.32, y - 0.12, 0.91), 0.07, M("iron"), subdiv=2))
     return o
 
 
-def hallway_runner(tx, ty, w=4):
-    bx, by, _ = _center(tx, ty, w)
-    cloth = tex_mat("hall_runner", "#71654b", "#494638", rough=0.95, scale=35, bump=0.3)
-    edge = tex_mat("hall_runner_edge", "#947c53", "#66553a", rough=0.95, scale=35, bump=0.3)
-    o = [box((bx, by, 0.065), (w - 0.12, K * 0.76, 0.025), cloth)]
-    for sy in (-1, 1):
-        o.append(box((bx, by + sy * K * 0.32, 0.08), (w - 0.16, 0.045, 0.012), edge))
+def wall_candle(tx, ty):
+    x, y, _ = W_(tx, ty - 0.64)
+    o = [box((x, y, 1.26), (0.14, 0.08, 0.42), M("iron")),
+         box((x, y - 0.12, 1.22), (0.16, 0.3, 0.05), M("iron"))]
+    candle(x, y - 0.22, 1.25, o, energy=22)
     return o
 
 
-def hallway_bucket(tx, ty):
-    bx, by, _ = W_(tx, ty)
-    o = [lathe((bx, by, 0), [(0.16, 0), (0.21, 0.30), (0.19, 0.30), (0.14, 0.04)], M("staves"), 16)]
-    for z in (0.07, 0.24):
-        o.append(cyl((bx, by, z), 0.17 + z * 0.17, 0.025, M("iron"), verts=16))
-    o.append(cyl((bx, by, 0.27), 0.17, 0.012, _mats()["water"], verts=16))
+def leak_bucket(tx, ty):
+    x, y, _ = W_(tx, ty)
+    water = _mats()["water"]
+    o = [lathe((x, y, 0.05), [(0.19, 0), (0.26, 0.45), (0.22, 0.45), (0.2, 0.3)], M("staves")),
+         cyl((x, y, 0.415), 0.21, 0.01, water),
+         ball((x, y, 0.76), 0.035, water, scale=(1, 1, 1.8), subdiv=2)]
+    for z, r, mat in [(0.14, 0.207, M("iron")), (0.43, 0.25, M("iron")), (0.42, 0.11, _mats()["pewter"])]:
+        bpy.ops.mesh.primitive_torus_add(location=(x, y, z), major_radius=r, minor_radius=0.012)
+        o.append(assign(bpy.context.object, mat))
     return o
 
 
-def hallway_sconce(tx, ty):
-    bx, by, _ = W_(tx, ty)
-    o = [box((bx, by + 0.12, 1.35), (0.14, 0.08, 0.35), M("iron"))]
-    o.append(limb((bx, by + 0.12, 1.28), (bx, by - 0.15, 1.4), 0.025, 0.025, M("iron")))
-    candle(bx, by - 0.15, 1.4, o, 18.0)
+def woven_runner(tx, ty, w=4):
+    x, y, _ = _center(tx, ty, w)
+    dye = tex_mat("madder", "#944d39", "#552e25", scale=34, grain='X', bump=0.45)
+    flax = tex_mat("flax", "#c4a477", "#87673f", scale=28, bump=0.3)
+    o = [box((x, y, 0.077), (w, 1.3, 0.035), dye)]
+    for side in (-1, 1):
+        for offset, width in ((0.45, 0.025), (0.55, 0.065)):
+            o.append(box((x, y + side * offset, 0.098), (w, width, 0.008), flax))
+        o.append(box((x + side * (w / 2 - 0.14), y, 0.098), (0.065, 1.3, 0.008), flax))
+    for i in range(int(w)):
+        o.append(box((x - w / 2 + i + 0.5, y, 0.098), (0.18, 0.18, 0.008), flax,
+                     rot=(0, 0, math.pi / 4)))
     return o
 
 
-kit.DECOR.update({"turnip_bed": turnip_bed, "hallway_runner": hallway_runner,
-                  "hallway_bucket": hallway_bucket, "hallway_sconce": hallway_sconce})
+def stairs_down(tx, ty, w=2, h=2):
+    # The floor is continuous. Compress the steps into shadow towards the cutaway.
+    x, y, _ = _center(tx, ty, w, h)
+    depth = h * K
+    mats = _mats()
+    o = [box((x, y, 0.07), (w, depth, 0.03), mats["soot"])]
+    for i, mat in enumerate([M("oak"), mats["plank"][1], mats["plank"][3], M("beam"), mats["soot"]]):
+        edge = y + depth * (0.5 - (i + 0.5) / 6)
+        o.append(bevel(box((x, edge, 0.12), (w - 0.18, depth / 6 - 0.07, 0.06), mat), 0.015))
+    for side in (-1, 1):
+        px = x + side * (w / 2 - 0.07)
+        o.append(box((px, y + depth * 0.43, 0.47), (0.14, 0.14, 0.94), M("beam")))
+        o.append(limb((px, y + depth * 0.43, 0.9), (px, y - depth * 0.44, 0.14), 0.06, 0.06, M("oak")))
+    return o
+
+
+kit.DECOR.update({"guest_door": guest_door, "wall_candle": wall_candle, "leak_bucket": leak_bucket,
+                  "woven_runner": woven_runner, "stairs_down": stairs_down})

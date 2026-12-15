@@ -679,7 +679,7 @@ for i, e in enumerate([e for e in mp.get("entities", []) if e.get("type") != "sp
     tx, ty = float(e["x"]) + 0.5, float(e["y"]) + 0.75
     kw = {k: e[k] for k in ("w", "h") if k in e}
     objs = kit.DECOR[art](tx, ty, **kw)
-    if art in ("stairs", "trapdoor", "hatch", "bottles", "fountain") or e.get("flat"):
+    if art in ("stairs_down", "guest_door", "wall_candle", "woven_runner", "stairs", "trapdoor", "hatch", "bottles", "fountain") or e.get("flat"):
         low.extend(objs)   # things you walk on or past: part of the ground picture
     else:
         base = float(e["y"]) + float(e.get("h", 1)) - 0.2
