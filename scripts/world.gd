@@ -126,7 +126,12 @@ func _spawn_player(pos: Vector2) -> void:
 		player = Player.new()
 		player.world = self
 		entities.add_child(player)
+	if player.script_to != null:   # a cut scene walk can't carry over into another map: end it here
+		player.script_to = null
+		if player.script_cb.is_valid():
+			player.script_cb.call_deferred()
 	player.global_position = pos
+	player.wait_release = true
 	player.light.enabled = map.get("dark", false)
 	screen = Vector2i(-1, -1)
 	_check_screen(true)
@@ -503,6 +508,10 @@ func _on_cue(a: Dictionary) -> void:
 				push_warning("Cut scene: can't walk '%s' to %s" % [a.get("who", ""), a.get("to", "%s,%s" % [a.get("x", "?"), a.get("y", "?")])])
 				Game.cue_done.call_deferred()
 				return
+			if Game.instant_cues:   # tests: arrive at once
+				who.global_position = to
+				Game.cue_done.call_deferred()
+				return
 			who.script_walk(to, float(a.get("speed", 50.0)), Game.cue_done)
 		"face":
 			var who = actor(str(a.get("who", "")))
@@ -658,6 +667,7 @@ func _check_screen(instant: bool) -> void:
 	tw.tween_callback(func():
 		sliding = false
 		player.frozen = false
+		player.wait_release = true
 		_entered_screen())
 
 func _entered_screen() -> void:
