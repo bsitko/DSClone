@@ -35,10 +35,17 @@ SIZE = {"hearth": (3, 1), "bar_counter": (5, 1), "shelves": (5, 1), "trestle_tab
         "stall": (2, 1), "waterwheel": (2, 2), "cave_mouth": (3, 2), "cart": (2, 1), "laundry": (2, 1), "cart_wrecked": (2, 1), "house": (6, 3),
         "house_shop": (4, 3), "castle_wall": (3, 1), "castle_tower": (2, 2), "castle_gate": (4, 1), "fountain": (3, 3),
         "fence_split_rail": (3, 1), "fence_wattle": (3, 1), "wall_drystone": (3, 1)}
-SIZED = {"hearth", "bar_counter", "shelves", "trestle_table", "stairs", "bed", "trough", "pigeonholes", "post_counter", "loom"}
+# Tipsy Turnip pieces (furn.py): the rougher variants take the same footprint as the piece they vary
+SIZE.update({"hearth_rough": (3, 1), "bar_counter_planked": (5, 1), "trestle_table_planked": (3, 1), "bed_draped": (2, 2),
+             "woven_runner": (4, 1), "stairs_down": (2, 2)})
+SIZED = {"hearth", "bar_counter", "shelves", "trestle_table", "stairs", "bed", "trough", "pigeonholes", "post_counter", "loom",
+         "hearth_rough", "bar_counter_planked", "trestle_table_planked", "bed_draped", "woven_runner", "stairs_down"}
+TALL = {"stairs", "bed", "bed_draped", "stairs_down"}   # sized pieces that take a depth ("h") as well as a width
 INDOOR = {"hearth", "bar_counter", "shelves", "trestle_table", "stool", "stairs", "bed",
           "chamber_pot", "bottles", "trapdoor", "hatch", "clothes_chest", "trough", "pigeonholes", "post_counter",
-          "turnips", "loom", "portrait", "soup_pot"}
+          "turnips", "loom", "portrait", "soup_pot",
+          "hearth_rough", "bar_counter_planked", "trestle_table_planked", "bed_draped", "barrel_banded",
+          "clothes_chest_strapped", "guest_door", "wall_candle", "leak_bucket", "woven_runner", "stairs_down"}
 
 # the canvas: 14 x 12 tiles, every asset stands with its top-left tile at (4, 7)
 CW, CH, AX, AY = 14, 12, 4, 7
@@ -98,7 +105,7 @@ def build(name):
         return kit.DECOR[name](AX + 0.5, AY + 0.75)
     kw = {}
     if name in SIZED:
-        kw = {"w": SIZE[name][0]} if name not in ("stairs", "bed") else {"w": SIZE[name][0], "h": SIZE[name][1]}
+        kw = {"w": SIZE[name][0]} if name not in TALL else {"w": SIZE[name][0], "h": SIZE[name][1]}
     return kit.DECOR[name](AX + 0.5, AY + 0.75, **kw)
 
 
@@ -137,7 +144,17 @@ for name in names():
     # a ground that only catches shadows, so each piece keeps its own shadow on a clear background
     gx, gy, _ = tile_to_world(CW / 2, CH / 2)
     bpy.ops.mesh.primitive_plane_add(size=40, location=(gx, gy, 0))
-    bpy.context.object.is_shadow_catcher = True
+    catcher = bpy.context.object
+    catcher.is_shadow_catcher = True
+    if name in kit.HOLES:
+        # a stairwell: open the catcher over its footprint so the steps going down show
+        w, h = SIZE.get(name, (1, 1))
+        hx, hy, _ = tile_to_world(AX + w / 2, AY + h / 2)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(hx, hy, 0))
+        cutter = bpy.context.object
+        cutter.scale = (w, h * K, 1)
+        cutter.hide_render = True
+        cut = catcher.modifiers.new("hole", 'BOOLEAN'); cut.operation = 'DIFFERENCE'; cut.object = cutter
     s.cycles.samples = 16 if QUICK else 48
     s.render.film_transparent = True
     camera(CW / 2, CH / 2, CW, CW * PX, CH * PX)
@@ -164,3 +181,12 @@ for name in names():
     meta[name] = {"ox": box[0] - AX * PX, "oy": box[1] - top_tile * PX, "w": w, "h": h, "group": group(name)}
     json.dump(meta, open(path, "w"), indent=1, sort_keys=True)
     print("rendered", name, flush=True)
+
+# kit.FLAT and kit.WALK are the one place these lists live; the Toolkit reads them from palette.json
+for name, m in meta.items():
+    for flag, names in (("flat", kit.FLAT), ("walk", kit.WALK)):
+        if name in names:
+            m[flag] = True
+        else:
+            m.pop(flag, None)
+json.dump(meta, open(path, "w"), indent=1, sort_keys=True)

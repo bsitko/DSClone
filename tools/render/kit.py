@@ -798,6 +798,15 @@ DECOR = {
     "bones": bones, "crystal": crystal,
 }
 
+# The one list of pieces that are painted into the ground picture (things you walk on or past, and
+# things flat on the back wall) instead of being cut out as sprites. map3d.py uses it, and palette.py
+# copies it into toolkit/palette/palette.json ("flat"), where the Toolkit reads it.
+FLAT = {"stairs", "stairs_down", "trapdoor", "hatch", "bottles", "fountain", "guest_door", "wall_candle", "woven_runner"}
+# Pieces the Toolkit places as walk-through ("walk"): rugs, a stairwell, a candle on the wall.
+WALK = {"stairs_down", "woven_runner", "wall_candle"}
+# Pieces that cut a hole in an interior's floor where they stand.
+HOLES = {"stairs_down"}
+
 
 # ---------------------------------------------------------------- by the water
 def waterwheel(tx, ty):

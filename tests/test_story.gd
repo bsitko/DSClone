@@ -36,6 +36,17 @@ func talk_picks(npc: String, picks: Array) -> void:
 			Game.dialogue_advance(picks[min(i, picks.size() - 1)])
 			i += 1
 
+func enter_warp(tile: Vector2i, destination: String, arrival: String) -> void:
+	# Let the newly loaded warp zones register the player outside first.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	main.world.player.global_position = Vector2(tile) * 32 + Vector2(16, 16)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	ok(Game.map_id == destination and Mods.data.maps[destination].spawns.has(arrival)
+		and main.world.player.global_position.is_equal_approx(Game._spawn_point(destination, arrival)),
+		"arrive in %s at %s" % [destination, arrival])
+
 func _ready() -> void:
 	await get_tree().process_frame
 	print("Mods found: ", Mods.available.map(func(m): return m.id))
@@ -66,8 +77,13 @@ func _ready() -> void:
 	Game.read_letter("cecily_letter")
 	ok(Game.in_dialogue, "Cecily's letter can be read")
 	talk_through()
-	ok(main.world.warps.size() == 1, "the attic has a way down")
-	main.world.load_map("tavern", "stairs")
+	ok(main.world.warps.size() == 1, "the attic has a door to the hall")
+	await enter_warp(Vector2i(13, 8), "tavern_hall", "attic")
+	await enter_warp(Vector2i(15, 4), "tavern_attic", "door")
+	await enter_warp(Vector2i(13, 8), "tavern_hall", "attic")
+	await enter_warp(Vector2i(2, 5), "tavern", "stairs")
+	await enter_warp(Vector2i(2, 2), "tavern_hall", "stairs")
+	await enter_warp(Vector2i(2, 5), "tavern", "stairs")
 	await get_tree().physics_frame
 	ok(main.world.warps.size() == 2, "the tavern has stairs up and a door out")
 	# speech bubbles: Quill tags, the scene command, and who the HUD puts a bubble over

@@ -11,7 +11,10 @@
     "windows": [
      4,
      11
-    ]
+    ],
+    "room_fill": 180,
+    "exposure": 1.0,
+    "joinery": true
    },
    "spawns": {
     "door": [
@@ -42,16 +45,16 @@
     {
      "type": "sprite",
      "image": "art/tavern/decor_2.png",
-     "x": 185.67,
-     "y": 9.67,
+     "x": 186.0,
+     "y": 9.0,
      "base_y": 89.6,
      "scale": 0.33333
     },
     {
      "type": "sprite",
      "image": "art/tavern/decor_4.png",
-     "x": 414.0,
-     "y": 109.0,
+     "x": 413.67,
+     "y": 108.33,
      "base_y": 153.6,
      "scale": 0.33333
     },
@@ -66,7 +69,7 @@
     {
      "type": "sprite",
      "image": "art/tavern/decor_6.png",
-     "x": 131.0,
+     "x": 131.67,
      "y": 178.33,
      "base_y": 217.6,
      "scale": 0.33333
@@ -74,15 +77,15 @@
     {
      "type": "sprite",
      "image": "art/tavern/decor_7.png",
-     "x": 291.0,
-     "y": 210.33,
+     "x": 290.67,
+     "y": 209.67,
      "base_y": 249.6,
      "scale": 0.33333
     },
     {
      "type": "decor",
      "walk": true,
-     "art": "hearth",
+     "art": "hearth_rough",
      "x": 6,
      "y": 2,
      "w": 3,
@@ -104,7 +107,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "bar_counter",
+     "art": "bar_counter_planked",
      "x": 13,
      "y": 4,
      "w": 5,
@@ -115,7 +118,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "trestle_table",
+     "art": "trestle_table_planked",
      "x": 4,
      "y": 6,
      "w": 3,
@@ -126,7 +129,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "trestle_table",
+     "art": "trestle_table_planked",
      "x": 9,
      "y": 7,
      "w": 3,
@@ -146,7 +149,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "barrel",
+     "art": "barrel_banded",
      "x": 18,
      "y": 5,
      "text": "A barrel of turnip ale. It's been tapped from the bottom, and not by Marla.",
@@ -180,8 +183,8 @@
      "y": 2,
      "w": 2,
      "h": 1,
-     "to": "tavern_attic",
-     "spawn": "hatch"
+     "to": "tavern_hall",
+     "spawn": "stairs"
     },
     {
      "type": "warp",
@@ -227,17 +230,18 @@
      10
     ],
     "sun": 10.0,
-    "fill": 0.04,
-    "room_fill": 220.0,
-    "exposure": 1.2
+    "fill": 0.06,
+    "room_fill": 245,
+    "exposure": 1.2,
+    "joinery": true
    },
    "spawns": {
     "start": [
      7,
      3
     ],
-    "hatch": [
-     12,
+    "door": [
+     13,
      6
     ]
    },
@@ -253,7 +257,7 @@
     "XXXXX..........XXXXX",
     "XXXXXo.........XXXXX",
     "XXXXX..........XXXXX",
-    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXdXXXXXX",
     "XXXXXXXXXXXXXXXXXXXX"
    ],
    "entities": [
@@ -291,7 +295,7 @@
     },
     {
      "type": "decor",
-     "art": "bed",
+     "art": "bed_draped",
      "x": 5,
      "y": 2,
      "w": 2,
@@ -334,7 +338,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "clothes_chest",
+     "art": "clothes_chest_strapped",
      "x": 14,
      "y": 3,
      "glint_y": 18,
@@ -364,7 +368,7 @@
     {
      "type": "decor",
      "walk": true,
-     "art": "barrel",
+     "art": "barrel_banded",
      "x": 5,
      "y": 6,
      "text": "An empty ale barrel. Somebody, possibly you, has drawn a face on it.",
@@ -372,26 +376,154 @@
      "baked": true
     },
     {
-     "type": "decor",
-     "art": "hatch",
+     "type": "warp",
      "x": 13,
-     "y": 7,
+     "y": 8,
+     "w": 1,
+     "h": 1,
+     "to": "tavern_hall",
+     "spawn": "attic"
+    }
+   ],
+   "backdrop": "art/tavern_attic/ground.jpg",
+   "actor_tint": "c4b096"
+  },
+  "tavern_hall": {
+   "name": "The Tipsy Turnip, upstairs",
+   "ambient": "fff1dc",
+   "actor_tint": "d8c4a8",
+   "music": "",
+   "ambience": "",
+   "interior": {
+    "wall_h": 2.5,
+    "walls": "plaster",
+    "windows": [
+     10
+    ],
+    "room_fill": 195,
+    "exposure": 1.05,
+    "joinery": true
+   },
+   "spawns": {
+    "attic": [
+     15,
+     5
+    ],
+    "stairs": [
+     4,
+     5
+    ]
+   },
+   "screens": {
+    "0,0": "turnip_hall"
+   },
+   "tiles": [
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXss....o.........XX",
+    "XXss..............XX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX"
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/tavern_hall/decor_4.png",
+     "x": 255.67,
+     "y": 115.0,
+     "base_y": 153.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "decor",
+     "art": "guest_door",
+     "x": 6,
+     "y": 4,
      "walk": true,
      "glint": false,
      "baked": true
     },
     {
-     "type": "warp",
+     "type": "decor",
+     "art": "guest_door",
      "x": 13,
-     "y": 7,
+     "y": 4,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "guest_door",
+     "x": 15,
+     "y": 4,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "wall_candle",
+     "x": 16,
+     "y": 4,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "leak_bucket",
+     "x": 8,
+     "y": 4,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "woven_runner",
+     "x": 4,
+     "y": 4.5,
+     "walk": true,
+     "glint": false,
+     "w": 12,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "stairs_down",
+     "x": 2,
+     "y": 4,
+     "walk": true,
+     "glint": false,
+     "w": 2,
+     "h": 2,
+     "baked": true
+    },
+    {
+     "type": "warp",
+     "x": 15,
+     "y": 4,
      "w": 1,
+     "h": 1,
+     "to": "tavern_attic",
+     "spawn": "door"
+    },
+    {
+     "type": "warp",
+     "x": 2,
+     "y": 5,
+     "w": 2,
      "h": 1,
      "to": "tavern",
      "spawn": "stairs"
     }
    ],
-   "backdrop": "art/tavern_attic/ground.jpg",
-   "actor_tint": "c4b096"
+   "backdrop": "art/tavern_hall/ground.jpg"
   }
  }
 }
