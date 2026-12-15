@@ -11,7 +11,7 @@
 # Kindness is counted quietly (add kindness) and the village remembers.
 # Every odd job is one Wren already promised and let slide (some since spring). The village has been
 # waiting on him for months, and they say so. Even the pig only gets out through the fence he never mended.
-# The light follows the day: `time afternoon` after the rider, `time evening` for the pig job,
+# The light follows the day: the story starts in the cool morning (data.json start.time), `time afternoon` after the rider, `time evening` for the pig job,
 # `time dusk` when the pig reaches the woods (the colors are in data.json, start.times).
 
 # ------------------------------------------------------------ quests

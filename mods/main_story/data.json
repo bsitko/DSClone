@@ -21,7 +21,12 @@
     "save_hint": "You can't save here. Sit on a bench or sleep in a bed to save.",
     "speech": "bubbles",
     "player_sheet": "art/wren.png",
+    "time": "morning",
     "times": {
+      "morning": {
+        "outdoor": "e8eef8",
+        "indoor": "f0f0f4"
+      },
       "afternoon": {
         "outdoor": "fff0d8",
         "indoor": "fff4e6"
