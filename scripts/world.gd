@@ -126,10 +126,6 @@ func _spawn_player(pos: Vector2) -> void:
 		player = Player.new()
 		player.world = self
 		entities.add_child(player)
-	if player.script_to != null:   # a cut scene walk can't carry over into another map: end it here
-		player.script_to = null
-		if player.script_cb.is_valid():
-			player.script_cb.call_deferred()
 	player.global_position = pos
 	player.wait_release = true
 	player.light.enabled = map.get("dark", false)
