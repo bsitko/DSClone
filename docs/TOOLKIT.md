@@ -26,6 +26,27 @@ replaces the village), and everything you haven't touched still comes from the g
   - Props, furniture, people and creatures are *placed* one at a time (hold Shift to place several).
   - Story things: signs, chests, dig spots, cracked walls, bramble bushes, spots you can press E on,
     ways to another map, story triggers and arrival spots.
+- **Open ground** (in *Ground*): *Meadow* is long wild grass with flowers; *Sandy ground* is pale grit with
+  wind ripples and the odd pebble. Plain *grass* stays short turf.
+- **Thin trees** (tool button): brush over a wood and some of its trees turn into open grass. Pick how many go
+  next to the brush size (*a few*, *half*, or *all*) and make the brush bigger (up to 9) for wide clearings.
+  Each tree is decided once per stroke, so scrubbing back and forth doesn't clear more than you picked.
+  Ctrl+Z undoes a stroke. Then bake the map.
+- **Rocks and stone** (palette group). Walk-on grounds: *Stony ground* (dry earth with stones worked up through it
+  and a little grass), *Scree* (loose broken stone and gravel), *Bare rock* (weathered bedrock slabs with moss
+  and grass in the joints). Solid rock: *Boulder* (one tile), *Rock outcrop* (paint a patch: the middle stands
+  tallest, the edges break down, rubble at its foot), *Rocky slope* (paint a row: a steep bank of earth and
+  stones, lower and more slumped than a cliff), and *Cliff*. Outcrops, slopes and boulders shed scree round their
+  feet by themselves. *Breakable boulder* hides a way through: a swing breaks it.
+- **Fences and walls** (palette group): paint them like ground, along rows and down columns; corners join up by
+  themselves. *Rail fence* (posts and two rails), *Split-rail fence* (a zig-zag of stacked split logs, no posts),
+  *Wattle fence* (woven hazel hurdles, for gardens and pens), *Dry-stone wall* (field stones stacked without
+  mortar).
+  - Breakable sections for secrets: leave a one-tile gap in a fence painted along a row and drop a *Rotten rail
+    fence*, *Tumbled split-rail*, *Holed wattle* or *Slumped wall* into it. A swing smashes it. Tick *Secret* to
+    count it as a secret found; its *Hint* is what the player reads when they press E on it.
+  - *Breakable barrel* and *Breakable crate* (also under *Story things*): smash them for loot. Pick what drops
+    under *When it breaks, it gives* (nothing, gold, or any item such as a Healing Draught).
 - **Water and cliffs**: paint *pond or lake* (still water), *stream or river* (flowing water), *ford*
   (ankle-deep water the player can wade through, with ripples and splashes), *bridge*, *cliff* and *waterfall*.
   - Riverbanks make themselves: wet mud along every shore, reeds and rushes and lily pads by still water,

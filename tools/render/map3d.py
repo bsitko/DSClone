@@ -19,6 +19,8 @@ import kit
 import trees
 import furn
 import water as wt
+import rocks
+import fences
 import castle
 castle.register(kit.DECOR)
 import time
@@ -129,7 +131,13 @@ def blobs(n, rmin, rmax, seed):
         m = np.maximum(m, np.clip((1 - d) * 3, 0, 1))
     return m
 near = np.clip(blur(np.maximum(mask("=bd"), mask("rhw") * 0.5), 20) * 3, 0, 1)
-dirt = (1 - pave) * np.clip(blobs(int(W * H / 18), 0.3, 0.9, 11) * (0.35 + near) + np.clip(blur(path, 10) * 1.6 - 0.2, 0, 1) * 0.45, 0, 1) * (1 - path) * (1 - np.clip(wetm * 2, 0, 1)) * (1 - cliffm)
+# rocky ground (stony earth, scree, bare rock) and the rubble round outcrops and slopes: see rocks.py
+RF = rocks.fields(tiles, mask, blur, wob, grain)
+# open ground: sandy soil (S) and wild meadow (M), long grass and flowers
+sand = np.clip((blur(mask("S"), 5) - 0.5 + wob * 1.3 + grain * 0.9) * 3.0 + 0.5, 0, 1) * (1 - RF["any"])
+RF["sand"] = sand
+meadow = np.clip((blur(mask("M"), 7) - 0.5 + wob * 0.8) * 2.5 + 0.5, 0, 1) * (1 - RF["any"]) * (1 - sand)
+dirt = (1 - pave) * (1 - RF["any"]) * (1 - sand) * np.clip(blobs(int(W * H / 18), 0.3, 0.9, 11) * (0.35 + near) + np.clip(blur(path, 10) * 1.6 - 0.2, 0, 1) * 0.45, 0, 1) * (1 - path) * (1 - np.clip(wetm * 2, 0, 1)) * (1 - cliffm)
 # tufts gather where mowers and feet don't reach: tree roots, flower beds, fences, walls, props
 feat = mask("Tpf") + mask("rhw") * 0.6
 for _e in mp.get("entities", []):
@@ -212,6 +220,10 @@ rut_c, _ = ramp(12, "#5a4428", "#7a6040")
 col = mix(img_node(to_image("rut", np.clip(rut * 0.8 + puddle * 0.9, 0, 1))), col, rut_c)
 col = mix(img_node(to_image("bank", bank)), col, mud_c)
 col = mix(img_node(to_image("cave", cave)), col, cave_c)
+if meadow.any():
+    hay_c, _ = ramp(3.0, "#4a7428", "#7a8a3a", 5)   # sun-bleached seed heads over the green
+    col = mix(img_node(to_image("meadow", meadow * 0.45)), col, hay_c)
+col, ROCK_H = rocks.ground_colors(nt, mix, img_node, to_image, RF, col)
 pave_h = None
 if pave.any():
     # flagstones laid in courses, each stone its own tone, dark gritty joints with a little moss
@@ -264,6 +276,12 @@ if pave_h is not None:
     nt.links.new(hm_.outputs[0], bn.inputs["Height"])
 else:
     nt.links.new(sand_f, bn.inputs["Height"])
+for _fac, _h in ROCK_H:
+    # stones stand up out of the ground; cracks and gaps sink
+    _src = bn.inputs["Height"].links[0].from_socket
+    _hm = nt.nodes.new("ShaderNodeMix"); _hm.data_type = 'FLOAT'
+    nt.links.new(_fac, _hm.inputs["Factor"]); nt.links.new(_src, _hm.inputs[2]); nt.links.new(_h, _hm.inputs[3])
+    nt.links.new(_hm.outputs[0], bn.inputs["Height"])
 nt.links.new(bn.outputs["Normal"], bsdf.inputs["Normal"])
 if G.get("grain"):
     nt.links.new(gb2.outputs["Normal"], bn.inputs["Normal"])
@@ -280,7 +298,8 @@ nt.links.new(ms.outputs[0], nt.nodes["Material Output"].inputs[0])
 ground.data.materials.append(gm)
 
 # grass tufts everywhere except paths, water, buildings and caves
-blocked = np.maximum.reduce([path, water, np.clip(wetm * 1.5, 0, 1), bank * 0.7, cave, cliffm, mask("rhwdmFCO"), dirt * 1.3, pave])
+blocked = np.maximum.reduce([path, water, np.clip(wetm * 1.5, 0, 1), bank * 0.7, cave, cliffm, mask("rhwdmFCO" + rocks.TALL), dirt * 1.3, pave,
+                             RF["stony"] * 0.7, RF["scree"] * 0.97, RF["slab"] * 0.88, sand * 0.8])
 if any("_" in row for row in tiles):
     blocked = np.ones_like(blocked)   # underground: no grass at all, not even at a pool edge
 bpy.context.view_layer.objects.active = ground
@@ -290,7 +309,7 @@ for v in ground.data.vertices:
     gx = v.co.x + ground.location.x
     gy = -(v.co.y + ground.location.y) / K
     ix = int(np.clip(gx * R, 0, W * R - 1)); iy = int(np.clip(gy * R, 0, H * R - 1))
-    vg.add([v.index], float(max(0.0, 1.0 - blocked[iy, ix]) * min(1.0, G.get("base", 1.0) * patch[iy, ix] ** G["exp"] + G.get("edge", 0.0) * near_feat[iy, ix])), 'REPLACE')
+    vg.add([v.index], float(max(0.0, 1.0 - blocked[iy, ix]) * min(1.0, G.get("base", 1.0) * patch[iy, ix] ** G["exp"] + G.get("edge", 0.0) * near_feat[iy, ix] + meadow[iy, ix])), 'REPLACE')
 ps = ground.modifiers.new("grass", 'PARTICLE_SYSTEM').particle_system
 st = ps.settings
 st.type = 'HAIR'
@@ -608,25 +627,24 @@ for y in range(H):
             objs = trees.make(name, x + 0.5 + jx, y + 0.7 + jy, trees.pick(x * 31 + y), size=size * 0.95, seed=x * 31 + y)
             add("trees_%d" % y, objs, y + 0.75 + jy)
         elif c == "R":
-            add("rocks_%d" % y, kit.rock(x + 0.5, y + 0.6, 0.45, seed=x * 7 + y), y + 0.9)
+            # weathered boulders in the cliffs' stone (rocks.py); ROCK_LOOK=old for the earlier round stones
+            objs = kit.rock(x + 0.5, y + 0.6, 0.45, seed=x * 7 + y) if os.environ.get("ROCK_LOOK") == "old" else rocks.boulder(x, y, x * 7 + y)
+            add("rocks_%d" % y, objs, y + 0.9)
         elif c == "#":
             # cave wall: tall broken slabs of stone with sharp faces and sediment bands (kit.cave_wall)
             add("walls_%d" % y, kit.cave_wall(x, y, prng), y + 0.95)
         elif c == "p":
             low.extend(kit.bush("bed%d_%d" % (x, y), x + 0.5, y + 0.5, 0.55, seed=x + y * 40,
                                 flowers=[(kit.FLOWERS[(x + y) % 6], 0.3)]))
-# fences: horizontal runs of f
-for y in range(H):
-    x = 0
-    while x < W:
-        if tiles[y][x] == "f":
-            x2 = x
-            while x2 + 1 < W and tiles[y][x2 + 1] == "f":
-                x2 += 1
-            add("fence_%d_%d" % (x, y), kit.fence_line((x + 0.1, y + 0.6), (x2 + 0.9, y + 0.6), seed=x + y), y + 0.75)
-            x = x2 + 1
-        else:
-            x += 1
+# fences and walls (f rail, j split-rail, W wattle, Y dry-stone wall): runs, corners and uprights, see fences.py
+fences.build(tiles, add)
+# rock outcrops (A) and rocky slopes (n)
+rocks.outcrops(tiles, add)
+for si, seg in enumerate(rocks.slope_runs(tiles)):
+    x0_, x1_, y0_, y1_ = seg
+    cl = x0_ == 0 or at(x0_ - 1, y1_) in "T#^vnA"
+    cr = x1_ == W or at(x1_, y1_) in "T#^vnA"
+    add("slope_%d_%d" % (x0_, y1_), rocks.slope_face(seg, 300 + si, cl, cr), y1_ + 0.98)
 if INTERIOR:
     # stairwells going down cut a hole in the floor boards
     INTERIOR["holes"] = [[int(e["x"]), int(e["y"]), int(e.get("w", 1)), int(e.get("h", 1))]
@@ -635,6 +653,8 @@ if INTERIOR:
 low.extend(wt_bridges())
 if HAS_WATER or cliffm.any():
     low.extend(wt_scene())
+if not INTERIOR and RF["any"].any():
+    low.extend(rocks.scatter(tiles, RF, R))
 # pebbles and stones kicked about on the roads
 if not INTERIOR:
     for i in range(int(W * H * 0.9)):
@@ -662,9 +682,9 @@ if not INTERIOR and any("#" in row for row in tiles):
         else:
             low.append(ball((px_, py_, r_ * 0.3), r_, kit.M("stone"), scale=(1.2, 1, 0.6), subdiv=1, displace=0.0))
 # scattered wildflowers and pebbles on open grass
-for i in range(0 if INTERIOR else W * H // 6):
+for i in range(0 if INTERIOR else W * H // 6 + int(meadow.sum() / (R * R) * 3)):
     fx, fy = prng.uniform(0.5, W - 0.5), prng.uniform(0.5, H - 0.5)
-    if blocked[int(fy * R), int(fx * R)] > 0.05 or tiles[int(fy)][int(fx)] != ".":
+    if blocked[int(fy * R), int(fx * R)] > 0.05 or tiles[int(fy)][int(fx)] not in ".M":
         continue
     px_, py_, _ = kit.W_(fx, fy)
     m = tex_mat("wf%d" % (i % 6), kit.FLOWERS[i % 6], rough=0.6, var=0.2, bump=0)

@@ -54,4 +54,6 @@ static func tile_piece(ch: String, x: int, y: int) -> String:
 		return n if has(n) else ""
 	if ch == "R":
 		return "boulder" if has("boulder") else ""
+	if ch == "A":
+		return "outcrop" if has("outcrop") else ""
 	return ""

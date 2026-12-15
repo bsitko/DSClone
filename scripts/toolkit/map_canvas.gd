@@ -31,17 +31,21 @@ var show_letters := false
 const LAYERS := [["trees", "Trees and rocks"], ["buildings", "Buildings and walls"], ["props", "Props and story things"],
 	["people", "People and creatures"], ["markers", "Ways, triggers and arrival spots"]]
 var layers := {"trees": true, "buildings": true, "props": true, "people": true, "markers": true}
-const TREE_TILES := ["T", "R"]
-const BUILDING_TILES := ["r", "h", "w", "d", "m", "C", "O", "G", "f", "#"]
+const TREE_TILES := ["T", "R", "A", "n"]
+const BUILDING_TILES := ["r", "h", "w", "d", "m", "C", "O", "G", "f", "j", "W", "Y", "#"]
 var selected := -1
 var sel_spawn := ""          # a selected arrival spot (by name)
 var sel_house := Rect2i()    # a selected cottage (its roof and wall tiles)
 var _house_off := Vector2i.ZERO
 var hover := Vector2i(-1, -1)
 
-var tool := "select"       # select | paint | rect | place | house | door | spawn | zone
+var tool := "select"       # select | paint | rect | thin | place | house | door | spawn | zone
 var paint_char := "."
 var brush := 1
+## Thin trees: the share of trees under the brush that go (1/3, 1/2, all). Each tree is decided once per stroke.
+var thin_amount := 0.34
+var _thinned := {}
+var _thin_rng := RandomNumberGenerator.new()
 var place_entity: Dictionary = {}
 var zone_kind := "warp"
 
@@ -178,7 +182,8 @@ func _draw_tiles() -> void:
 
 const LETTER_TINT := {"T": "2f7a2f", "~": "2f82ab", "=": "b08a55", "r": "b8503d", "h": "cfc0a0", "w": "f3d88a",
 	"d": "8d5c34", "f": "a07045", "R": "948c85", "#": "6c655f", "X": "4a3f38", "o": "a07045", "s": "c48d5c", "p": "ef7b6a", "b": "8d5c34",
-	"-": "3a9ac4", ",": "9ab8b0", "^": "7a7268", "v": "d8eef4", "C": "8a857a", "O": "a8a296", "G": "2b1f1a", ":": "b0a898", "m": "c8a050"}
+	"-": "3a9ac4", ",": "9ab8b0", "^": "7a7268", "v": "d8eef4", "C": "8a857a", "O": "a8a296", "G": "2b1f1a", ":": "b0a898", "m": "c8a050",
+	"k": "8a7458", "%": "8a8478", "L": "b4ad9c", "A": "6c665c", "n": "7c6c56", "j": "8e8676", "W": "7a5a3a", "Y": "a09884", "M": "9ab850", "S": "d8c49a"}
 
 func _draw_letters() -> void:
 	# a light wash so the tile layout reads even over the baked picture
@@ -297,6 +302,11 @@ static func draw_entity(ci: CanvasItem, e: Dictionary, mod_id: String, tex_fn: C
 					return
 			ci.draw_circle(foot + Vector2(0, -8), 9, Color("8c372b"))
 		"chest", "dig", "crack", "bush":
+			var pic: String = str(e.get("art", ""))
+			if kind == "crack" and Palette.has(pic) and Palette.texture(pic) != null:
+				# a breakable boulder, barrel, crate or weak fence: its pre-rendered picture
+				ci.draw_texture_rect(Palette.texture(pic), Palette.rect(pic, x, y), false)
+				return
 			var name: String = kind
 			if kind == "crack" and e.get("style", "") == "cave":
 				name = "crack_cave"
@@ -342,10 +352,10 @@ static func entity_layer(e: Dictionary) -> String:
 		"sprite":
 			# a baked picture piece: trees_12.png, rocks_3.png, house2.png, castle_5.png, decor_7.png...
 			var n: String = str(e.get("image", "")).get_file()
-			for pre in ["trees", "rocks"]:
+			for pre in ["trees", "rocks", "outcrop", "slope"]:
 				if n.begins_with(pre):
 					return "trees"
-			for pre in ["house", "castle", "walls", "tower", "gate", "fence"]:
+			for pre in ["house", "castle", "walls", "tower", "gate", "fence"]:   # (fencev_ too)
 				if n.begins_with(pre):
 					return "buildings"
 			return "props"
@@ -448,6 +458,10 @@ func _draw_tool_preview() -> void:
 		"paint":
 			var r := _brush_rect(hover)
 			draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), c, false, 2.0 / zoom)
+		"thin":
+			var r := _brush_rect(hover)
+			draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), Color(0.5, 1, 0.5, 0.12))
+			draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), Color("9dff8a"), false, 2.0 / zoom)
 		"rect", "zone", "house":
 			if _dragging:
 				var r := _span(_drag_from, hover)
@@ -587,6 +601,13 @@ func _press(t: Vector2i, shift: bool) -> void:
 				return
 			ed.snapshot()
 			_paint(t)
+		"thin":
+			if not in_map(t):
+				return
+			ed.snapshot()
+			_thinned.clear()
+			_thin_rng.randomize()
+			_thin(t)
 		"place":
 			_dragging = false
 			if in_map(t) and not place_entity.is_empty():
@@ -633,6 +654,9 @@ func _drag(t: Vector2i) -> void:
 		"paint":
 			if in_map(t):
 				_paint(t)
+		"thin":
+			if in_map(t):
+				_thin(t)
 
 func _release(t: Vector2i) -> void:
 	if not _dragging:
@@ -673,6 +697,23 @@ func _paint(t: Vector2i) -> void:
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			any = _set_tile(Vector2i(x, y), paint_char) or any
+	if any:
+		changed.emit(true)
+		queue_redraw()
+
+## Thin trees: brush over a wood and some of the trees under the brush become open grass.
+## Every tree is decided once per stroke, so going back and forth doesn't clear more than you asked.
+func _thin(t: Vector2i) -> void:
+	var r := _brush_rect(t)
+	var any := false
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var p := Vector2i(x, y)
+			if not in_map(p) or _thinned.has(p) or tiles[y][x] != "T":
+				continue
+			_thinned[p] = true
+			if _thin_rng.randf() < thin_amount:
+				any = _set_tile(p, ".") or any
 	if any:
 		changed.emit(true)
 		queue_redraw()

@@ -21,6 +21,7 @@ var pal_items: Array = []
 var inspector: VBoxContainer
 var tool_buttons := {}
 var brush_pick: OptionButton
+var thin_pick: OptionButton
 var info_label: Label
 var hint_label: Label
 var size_box: VBoxContainer
@@ -30,7 +31,7 @@ var redo_stack := {}
 var atlas: Texture2D
 var layer_checks := {}
 
-const GROUPS := ["Ground", "Water and cliffs", "Buildings", "Castles and squares", "Nature", "Props", "Furniture", "Rooms (inside)", "People", "Creatures", "Story things"]
+const GROUPS := ["Ground", "Rocks and stone", "Fences and walls", "Water and cliffs", "Buildings", "Castles and squares", "Nature", "Props", "Furniture", "Rooms (inside)", "People", "Creatures", "Story things"]
 
 func _ready() -> void:
 	atlas = Art.make_atlas()
@@ -106,6 +107,7 @@ func _ready() -> void:
 	for t in [["select", "Select", "Pick, move or delete things on the map"],
 			["paint", "Paint", "Paint the ground or tile picked in the palette"],
 			["rect", "▭ Fill box", "Drag a box to fill with the ground picked in the palette"],
+			["thin", "Thin trees", "Brush over woods to take out some of the trees and open up clearings"],
 			["house", "⌂ House", "Drop a cottage"],
 			["door", "Door", "Click a door to build a room behind it, or send it to another map"],
 			["spawn", "⚑ Arrival spot", "Mark a named spot where the player arrives"]]:
@@ -119,12 +121,20 @@ func _ready() -> void:
 		tool_buttons[t[0]] = b
 		bar.add_child(b)
 	brush_pick = OptionButton.new()
-	for n in [1, 2, 3, 5]:
+	for n in [1, 2, 3, 5, 7, 9]:
 		brush_pick.add_item("Brush size %d" % n)
 		brush_pick.set_item_metadata(brush_pick.item_count - 1, n)
-	brush_pick.tooltip_text = "How many tiles Paint covers at once"
+	brush_pick.tooltip_text = "How many tiles Paint and Thin trees cover at once"
 	brush_pick.item_selected.connect(func(i): canvas.brush = brush_pick.get_item_metadata(i))
 	bar.add_child(brush_pick)
+	thin_pick = OptionButton.new()
+	for o in [["Thin a few (1 in 3)", 0.34], ["Thin half", 0.5], ["Clear them all", 1.0]]:
+		thin_pick.add_item(o[0])
+		thin_pick.set_item_metadata(thin_pick.item_count - 1, o[1])
+	thin_pick.tooltip_text = "How many of the trees under the brush Thin trees takes out"
+	thin_pick.item_selected.connect(func(i): canvas.thin_amount = thin_pick.get_item_metadata(i))
+	thin_pick.visible = false
+	bar.add_child(thin_pick)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(spacer)
@@ -271,7 +281,7 @@ func open_map(mid: String) -> void:
 	canvas.set_map(map, doc.id)
 	# inside rooms want furniture, outside wants the ground and nature
 	var g: String = GROUPS[group_pick.selected]
-	if map.has("interior") and g in ["Ground", "Water and cliffs", "Buildings", "Castles and squares", "Nature"]:
+	if map.has("interior") and g in ["Ground", "Rocks and stone", "Fences and walls", "Water and cliffs", "Buildings", "Castles and squares", "Nature"]:
 		group_pick.select(GROUPS.find("Furniture"))
 		_fill_palette()
 	elif not map.has("interior") and g in ["Furniture", "Rooms (inside)"]:
@@ -397,13 +407,16 @@ func set_tool(t: String) -> void:
 	canvas.tool = t
 	for k in tool_buttons:
 		tool_buttons[k].button_pressed = k == t
-	if t == "select":
+	if t == "select" or t == "thin":
 		pal_list.deselect_all()
+	if thin_pick:
+		thin_pick.visible = t == "thin"
 	canvas.queue_redraw()
 	var what: String = TILE_NAMES.get(canvas.paint_char, canvas.paint_char)
 	var hints := {"select": "SELECT: click a person or thing to change it on the right, or drag it to move it. Delete key removes it. Move around the map: mouse wheel zooms, hold the right button and drag.",
 		"paint": "PAINTING %s: click or drag on the map. Pick another ground in the palette, or press Esc (or right-click) when you're done." % what.to_upper(),
 		"rect": "▭ FILL BOX with %s: drag a box on the map. Esc when you're done." % what,
+		"thin": "THIN TREES: drag over a wood and some of its trees become open grass (pick how many next to the brush size). Ctrl+Z undoes a stroke. Esc when you're done.",
 		"house": ("⌂ SHOP: click where the top-left corner of the roof goes to drop a small shop (open counters either side of the door), or drag to make it bigger. Then use Door on its door to build the shop inside." if canvas.house_kind == "house_shop" else "⌂ HOUSE: click where the top-left corner of the roof goes to drop a cottage, or drag to make it bigger. Then use Door on its door to build the room inside."),
 		"door": "DOOR: click a door (the brown d tile on the front of a house) or a castle gate (G). You can build a new room behind it, linked both ways, or send it to another map.",
 		"spawn": "⚑ ARRIVAL SPOT: click where the player should appear, then give it a name. Doors and scripts send the player to spots by name, and cut scenes use them as marks to walk people to.",
@@ -421,7 +434,9 @@ func cancel_tool() -> void:
 
 const TILE_NAMES := {".": "grass (floor inside)", "=": "dirt road", "~": "pond water", "b": "bridge", "p": "flower bed",
 	"-": "stream (flowing water)", ",": "ford (shallow, walk through)", "^": "cliff", "v": "waterfall",
-	"T": "tree", "R": "boulder", "f": "fence", "#": "rock wall", "_": "cave floor", "F": "wooden floor",
+	"T": "tree", "R": "boulder", "f": "rail fence", "j": "split-rail fence", "W": "wattle fence", "Y": "dry-stone wall",
+	"k": "stony ground", "%": "scree (loose stones)", "L": "bare rock", "A": "rock outcrop", "n": "rocky slope",
+	"M": "meadow (long grass)", "S": "sandy ground", "#": "rock wall", "_": "cave floor", "F": "wooden floor",
 	"r": "roof", "h": "house wall", "w": "window", "d": "door", "X": "room wall", "o": "furniture (solid floor)", "s": "stairs",
 	"C": "castle wall", "O": "castle tower", "G": "castle gate", ":": "paving (flagstones)", "m": "shop window"}
 
@@ -439,8 +454,34 @@ func _fill_palette() -> void:
 	var g: String = GROUPS[group_pick.selected]
 	match g:
 		"Ground":
-			for ch in [".", "=", ":", "~", "b", "p", "_", "#", "F"]:
+			for ch in [".", "M", "S", "=", ":", "~", "b", "p", "_", "#", "F"]:
 				_pal(TILE_NAMES[ch].capitalize(), _tile_icon(ch), {"tile": ch})
+		"Rocks and stone":
+			# walkable grounds first, then the solid rock; outcrops and slopes shed scree round their feet by themselves
+			_pal("Stony ground (walk on)", _tile_icon("k"), {"tile": "k"})
+			_pal("Scree, loose stones (walk on)", _tile_icon("%"), {"tile": "%"})
+			_pal("Bare rock slabs (walk on)", _tile_icon("L"), {"tile": "L"})
+			_pal("Boulder", Palette.texture("boulder"), {"tile": "R"})
+			_pal("Rock outcrop (paint a patch)", Palette.texture("outcrop") if Palette.has("outcrop") else _tile_icon("A"), {"tile": "A"})
+			_pal("Rocky slope (paint a row)", _tile_icon("n"), {"tile": "n"})
+			_pal("Cliff", _tile_icon("^"), {"tile": "^"})
+			_pal("Breakable boulder (hides a way)", Palette.texture("boulder"), {"entity": {"type": "crack", "id": "boulder", "art": "boulder", "secret": true,
+				"hint": "This boulder doesn't sit quite right. Something might be behind it."}})
+		"Fences and walls":
+			# painted like ground: runs along rows and down columns, corners join up by themselves
+			for ch in ["f", "j", "W", "Y"]:
+				var pn: String = {"f": "fence", "j": "fence_split_rail", "W": "fence_wattle", "Y": "wall_drystone"}[ch]
+				_pal(TILE_NAMES[ch].capitalize(), Palette.texture(pn) if Palette.has(pn) else _tile_icon(ch), {"tile": ch})
+			# weak sections: leave a one-tile gap in the fence and drop one in; a swing breaks it
+			for w in [["weak_fence", "Rotten rail fence (breakable)"], ["weak_split_rail", "Tumbled split-rail (breakable)"],
+					["weak_wattle", "Holed wattle (breakable)"], ["weak_wall", "Slumped wall (breakable)"]]:
+				if Palette.has(w[0]):
+					_pal(w[1], Palette.texture(w[0]), {"entity": {"type": "crack", "id": w[0].trim_prefix("weak_"), "art": w[0], "secret": true,
+						"hint": "This part looks weak. A good whack might do it."}})
+			for b in [["barrel", "Breakable barrel (loot)"], ["crate", "Breakable crate (loot)"]]:
+				if Palette.has(b[0]):
+					_pal(b[1], Palette.texture(b[0]), {"entity": {"type": "crack", "id": b[0], "art": b[0],
+						"hint": "Just a %s. It wouldn't take much to smash it." % b[0], "do": [{"do": "give_item", "item": "potion"}]}})
 		"Water and cliffs":
 			# banks come by themselves: mud and reeds along still water, stones and foam along streams
 			_pal("Pond or lake (still)", _tile_icon("~"), {"tile": "~"})
@@ -481,6 +522,7 @@ func _fill_palette() -> void:
 			_pal("Tree", Palette.texture("tree_oak"), {"tile": "T"})
 			_pal("Boulder", Palette.texture("boulder"), {"tile": "R"})
 			_pal("Fence", Palette.texture("fence"), {"tile": "f"})
+			_pal("Rock outcrop", Palette.texture("outcrop") if Palette.has("outcrop") else _tile_icon("A"), {"tile": "A"})
 			_pal("Water", _tile_icon("~"), {"tile": "~"})
 			_pal("Flower bed", _tile_icon("p"), {"tile": "p"})
 			_decor_group("Nature")
@@ -523,6 +565,9 @@ func _fill_palette() -> void:
 			_pal("Dig spot", Art.make_prop("dig"), {"entity": {"type": "dig", "id": "dig", "secret": true, "do": []}})
 			_pal("Cracked wall", Art.make_prop("crack"), {"entity": {"type": "crack", "id": "crack", "secret": true}})
 			_pal("Bramble bush", Art.make_prop("bush"), {"entity": {"type": "bush", "id": "bramble", "secret": true}})
+			if Palette.has("barrel"):
+				_pal("Breakable barrel (loot)", Palette.texture("barrel"), {"entity": {"type": "crack", "id": "barrel", "art": "barrel",
+					"hint": "Just a barrel. It wouldn't take much to smash it.", "do": [{"do": "give_item", "item": "potion"}]}})
 			_pal("Look spot (E)", null, {"entity": {"type": "decor", "art": "none", "text": "What the player sees when pressing E here."}})
 			_pal("Way to a map", null, {"zone": "warp"})
 			_pal("Story trigger", null, {"zone": "trigger"})
@@ -1045,7 +1090,7 @@ const FIELDS := {
 	"decor": [["art", "str"], ["text", "text"], ["event", "str"], ["w", "int"], ["h", "int"], ["walk", "bool"], ["save", "bool"], ["if", "str"]],
 	"chest": [["id", "str"], ["secret", "bool"], ["if", "str"]],
 	"dig": [["id", "str"], ["hint", "text"], ["secret", "bool"]],
-	"crack": [["id", "str"], ["secret", "bool"]],
+	"crack": [["id", "str"], ["do", "loot"], ["hint", "text"], ["secret", "bool"]],
 	"bush": [["id", "str"], ["secret", "bool"]],
 	"warp": [["to", "map"], ["spawn", "spawn"], ["w", "int"], ["h", "int"], ["if", "str"], ["blocked", "text"]],
 	"trigger": [["event", "str"], ["id", "str"], ["once", "bool"], ["w", "int"], ["h", "int"], ["if", "str"]],
@@ -1053,7 +1098,7 @@ const FIELDS := {
 const FIELD_NAMES := {"art": "Picture", "w": "Width (tiles)", "h": "Height (tiles)", "talk": "Conversation",
 	"face": "Facing (0 down, 1 up, 2 left, 3 right)", "if": "Only when", "to": "Leads to map", "spawn": "Arrives at spot",
 	"text": "What it says when you press E", "event": "Story part to run", "enemy": "Kind of creature",
-	"id": "Id (unique on this map)", "hint": "Hint text", "blocked": "Message while shut"}
+	"id": "Id (unique on this map)", "hint": "Hint text", "blocked": "Message while shut", "do": "When it breaks, it gives"}
 const FIELD_HELP := {"if": "Only there while this is true, e.g. quest tab active",
 	"event": "Runs 'on <event>' in your story when used", "wander": "Strolls up to this many tiles from here",
 	"walk": "Can be walked through", "save": "Pressing E here offers to save", "once": "Fires only the first time",
@@ -1081,6 +1126,8 @@ func _show_inspector() -> void:
 	var kind: String = e.get("type", "")
 	var title: String = {"npc": "Person", "enemy": "Creature", "decor": "Thing", "warp": "Way to another map",
 		"trigger": "Story trigger", "sign": "Sign", "chest": "Chest", "dig": "Dig spot", "crack": "Cracked wall", "bush": "Bramble bush"}.get(kind, kind.capitalize())
+	if kind == "crack" and str(e.get("art", "")) != "":
+		title = "Breakable: " + str(e.art).replace("weak_", "").replace("_", " ")
 	if kind == "npc":
 		title += ": " + str(e.get("name", ""))
 	elif kind == "decor" and e.get("art", "") != "none":
@@ -1291,6 +1338,46 @@ func _field(e: Dictionary, key: String, kind: String) -> void:
 				set_val.call(ob.get_item_metadata(ix))
 				if kind == "map":
 					_show_inspector())
+			row.add_child(ob)
+		"loot":
+			# what a barrel, crate or weak fence drops when it's smashed: gold or one item.
+			# Only the give lines are swapped; anything else in "do" (a flag, a quest step) stays.
+			var ob := OptionButton.new()
+			var opts: Array = [["Nothing", {}], ["5 gold", {"do": "give_gold", "amount": 5}], ["10 gold", {"do": "give_gold", "amount": 10}],
+				["25 gold", {"do": "give_gold", "amount": 25}]]
+			var items: Array = Mods.data.get("items", {}).keys()
+			items.sort()
+			for it in items:
+				opts.append([str(Mods.item(it).get("name", it)), {"do": "give_item", "item": it}])
+			var acts: Array = e.get("do", [])
+			var cur := {}
+			for a in acts:
+				if typeof(a) == TYPE_DICTIONARY and str(a.get("do", "")) in ["give_gold", "give_item"]:
+					cur = a
+			for o in opts:
+				ob.add_item(o[0])
+				var d: Dictionary = o[1]
+				if (cur.is_empty() and d.is_empty()) or (not cur.is_empty() and not d.is_empty() and str(cur.get("do")) == d.do
+						and str(cur.get("item", "")) == str(d.get("item", "")) and int(cur.get("amount", 0)) == int(d.get("amount", 0))):
+					ob.select(ob.item_count - 1)
+			if ob.selected < 0 and not cur.is_empty():
+				ob.add_item("(set in the script)")
+				ob.select(ob.item_count - 1)
+			ob.item_selected.connect(func(ix):
+				if ix >= opts.size():
+					return
+				snapshot()
+				var keep_acts: Array = []
+				for a in e.get("do", []):
+					if not (typeof(a) == TYPE_DICTIONARY and str(a.get("do", "")) in ["give_gold", "give_item"]):
+						keep_acts.append(a)
+				if not (opts[ix][1] as Dictionary).is_empty():
+					keep_acts.append((opts[ix][1] as Dictionary).duplicate())
+				if keep_acts.is_empty():
+					e.erase("do")
+				else:
+					e["do"] = keep_acts
+				_on_changed(false))
 			row.add_child(ob)
 		_:
 			var le := LineEdit.new()
