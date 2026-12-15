@@ -62,13 +62,14 @@ on start
     fade out 0
     > Mossbury. A nothing village at the edge of the kingdom of Bramblemoor, eight months after the old king died.
     > Nobody in Mossbury has ever met a king. They mostly noticed because the ale went up a penny.
-    > Wren Pickett wakes in the attic of the Tipsy Turnip with a head like a kicked bucket.
+    > Wren Pickett wakes upstairs at the Tipsy Turnip with a head like a kicked bucket.
     fade in 2
     > The other half of the bed is empty. So is his purse.
-    Wren: She said her name was Rosie. Or Posy. Something with an "osie".
-    Wren: Lovely girl. Took my last three coppers and, somehow, one boot.
+    Wren: If they are going to steal from me, I really need to remember their names.
+    Wren: Lovely girl.. I think. Took my last three coppers and, somehow, my boot?
+    walk wren to chamber_pot
     > He finds the boot in the chamber pot. It's going to be that kind of day.
-    Marla: WREN PICKETT! Get down here! That room isn't paying for itself!
+    Marla [at door]: WREN PICKETT! Get down here! That room isn't paying for itself!
     notify Walk with WASD or arrows. E to talk or look. Take the south door, then go left down the hall to the stairs.
 
 # ------------------------------------------------------------ Marla at the tavern
@@ -81,18 +82,18 @@ if quest tab stage 2 -> paid
 if quest tab active -> remind
 Marla: There he is. The Prince of Mossbury. Your highness owes me for the room, six ales, and a window.
 Marla: Third time this month I've found you snoring on my floor. You've got a bed, Wren. It's in Wat's barn.
-Wren: I was aiming for the barn. The barn moved.
+Wren: I was aiming for his barn but the barn moved places.
 * What window?
     Marla: The one you sang through. Not out of. Through.
 * Put it on the tab?
     Marla: Wren, love, you ARE the tab.
 Marla: Here's how it goes. You work it off. Starting with the water you promised me on Tuesday. And on Wednesday.
 Wren: I was going to do that.
-Marla: You were going to do a lot of things, love. Three buckets from the well, for the trough and the kitchen.
+Marla: You were going to do a lot of things. Three buckets from the well, for the trough and the kitchen.
 start quest tab
-Marla: And Wren? Your "lady friend" left a message. She said thanks for the coppers.
-Wren: Generous of her to tell me.
-Marla: And don't go bothering the gentleman in the black coat. He took a room last night and paid in SILVER.
+Marla: And Wren? Your "lady friend", Glenda, left a message. She said thanks for the coppers.
+Wren: Glenda! Ahh ha! I might need to find her later.
+Marla: Anyway, I caution you about bothering the gentleman in the black coat. He took a room last night and paid in SILVER.
 Marla: He's out front of the post station, watching the road. Lord knows why. Nothing's come down it since spring but Jory and the weather.
 notify Press Q to see your quests, and I for your things.
 
@@ -100,13 +101,12 @@ notify Press Q to see your quests, and I for your things.
 if quest tab stage 0
     Marla: Well's in the middle of the village, where the roads cross. Trough's right outside my door. Three buckets. I'm counting.
 else
-    Marla: Rats! Out the back! Big as cats, and twice as rude. Go on, swing that sword of yours.
+    Marla: Rats! Out the back! Big as cats, and twice as rude. Go on, use those fists of yours.
 
 == paid
 Marla: Cellar's quiet. Water's in. I'd call that a tab paid.
 complete quest tab
 add jobs
-Marla: Here. Two coppers for the rats. Don't spend them on a woman with an "osie".
 * Take the coppers.
     give gold 2
     Wren: I'll spend them on a woman with a different name. Variety.
@@ -116,7 +116,7 @@ Marla: Here. Two coppers for the rats. Don't spend them on a woman with an "osie
     set kind_marla
     Marla: ...Don't you go soft on me, Wren Pickett. It's unsettling.
     Marla: Next time you can't find Wat's barn, the attic's yours. No charge. And no singing.
-Marla: Now. Half this village has been waiting on you since spring. Brannoc, Granny Fennick, Old Nell. Go and keep a promise or two.
+Marla: Now. Half this village has been waiting on you. Brannoc, Granny Fennick, Old Nell. Go and keep a promise or two.
 
 == done
 if quest ribbon done
@@ -233,7 +233,7 @@ on trough
             Wren: That's the lot. Who needs that much water? Nobody in this village washes.
             Marla: (from the tavern) WREN! The rats you said you'd see to last WEEK are coming up out of the cellar!
             quest tab stage 1
-            notify Press Space to swing your sword. Rats bite back, so keep moving.
+            notify Press Space to swing your fists. Rats bite back, so keep moving.
         else
             > You tip the bucket into the trough. About half of it was still in the bucket. The rest is in your boots.
     else if quest tab stage 0
@@ -1127,3 +1127,13 @@ on kill knight
     Wren: "Half now. Half when the letter is in my hand. Leave nobody talking. R."
     Wren: Somebody paid goblins to rob the Queen's post. And somebody else made sure the courier didn't talk.
     Wren: I really, really should have stayed in bed.
+
+# Bill's test scene, switched off for now: it showed "You look around." every single time Wren came
+# into the tavern (and got in the way of Marla's first line). Take the #s off to bring it back.
+# on enter tipsy_turnip
+#     # runs every time the player walks onto this screen
+#     > You look around.
+
+on chamber_pot
+    walk wren to chamber_pot
+    > The chamber pot. Your other boot was in it. You've decided not to think about that.

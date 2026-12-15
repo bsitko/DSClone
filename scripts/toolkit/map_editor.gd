@@ -406,7 +406,7 @@ func set_tool(t: String) -> void:
 		"rect": "▭ FILL BOX with %s: drag a box on the map. Esc when you're done." % what,
 		"house": ("⌂ SHOP: click where the top-left corner of the roof goes to drop a small shop (open counters either side of the door), or drag to make it bigger. Then use Door on its door to build the shop inside." if canvas.house_kind == "house_shop" else "⌂ HOUSE: click where the top-left corner of the roof goes to drop a cottage, or drag to make it bigger. Then use Door on its door to build the room inside."),
 		"door": "DOOR: click a door (the brown d tile on the front of a house) or a castle gate (G). You can build a new room behind it, linked both ways, or send it to another map.",
-		"spawn": "⚑ ARRIVAL SPOT: click where the player should appear, then give it a name. Doors and scripts send the player to spots by name.",
+		"spawn": "⚑ ARRIVAL SPOT: click where the player should appear, then give it a name. Doors and scripts send the player to spots by name, and cut scenes use them as marks to walk people to.",
 		"place": "PLACING %s: click on the map. Hold Shift to place several. Esc or right-click when you're done." % _placing_name().to_upper(),
 		"zone": "Drag a box on the map for the zone (for example across the edge where the road leaves). Then pick where it leads on the right."}
 	if hint_label:

@@ -357,6 +357,10 @@ func find_speaker(speaker: String, as_id := "") -> Node2D:
 	if world == null or world.player == null:
 		return null
 	var people: Array = _people_here()
+	if Game.line_at != "":
+		# "Marla [at hatch]: ..." hangs the bubble over a spot or thing, e.g. a voice from downstairs
+		var mark = world.anchor_node(Game.line_at)
+		return mark if mark != null and _on_screen(mark) else null
 	if as_id != "":
 		var hit = world.actor(as_id)
 		if hit == null:

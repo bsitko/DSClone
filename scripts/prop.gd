@@ -22,8 +22,10 @@ var flee_i := 0
 var fleeing := false
 # cut scenes: walk somewhere on the story's say-so, then tell the script
 var script_to = null
+var script_path: Array = []   # further points to walk through after script_to
 var script_speed := 50.0
 var script_cb: Callable
+var bound := false            # a scene has them walking a path or wandering: their own strolling waits
 
 ## Columns in a rendered sheet: stand, walk frames, then cast and swing for people.
 ## 9 = people (6-step walk), 7 = animals (6-step trot), 3-5 = older 2-step sheets.
@@ -163,6 +165,8 @@ func _process(delta: float) -> void:
 			sprite.position.y = -0.5 if int(bob_t * 2) % 2 == 0 else 0.0
 		if script_to != null:
 			_script_step(delta)
+		elif bound:
+			sprite.frame = face * sprite.hframes
 		elif e.has("flee"):
 			_flee(delta)
 		elif float(e.get("wander", 0)) > 0.0:
@@ -191,17 +195,38 @@ func _wander(delta: float) -> void:
 	walk_t += delta * (9.0 if wn > 2 else 6.0)
 	sprite.frame = face * sprite.hframes + 1 + int(walk_t) % wn
 
-func script_walk(to: Vector2, speed: float, cb: Callable) -> void:
-	script_to = to
+## Walk on a scene's say-so: to a point, or through a list of points (see world.find_path).
+func script_walk(to, speed: float, cb: Callable) -> void:
+	script_path = to.duplicate() if to is Array else [to]
+	script_to = script_path.pop_front() if not script_path.is_empty() else null
 	script_speed = speed
 	script_cb = cb
+	if script_to == null and cb.is_valid():
+		cb.call()
+
+func script_stop() -> void:
+	script_to = null
+	script_path = []
+	script_cb = Callable()
+	if sprite:
+		sprite.frame = face * sprite.hframes
+
+func is_walking() -> bool:
+	return script_to != null
 
 func script_face(f: int) -> void:
 	face = f
 	sprite.frame = f * sprite.hframes
 
 func _script_step(delta: float) -> void:
+	if bound and Game.in_dialogue and not Game.in_cutscene:
+		sprite.frame = face * sprite.hframes   # someone's talking to them: wait
+		return
 	var to: Vector2 = script_to - global_position
+	if to.length() < 2.0 and not script_path.is_empty():
+		global_position = script_to
+		script_to = script_path.pop_front()
+		return
 	if to.length() < 2.0:
 		global_position = script_to
 		script_to = null
@@ -209,8 +234,10 @@ func _script_step(delta: float) -> void:
 		target = home
 		wait_t = 2.0
 		sprite.frame = face * sprite.hframes
-		if script_cb.is_valid():
-			script_cb.call()
+		var cb := script_cb
+		script_cb = Callable()
+		if cb.is_valid():
+			cb.call()
 		return
 	global_position += to.normalized() * min(to.length(), script_speed * delta)
 	face = (2 if to.x < 0 else 3) if abs(to.x) > abs(to.y) else (1 if to.y < 0 else 0)

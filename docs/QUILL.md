@@ -133,17 +133,37 @@ on courier_rides_in
 | Command | Does |
 | --- | --- |
 | `cutscene` | Black bars slide in and Wren stops taking orders, until the script ends. The dialogue box moves to the top if Wren is low on the screen |
-| `walk <who> to <spot>` | Someone walks to an arrival spot of this map (the ⚑ markers in the toolkit), or up to another person: `walk wren to marla`. The script waits until they get there |
-| `walk <who> to <x> <y>` | Walk to a tile instead |
-| `run <who> to ...` | The same, faster |
+| `walk <who> to <place>` | Someone walks to an arrival spot of this map (the ⚑ markers in the toolkit), up to a person (`walk wren to marla`), or up to a thing: a prop, chest or sign by its id, its `"event"` or its art (`walk wren to chamber_pot`). They stand on the nearest free side and turn to face it. The script waits until they get there |
+| `walk <who> to <x> <y>` | Walk to a tile instead (`walk kit to 12 5` or `walk kit to 12,5`) |
+| `run <who> to ...` | The same, faster. Every `walk` can be a `run` |
+| `meanwhile walk <who> to ...` | Start them walking and carry straight on with the scene, so several people can move at once and talk while they go |
+| `walk <who> through <stops>` | A path walked once: spots, people, things, tiles (`12,5`) and pauses (`wait 2`), in order. `walk kit through well wait 1 12,5 gate` |
+| `walk <who> around <stops>` | The same path, round and round. It never holds the scene up: they keep at it while people talk, until `stop <who>` or Wren leaves the map |
+| `wander <who> [tiles]` | Stroll about at random, up to that many tiles (default 2) from where they are, pausing now and then |
+| `stop <who>` | Stand still: ends a path or wandering |
+| `wait for <who>` | Hold the scene until they get where they're going (the end of a `meanwhile` walk or a `through` path, or the next stop of an `around`) |
 | `face <who> <way>` | Turn to `up`, `down`, `left`, `right`, or toward another person: `face kit wren` |
 | `wait <seconds>` | A pause, e.g. `wait 1.5` |
 | `fade out [seconds]` / `fade in [seconds]` | Fade to black and back. Narration still shows over the black, which is good for "Later that day...". A scene that ends in the dark fades back in by itself |
 
 `<who>` is a person's id on the current map (the "Id" box when you select them in the toolkit), or `wren`.
+People find their own way round furniture and walls. A scene like a film:
+
+```
+on marla_tidies
+    cutscene
+    walk marla around trestle_table wait 1 hearth wait 1 bar_counter
+    meanwhile walk wren to trestle_table
+    Marla: Mind the tables, I've only just wiped them.
+    Wren: You wipe tables?
+    stop marla
+    walk marla to wren
+    Marla: Out.
+```
+
 To bring someone on or off during a scene, give them an `"if"` on the map (`"if": "flag courier_here"`) and
-`set` or `clear` the flag: during a cut scene they appear and vanish without the usual puff. People walk
-straight to where they're going, so pick spots with a clear line between them.
+`set` or `clear` the flag: during a cut scene they appear and vanish without the usual puff. When the
+scene ends, Wren stops whatever it had him doing; other people keep walking their `around` paths.
 
 The toolkit's Story tab has buttons for all of this, including **▶ Play this cut scene**.
 
@@ -162,6 +182,7 @@ screen by their name or id, so `Meg:` finds "Meg Hedge" and `Granny:` finds "Gra
 | `speech box` / `speech bubbles` | From here to the end of this scene or conversation |
 | `speech default` | Back to the story's default |
 | `Marla [box]: text` / `Marla [bubble]: text` | Just this one line |
+| `Marla [at hatch]: text` | Hang the bubble over an arrival spot or a thing instead, with its tail pointing at it: a voice from downstairs, behind a door or off screen |
 | `Woman [isolde]: text` | Put the bubble over the person with that id, when the name on the line isn't theirs (a stranger, a disguise, a nickname). Combine: `Woman [isolde box]:` |
 
 A bubble holds about three lines (roughly 120 characters). A longer line goes over several bubble pages:
