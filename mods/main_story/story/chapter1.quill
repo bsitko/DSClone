@@ -61,14 +61,15 @@ on start
     cutscene
     fade out 0
     > Mossbury. A nothing village at the edge of the kingdom of Bramblemoor, eight months after the old king died.
-    > Nobody in Mossbury has ever met a king. They mostly noticed because the ale went up a penny.
+    > Nobody in Mossbury has ever met a king. They only paid attention because the ale went up a penny.
     > Wren Pickett wakes upstairs at the Tipsy Turnip with a head like a kicked bucket.
     fade in 2
     > The other half of the bed is empty. So is his purse.
-    Wren [aside]: If they are going to steal from me, I really need to remember their names.
-    Wren [aside]: Lovely girl.. I think. Took my last three coppers and, somehow, my boot?
+    Wren [aside]: Lovely girl... I think. Hard to tell through the fog, though she was sharp enough to lift my last three coppers.
+    Wren [aside]: And, somehow, my left boot. Who steals one boot?
     walk wren to chamber_pot
-    > He finds the boot in the chamber pot. It's going to be that kind of day.
+    > He finds the boot in the chamber pot.
+    Wren [aside]: ...Yeah. It's going to be that kind of day.
     Marla [at door]: WREN PICKETT! Get down here! That room isn't paying for itself!
     notify Walk with WASD or arrows. E to talk or look. Take the south door, then go left down the hall to the stairs.
 
