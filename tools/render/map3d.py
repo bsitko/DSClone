@@ -64,7 +64,7 @@ TMP = os.path.join(__import__("tempfile").gettempdir(), "map3d_" + MAP_ID)
 os.makedirs(TMP, exist_ok=True)
 
 s = reset()
-sun()
+sun(mp.get("light", ""))
 INTERIOR = mp.get("interior")   # a room: floor boards, walls, windows, furniture and its own lights
 if INTERIOR:
     furn.interior_lights(INTERIOR)
@@ -130,6 +130,23 @@ def blobs(n, rmin, rmax, seed):
         d = np.hypot((xx - cx) / 1.4, yy - cy) / rr + wob * 1.5 + grain * 0.9
         m = np.maximum(m, np.clip((1 - d) * 3, 0, 1))
     return m
+# mud (u): trodden, wet earth by doors, troughs and pens: dark, churned, with standing puddles
+mudm = np.clip((blur(mask("u"), 5) - 0.5 + wob * 1.2 + grain * 0.7) * 3.0 + 0.5, 0, 1)
+if mudm.any():
+    _mr = np.random.default_rng(33)
+    mpud = np.zeros_like(path)     # small standing puddles, mostly away from the mud's dry rim
+    for _ in range(int(mask("u").sum() / (R * R) * 0.8)):
+        cx, cy, rr = _mr.uniform(0, W), _mr.uniform(0, H), _mr.uniform(0.08, 0.2)
+        d = np.hypot((xx - cx) / 1.5, yy - cy) / rr + wob * 2.5 + grain * 0.6
+        mpud = np.maximum(mpud, np.clip((1 - d) * 4, 0, 1))
+    water = np.maximum(water, mpud * np.clip(mudm * 1.8 - 0.8, 0, 1) * 0.85)
+    _pr = np.random.default_rng(41)
+    prints = np.zeros_like(path)   # boot and hoof prints pressed into it
+    for _ in range(int(mask("u").sum() / (R * R) * 7)):
+        cx, cy = _pr.uniform(0, W), _pr.uniform(0, H)
+        d = np.hypot((xx - cx) / 0.6, yy - cy) / 0.07
+        prints = np.maximum(prints, np.clip((1 - d) * 2, 0, 1))
+    prints *= mudm
 near = np.clip(blur(np.maximum(mask("=bd"), mask("rhw") * 0.5), 20) * 3, 0, 1)
 # rocky ground (stony earth, scree, bare rock) and the rubble round outcrops and slopes: see rocks.py
 RF = rocks.fields(tiles, mask, blur, wob, grain)
@@ -219,6 +236,16 @@ col = mix(img_node(to_image("edge", edge * 0.6)), col, grit_c)
 rut_c, _ = ramp(12, "#5a4428", "#7a6040")
 col = mix(img_node(to_image("rut", np.clip(rut * 0.8 + puddle * 0.9, 0, 1))), col, rut_c)
 col = mix(img_node(to_image("bank", bank)), col, mud_c)
+if mudm.any():
+    mud_a, _ = ramp(9, "#3a2a1a", "#6a5034", 10)
+    mud_b, mud_g = ramp(2.5, "#2e2216", "#5a4430", 4)
+    churn, churn_f = ramp(38, "#2a1e12", "#7a6244", 14)      # clods, scuffs and drying crust
+    mud_c2 = mix(churn_f, mix(mud_g, mud_a, mud_b), churn)
+    col = mix(img_node(to_image("mud", mudm)), col, mud_c2)
+    wet_rim, _ = ramp(20, "#2a1d12", "#3e2c1c")               # darker, wetter where it meets the grass
+    col = mix(img_node(to_image("mud_rim", np.clip(1 - np.abs(mudm - 0.45) * 3, 0, 1) * 0.6)), col, wet_rim)
+    print_c, _ = ramp(30, "#21170e", "#33251a")
+    col = mix(img_node(to_image("prints", prints * 0.8)), col, print_c)
 col = mix(img_node(to_image("cave", cave)), col, cave_c)
 if meadow.any():
     hay_c, _ = ramp(3.0, "#4a7428", "#7a8a3a", 5)   # sun-bleached seed heads over the green
@@ -298,7 +325,7 @@ nt.links.new(ms.outputs[0], nt.nodes["Material Output"].inputs[0])
 ground.data.materials.append(gm)
 
 # grass tufts everywhere except paths, water, buildings and caves
-blocked = np.maximum.reduce([path, water, np.clip(wetm * 1.5, 0, 1), bank * 0.7, cave, cliffm, mask("rhwdmFCO" + rocks.TALL), dirt * 1.3, pave,
+blocked = np.maximum.reduce([path, water, mudm, np.clip(wetm * 1.5, 0, 1), bank * 0.7, cave, cliffm, mask("rhwdmFCO" + rocks.TALL), dirt * 1.3, pave,
                              RF["stony"] * 0.7, RF["scree"] * 0.97, RF["slab"] * 0.88, sand * 0.8])
 if any("_" in row for row in tiles):
     blocked = np.ones_like(blocked)   # underground: no grass at all, not even at a pool edge

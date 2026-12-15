@@ -31,9 +31,11 @@ const SIZES := {
 	"mail_sacks": Vector2i(40, 24), "table": Vector2i(40, 28),
 }
 ## Decorations you can walk through (no collision).
+## pieces that breathe smoke in the game (the bake can't draw moving smoke)
+const SMOKE := ["forge"]
 const WALKABLE := ["flowers", "tall_grass", "mushrooms", "lily", "bones", "fern", "pebbles", "leaves", "puddle"]
 ## Decorations that give off light, and its color.
-const LIGHTS := {"lantern": Color("ffcf7a"), "torch": Color("ff9a3c"), "crystal": Color("8fe6ff"), "campfire": Color("ff8a3c")}
+const LIGHTS := {"lantern": Color("ffcf7a"), "torch": Color("ff9a3c"), "crystal": Color("8fe6ff"), "campfire": Color("ff8a3c"), "forge": Color("ff7a30")}
 
 static func _img(w: int, h: int) -> Image:
 	return Image.create(w, h, false, Image.FORMAT_RGBA8)

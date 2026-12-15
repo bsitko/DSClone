@@ -8,6 +8,9 @@ from PIL import Image, ImageFilter
 
 ON = os.environ.get("LOOK", "crisp") == "crisp"
 PALETTE = os.environ.get("PALETTE", "harvest")
+# the map's time of day (pack_map.py sets it from the map file; LIGHT=... overrides). The harvest grade
+# warms the light; a morning keeps its light cool instead.
+MAP_LIGHT = ""
 
 
 def _lum(a):
@@ -26,7 +29,10 @@ def grade(rgb):
     l = _lum(a)
     a = l + (a - l) * 0.76                                             # a little less saturation
     l = _lum(a)
-    a = a + np.array([-0.005, -0.005, 0.015]) * (1 - l) + np.array([0.06, 0.03, -0.04]) * l   # warm light, cool shade
+    if (os.environ.get("LIGHT") or MAP_LIGHT) == "morning":
+        a = a + np.array([-0.02, -0.005, 0.03]) * (1 - l) + np.array([0.0, 0.01, 0.02]) * l     # cool, clean morning air
+    else:
+        a = a + np.array([-0.005, -0.005, 0.015]) * (1 - l) + np.array([0.06, 0.03, -0.04]) * l   # warm light, cool shade
     a = np.clip(0.5 + (a - 0.5) * 1.1, 0, 1) * np.array([1.015, 1.0, 0.97])
     return np.clip(a, 0, 1)
 

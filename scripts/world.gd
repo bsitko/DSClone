@@ -206,8 +206,11 @@ func _spawn_tile_pieces() -> void:
 
 ## People and creatures are rendered in daylight; indoors ("actor_tint" on the map) they are dimmed
 ## and warmed to sit in the room's light. The baked room itself is left alone.
+## A map baked at another time of day tints its people to match (they are rendered in plain daylight).
+const LIGHT_ACTOR_TINT := {"morning": "eef2ff", "late_afternoon": "fff0dc", "dusk": "c4aab0"}
+
 func _tint_actors() -> void:
-	var tint := Color(map.get("actor_tint", "ffffff"))
+	var tint := Color(map.get("actor_tint", LIGHT_ACTOR_TINT.get(str(map.get("light", "")), "ffffff")))
 	if player:
 		player.modulate = tint
 	for c in entities.get_children():
@@ -487,15 +490,57 @@ func _on_time_changed() -> void:
 	tw.tween_property(ambient, "color", _light_color(), float(_time_info().get("ease", 4.0))).set_trans(Tween.TRANS_SINE)
 	_set_lamps()
 
-## Lanterns and hearths glow on dark maps, and outdoors once the time of day says "lamps".
+## Lanterns and hearths glow on dark maps, and outdoors once the time of day says "lamps" or the map
+## was baked at dusk. Cottage windows light up then too (see _window_lights).
 func _set_lamps() -> void:
-	var on: bool = map.get("dark", false) or bool(_time_info().get("lamps", false))
+	var on: bool = map.get("dark", false) or bool(_time_info().get("lamps", false)) or str(map.get("light", "")) == "dusk"
 	for c in entities.get_children():
 		if c.has_node("Light"):
 			var l: PointLight2D = c.get_node("Light")
 			l.enabled = on
 			if on and l.energy <= 0.0:
 				l.energy = 0.9
+	_window_lights(on and not map.has("interior"))
+
+## A warm glow behind every window ("w" tile) once the lamps are lit: someone's home, with the fire in.
+func _window_lights(on: bool) -> void:
+	var have := entities.get_node_or_null("WindowLights")
+	if not on:
+		if have:
+			have.queue_free()
+		return
+	if have:
+		return
+	var holder := Node2D.new()
+	holder.name = "WindowLights"
+	holder.y_sort_enabled = true
+	entities.add_child(holder)
+	var tex := Art.radial_light(64)
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	for y in map_size.y:
+		var row: String = tiles[y]
+		for x in map_size.x:
+			if row[x] != "w":
+				continue
+			# sorted just in front of the house's picture, drawn up on the wall where the glass is
+			var n := Node2D.new()
+			n.position = Vector2((x + 0.5) * T, (y + 0.95) * T)
+			var g := Sprite2D.new()
+			g.texture = tex
+			g.material = add
+			g.scale = Vector2(0.42, 0.36)
+			g.position = Vector2(0, -0.98 * T)
+			g.modulate = Color(1.0, 0.62, 0.28, 0.85)
+			n.add_child(g)
+			var l := PointLight2D.new()
+			l.texture = tex
+			l.texture_scale = 1.6
+			l.color = Color("ffb060")
+			l.energy = 0.55
+			l.position = Vector2(0, -0.2 * T)
+			n.add_child(l)
+			holder.add_child(n)
 
 # ---------------------------------------------------------------- cut scenes
 # Quill's walk / face / wait / fade / cutscene steps arrive here. The script waits for cue_done().

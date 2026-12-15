@@ -153,6 +153,8 @@ func _ready() -> void:
 				l.position = Vector2(0, -sz.y * 0.7)
 				l.name = "Light"
 				add_child(l)
+			if DecorArt.SMOKE.has(art_name):
+				add_child(_smoke())
 	if kind == "decor" and int(e.get("h", 1)) > 1 and collision_layer != 0 and not DecorArt.WALKABLE.has(str(e.get("art", ""))) and not str(e.get("art", "")) in ["stairs", "trapdoor", "hatch"]:
 		# a big piece (a fountain, a bed): solid over its whole footprint, not just its front edge
 		var fw := float(e.get("w", 1))
@@ -170,6 +172,37 @@ func _ready() -> void:
 	_add_shadow()
 	add_child(sprite)
 	add_to_group("interactable")
+
+## Soft grey smoke curling up off a forge's coals and drifting away east on the breeze.
+func _smoke() -> CPUParticles2D:
+	var p := CPUParticles2D.new()
+	p.name = "Smoke"
+	p.position = Vector2(0, -22)
+	p.amount = 18
+	p.lifetime = 3.2
+	p.preprocess = 3.0
+	p.texture = Art.radial_light(32)
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = 4.0
+	p.direction = Vector2(0.25, -1)
+	p.spread = 12.0
+	p.gravity = Vector2(5, -6)
+	p.initial_velocity_min = 8.0
+	p.initial_velocity_max = 14.0
+	p.scale_amount_min = 0.25
+	p.scale_amount_max = 0.4
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.4))
+	grow.add_point(Vector2(1, 1.6))
+	p.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.55, 0.52, 0.5, 0.0))
+	fade.set_color(1, Color(0.7, 0.68, 0.66, 0.0))
+	fade.add_point(0.15, Color(0.5, 0.48, 0.46, 0.45))
+	fade.add_point(0.6, Color(0.62, 0.6, 0.58, 0.22))
+	p.color_ramp = fade
+	p.z_index = 2
+	return p
 
 func _process(delta: float) -> void:
 	bob_t += delta

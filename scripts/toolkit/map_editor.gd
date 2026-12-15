@@ -432,11 +432,12 @@ func _placing_name() -> String:
 func cancel_tool() -> void:
 	set_tool("select")
 
+const LIGHTS := ["morning", "midday", "afternoon", "late_afternoon", "dusk"]
 const TILE_NAMES := {".": "grass (floor inside)", "=": "dirt road", "~": "pond water", "b": "bridge", "p": "flower bed",
 	"-": "stream (flowing water)", ",": "ford (shallow, walk through)", "^": "cliff", "v": "waterfall",
 	"T": "tree", "R": "boulder", "f": "rail fence", "j": "split-rail fence", "W": "wattle fence", "Y": "dry-stone wall",
 	"k": "stony ground", "%": "scree (loose stones)", "L": "bare rock", "A": "rock outcrop", "n": "rocky slope",
-	"M": "meadow (long grass)", "S": "sandy ground", "#": "rock wall", "_": "cave floor", "F": "wooden floor",
+	"M": "meadow (long grass)", "S": "sandy ground", "u": "mud", "#": "rock wall", "_": "cave floor", "F": "wooden floor",
 	"r": "roof", "h": "house wall", "w": "window", "d": "door", "X": "room wall", "o": "furniture (solid floor)", "s": "stairs",
 	"C": "castle wall", "O": "castle tower", "G": "castle gate", ":": "paving (flagstones)", "m": "shop window"}
 
@@ -454,7 +455,7 @@ func _fill_palette() -> void:
 	var g: String = GROUPS[group_pick.selected]
 	match g:
 		"Ground":
-			for ch in [".", "M", "S", "=", ":", "~", "b", "p", "_", "#", "F"]:
+			for ch in [".", "M", "S", "=", "u", ":", "~", "b", "p", "_", "#", "F"]:
 				_pal(TILE_NAMES[ch].capitalize(), _tile_icon(ch), {"tile": ch})
 		"Rocks and stone":
 			# walkable grounds first, then the solid rock; outcrops and slopes shed scree round their feet by themselves
@@ -1456,6 +1457,21 @@ func _map_inspector() -> void:
 		le.focus_exited.connect(commit)
 		box.add_child(le)
 	if not map.has("interior"):
+		# the bake's sun: same direction (upper left) at every time, only its height and color change
+		box.add_child(TK.note("Time of day the map is baked in (Bake to see it):"))
+		var tod := OptionButton.new()
+		for t in LIGHTS:
+			tod.add_item(str(t).replace("_", " ").capitalize())
+		tod.select(maxi(0, LIGHTS.find(str(map.get("light", "afternoon")))))
+		tod.item_selected.connect(func(i):
+			snapshot()
+			if LIGHTS[i] == "afternoon":
+				map.erase("light")
+			else:
+				map.light = LIGHTS[i]
+			map.rebake = true
+			_on_changed(false))
+		box.add_child(tod)
 		box.add_child(TK.note("Streams flow away from waterfalls. With no waterfall, they flow in from this edge:"))
 		var ff := OptionButton.new()
 		var sides := ["north", "south", "west", "east"]

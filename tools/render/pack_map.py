@@ -5,11 +5,13 @@ into the pack and writes the backdrop and sprite entities into the map file.
 import sys, os, json
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
+import crisp
 from crisp import sharpen
 
 pack, map_file, map_id = sys.argv[1:4]
 tmp = os.path.join(__import__("tempfile").gettempdir(), "map3d_" + map_id)
 info = json.load(open(os.path.join(tmp, "meta.json")))
+crisp.MAP_LIGHT = json.load(open(map_file))["maps"][map_id].get("light", "")
 art = os.path.join(pack, "art", map_id)
 os.makedirs(art, exist_ok=True)
 sharpen(Image.open(os.path.join(tmp, "ground.png")).convert("RGB")).save(os.path.join(art, "ground.jpg"), quality=95)

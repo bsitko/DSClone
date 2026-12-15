@@ -454,7 +454,7 @@
     {
      "type": "decor",
      "art": "barrel",
-     "x": 38,
+     "x": 32,
      "y": 5,
      "baked": true
     },
@@ -1067,9 +1067,24 @@
     },
     {
      "type": "decor",
+     "art": "tavern_sign",
+     "x": 34,
+     "y": 5,
+     "text": "THE TIPSY TURNIP, says the sign. Somebody has carved a face on the turnip. It is not a sober face."
+    },
+    {
+     "type": "decor",
+     "art": "charcoal",
+     "x": 30,
+     "y": 4,
+     "w": 2,
+     "text": "Brannoc's own charcoal heap. He says it's for emergencies. Every day at a forge is an emergency, apparently."
+    },
+    {
+     "type": "decor",
      "art": "none",
-     "x": 31,
-     "y": 2,
+     "x": 30,
+     "y": 3,
      "walk": false,
      "glint": false
     },
@@ -1084,6 +1099,36 @@
     {
      "type": "decor",
      "art": "none",
+     "x": 30,
+     "y": 2,
+     "walk": false,
+     "glint": false
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "x": 31,
+     "y": 2,
+     "walk": false,
+     "glint": false
+    },
+    {
+     "type": "decor",
+     "art": "forge",
+     "x": 23,
+     "y": 5,
+     "text": "Brannoc's forge. The coals never quite go out. Neither does Brannoc's temper."
+    },
+    {
+     "type": "decor",
+     "art": "ironwork",
+     "x": 29,
+     "y": 5,
+     "text": "Hoops, bars and a heap of horseshoes. Half of Mossbury's horses are walking about on promises."
+    },
+    {
+     "type": "decor",
+     "art": "none",
      "x": 31,
      "y": 4,
      "walk": false,
@@ -1093,11 +1138,11 @@
    "tiles": [
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     "T..................==...T..............T",
-    "T...rrrrrrr........==...Trrrrrr.rrrrrr.T",
-    "T...rrrrrrr........==...Trrrrrr.rrrrrr.T",
-    "T...hwhdhwh........==...Thwdwhh.hwhdhh.T",
-    "T..................==...............oo.T",
-    "T..................==..................T",
+    "T...rrrrrrr........==...Trrrrr..rrrrrr.T",
+    "T...rrrrrrr........==...Trrrrr..rrrrrr.T",
+    "T...hwhdhwh........==...Thwdwh..hwhdhh.T",
+    "T..................==...........uuuuoo.T",
+    "T..................==...........uuuuuuuT",
     "T======================================T",
     "T======================================T",
     "T..................==..................T",

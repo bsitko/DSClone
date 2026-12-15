@@ -38,8 +38,9 @@ SIZE = {"hearth": (3, 1), "bar_counter": (5, 1), "shelves": (5, 1), "trestle_tab
 # Tipsy Turnip pieces (furn.py): the rougher variants take the same footprint as the piece they vary
 SIZE.update({"hearth_rough": (3, 1), "bar_counter_planked": (5, 1), "trestle_table_planked": (3, 1), "bed_draped": (2, 2),
              "woven_runner": (4, 1), "stairs_down": (2, 2)})
+SIZE.update({"charcoal": (2, 1)})   # Mossbury landmarks (kit.py)
 SIZED = {"hearth", "bar_counter", "shelves", "trestle_table", "stairs", "bed", "trough", "pigeonholes", "post_counter", "loom",
-         "hearth_rough", "bar_counter_planked", "trestle_table_planked", "bed_draped", "woven_runner", "stairs_down"}
+         "hearth_rough", "bar_counter_planked", "trestle_table_planked", "bed_draped", "woven_runner", "stairs_down", "charcoal"}
 TALL = {"stairs", "bed", "bed_draped", "stairs_down"}   # sized pieces that take a depth ("h") as well as a width
 INDOOR = {"hearth", "bar_counter", "shelves", "trestle_table", "stool", "stairs", "bed",
           "chamber_pot", "bottles", "trapdoor", "hatch", "clothes_chest", "trough", "pigeonholes", "post_counter",

@@ -183,7 +183,7 @@ func _draw_tiles() -> void:
 const LETTER_TINT := {"T": "2f7a2f", "~": "2f82ab", "=": "b08a55", "r": "b8503d", "h": "cfc0a0", "w": "f3d88a",
 	"d": "8d5c34", "f": "a07045", "R": "948c85", "#": "6c655f", "X": "4a3f38", "o": "a07045", "s": "c48d5c", "p": "ef7b6a", "b": "8d5c34",
 	"-": "3a9ac4", ",": "9ab8b0", "^": "7a7268", "v": "d8eef4", "C": "8a857a", "O": "a8a296", "G": "2b1f1a", ":": "b0a898", "m": "c8a050",
-	"k": "8a7458", "%": "8a8478", "L": "b4ad9c", "A": "6c665c", "n": "7c6c56", "j": "8e8676", "W": "7a5a3a", "Y": "a09884", "M": "9ab850", "S": "d8c49a"}
+	"k": "8a7458", "%": "8a8478", "L": "b4ad9c", "A": "6c665c", "n": "7c6c56", "j": "8e8676", "W": "7a5a3a", "Y": "a09884", "M": "9ab850", "S": "d8c49a", "u": "5e4630"}
 
 func _draw_letters() -> void:
 	# a light wash so the tile layout reads even over the baked picture
