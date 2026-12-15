@@ -300,6 +300,7 @@ func _process(delta: float) -> void:
 		if typing.visible_characters >= full_chars:
 			typing.visible_characters = -1
 			bubble.queue_redraw()
+	_choices_after_bubble()
 	if bubble.visible:
 		_place_bubble()
 
@@ -339,7 +340,7 @@ func _on_line(speaker: String, text: String, opts: Array) -> void:
 func _show_page() -> void:
 	var t: String = pages[page_i]
 	var last := page_i >= pages.size() - 1
-	dlg.visible = last and not choices.is_empty()
+	dlg.visible = false   # reply choices wait until the bubble has finished saying its line
 	bubble.show_line(page_speaker, t, page_who, Game.line_aside)
 	bubble.more = not last
 	if page_i > 0:
@@ -477,12 +478,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 
+## Bubble lines: once the last page is fully typed (or skipped with Space/E), bring up Wren's replies.
+func _choices_after_bubble() -> void:
+	if not bubble.visible or dlg.visible or choices.is_empty() or page_i < pages.size() - 1:
+		return
+	if typing == bubble.label and typing.visible_characters < 0:
+		dlg.visible = true
+
 func _dialogue_input(event: InputEvent) -> void:
 	if typing.visible_characters >= 0 and typing.visible_characters < full_chars:
 		if event.is_action_pressed("interact") or event.is_action_pressed("attack"):
 			typing.visible_characters = -1
 			type_t = full_chars
 			bubble.queue_redraw()
+			_choices_after_bubble()
 		return
 	if page_i < pages.size() - 1:
 		if event.is_action_pressed("interact") or event.is_action_pressed("attack"):
