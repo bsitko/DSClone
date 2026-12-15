@@ -186,6 +186,10 @@ func _ready() -> void:
 	ok(hud.dlg.visible and not hud.bubble.visible, "narration stays in the bottom box")
 	talk_through()
 	Game._run_script({"nodes": {"start": [{"t": "line", "who": "Marla", "text": "Well?"}, {"t": "choice", "options": [{"text": "Yes", "steps": []}, {"text": "No", "steps": []}]}]}}, "")
+	ok(hud.bubble.visible and not hud.dlg.visible, "Wren's replies wait while the question is still being said")
+	hud.typing.visible_characters = -1
+	await get_tree().process_frame
+	await get_tree().process_frame
 	ok(hud.bubble.visible and hud.dlg.visible and hud.dlg_text.text == "", "a question in a bubble, Wren's replies in the box")
 	talk_through()
 	var SB = load("res://scripts/speech_bubble.gd")
