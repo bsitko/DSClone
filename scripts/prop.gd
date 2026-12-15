@@ -42,6 +42,20 @@ func setup(w, entity: Dictionary) -> void:
 	kind = entity.get("type", "decor")
 	key = Game.map_id + ":" + str(entity.get("id", "%s_%s_%s" % [kind, entity.get("x", 0), entity.get("y", 0)]))
 
+## Round, deep things whose rendered base is much bigger than a thin strip at the front: Wren must not
+## walk onto the well's stones (he'd be drawn over its roof). Size in pixels, centred on the thing's spot.
+## A map entity can set its own: "footprint": [w, h].
+const FOOTPRINTS := {"well": Vector2(56, 38)}
+
+func _footprint(art_name: String, rect: RectangleShape2D, shape: CollisionShape2D) -> void:
+	var fp = e.get("footprint", null)
+	if fp is Array and fp.size() == 2:
+		rect.size = Vector2(float(fp[0]), float(fp[1]))
+		shape.position = Vector2.ZERO
+	elif FOOTPRINTS.has(art_name):
+		rect.size = FOOTPRINTS[art_name]
+		shape.position = Vector2.ZERO
+
 func is_done() -> bool:
 	return Game.broken.has(key)
 
@@ -113,6 +127,7 @@ func _ready() -> void:
 			var fw := float(e.get("w", m.get("w", 1)))
 			rect.size = Vector2(fw * 32.0 - 6.0, 10)
 			shape.position = Vector2((fw - 1.0) * 16.0, -5)
+			_footprint(art_name, rect, shape)
 			if DecorArt.WALKABLE.has(art_name) or e.get("walk", false):
 				collision_layer = 0
 		_:
@@ -125,6 +140,7 @@ func _ready() -> void:
 			sprite.offset = Vector2(0, -sz.y / 2.0)
 			rect.size = Vector2(sz.x * 0.75, 10)
 			shape.position = Vector2(0, -5)
+			_footprint(art_name, rect, shape)
 			if DecorArt.WALKABLE.has(art_name) or e.get("walk", false):
 				collision_layer = 0
 			if DecorArt.LIGHTS.has(art_name):

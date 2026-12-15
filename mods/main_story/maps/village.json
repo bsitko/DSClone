@@ -911,8 +911,8 @@
      "type": "enemy",
      "enemy": "rat",
      "id": "cellar_rat0",
-     "x": 33,
-     "y": 1,
+     "x": 32,
+     "y": 6,
      "if": "quest tab stage 1",
      "on_death": [
       {
@@ -925,8 +925,8 @@
      "type": "enemy",
      "enemy": "rat",
      "id": "cellar_rat1",
-     "x": 36,
-     "y": 1,
+     "x": 34,
+     "y": 6,
      "if": "quest tab stage 1",
      "on_death": [
       {
@@ -940,7 +940,7 @@
      "enemy": "rat",
      "id": "cellar_rat2",
      "x": 38,
-     "y": 3,
+     "y": 6,
      "if": "quest tab stage 1",
      "on_death": [
       {
@@ -1064,6 +1064,30 @@
      "x": 17,
      "y": 17,
      "text": "South: Bramble Water, the old mill and the reed marsh. Mind the fords, they're colder than they look."
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "x": 31,
+     "y": 2,
+     "walk": false,
+     "glint": false
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "x": 31,
+     "y": 3,
+     "walk": false,
+     "glint": false
+    },
+    {
+     "type": "decor",
+     "art": "none",
+     "x": 31,
+     "y": 4,
+     "walk": false,
+     "glint": false
     }
    ],
    "tiles": [
