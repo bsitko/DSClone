@@ -102,7 +102,7 @@ notify Press Q to see your quests, and I for your things.
 if quest tab stage 0
     Marla: Well's in the middle of the village, where the roads cross. Trough's right outside my door. Three buckets. I'm counting.
 else
-    Marla: Rats! Out the back! Big as cats, and twice as rude. Go on, use those fists of yours.
+    Marla: Rats! Out of my cellar and round by the trough! Big as cats, and twice as rude. Go on, use those fists of yours.
 
 == paid
 Marla: Cellar's quiet. Water's in. I'd call that a tab paid.
@@ -248,7 +248,7 @@ on trough
 
 on cellar_door
     if quest tab stage 1
-        > Scratching under the trapdoor. Lots of it. The rats have found the back way out, behind the tavern.
+        > Scratching under the trapdoor. Lots of it. The rats have found a way out under the wall, by the trough.
     else
         > The cellar trapdoor. Marla keeps the good stuff down there, and a cudgel for people who go looking.
 
