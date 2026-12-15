@@ -572,3 +572,42 @@ def soup_pot(tx, ty):
 
 kit.DECOR.update({"pigeonholes": pigeonholes, "post_counter": post_counter, "turnips": turnips, "loom": loom,
                   "portrait": portrait, "soup_pot": soup_pot})
+
+# Tipsy Turnip-specific variants keep other inns and cottages unchanged.
+def turnip_bed(tx, ty, w=2, h=2):
+    o = bed(tx, ty, w, h)
+    bx, by, _ = _center(tx, ty, w, h)
+    cloth = tex_mat("turnip_blanket_border", "#b19a70", "#776044", rough=0.95, scale=35, bump=0.3)
+    o.append(box((bx, by - h * K * 0.38, 0.59), (w * 0.60, 0.055, 0.025), cloth, rot=(0, 0, 0.06)))
+    return o
+
+
+def hallway_runner(tx, ty, w=4):
+    bx, by, _ = _center(tx, ty, w)
+    cloth = tex_mat("hall_runner", "#71654b", "#494638", rough=0.95, scale=35, bump=0.3)
+    edge = tex_mat("hall_runner_edge", "#947c53", "#66553a", rough=0.95, scale=35, bump=0.3)
+    o = [box((bx, by, 0.065), (w - 0.12, K * 0.76, 0.025), cloth)]
+    for sy in (-1, 1):
+        o.append(box((bx, by + sy * K * 0.32, 0.08), (w - 0.16, 0.045, 0.012), edge))
+    return o
+
+
+def hallway_bucket(tx, ty):
+    bx, by, _ = W_(tx, ty)
+    o = [lathe((bx, by, 0), [(0.16, 0), (0.21, 0.30), (0.19, 0.30), (0.14, 0.04)], M("staves"), 16)]
+    for z in (0.07, 0.24):
+        o.append(cyl((bx, by, z), 0.17 + z * 0.17, 0.025, M("iron"), verts=16))
+    o.append(cyl((bx, by, 0.27), 0.17, 0.012, _mats()["water"], verts=16))
+    return o
+
+
+def hallway_sconce(tx, ty):
+    bx, by, _ = W_(tx, ty)
+    o = [box((bx, by + 0.12, 1.35), (0.14, 0.08, 0.35), M("iron"))]
+    o.append(limb((bx, by + 0.12, 1.28), (bx, by - 0.15, 1.4), 0.025, 0.025, M("iron")))
+    candle(bx, by - 0.15, 1.4, o, 18.0)
+    return o
+
+
+kit.DECOR.update({"turnip_bed": turnip_bed, "hallway_runner": hallway_runner,
+                  "hallway_bucket": hallway_bucket, "hallway_sconce": hallway_sconce})
