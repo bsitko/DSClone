@@ -407,7 +407,7 @@
    "spawns": {
     "attic": [
      15,
-     4
+     5
     ],
     "stairs": [
      4,
@@ -421,10 +421,10 @@
     "XXXXXXXXXXXXXXXXXXXX",
     "XXXXXXXXXXXXXXXXXXXX",
     "XXXXXXXXXXXXXXXXXXXX",
-    "XX....o.o....o....XX",
-    "XX................XX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXss....o.........XX",
     "XXss..............XX",
-    "XXss..............XX",
+    "XXXXXXXXXXXXXXXXXXXX",
     "XXXXXXXXXXXXXXXXXXXX",
     "XXXXXXXXXXXXXXXXXXXX",
     "XXXXXXXXXXXXXXXXXXXX"
@@ -432,17 +432,17 @@
    "entities": [
     {
      "type": "sprite",
-     "image": "art/tavern_hall/decor_3.png",
-     "x": 259.0,
-     "y": 83.0,
-     "base_y": 121.6,
+     "image": "art/tavern_hall/decor_4.png",
+     "x": 255.67,
+     "y": 115.0,
+     "base_y": 153.6,
      "scale": 0.33333
     },
     {
      "type": "decor",
      "art": "guest_door",
      "x": 6,
-     "y": 3,
+     "y": 4,
      "walk": true,
      "glint": false,
      "baked": true
@@ -451,7 +451,7 @@
      "type": "decor",
      "art": "guest_door",
      "x": 13,
-     "y": 3,
+     "y": 4,
      "walk": true,
      "glint": false,
      "baked": true
@@ -460,7 +460,7 @@
      "type": "decor",
      "art": "guest_door",
      "x": 15,
-     "y": 3,
+     "y": 4,
      "walk": true,
      "glint": false,
      "baked": true
@@ -469,7 +469,7 @@
      "type": "decor",
      "art": "wall_candle",
      "x": 16,
-     "y": 3,
+     "y": 4,
      "walk": true,
      "glint": false,
      "baked": true
@@ -478,7 +478,7 @@
      "type": "decor",
      "art": "leak_bucket",
      "x": 8,
-     "y": 3,
+     "y": 4,
      "walk": true,
      "glint": false,
      "baked": true
@@ -487,7 +487,7 @@
      "type": "decor",
      "art": "woven_runner",
      "x": 4,
-     "y": 5,
+     "y": 4.5,
      "walk": true,
      "glint": false,
      "w": 12,
@@ -497,7 +497,7 @@
      "type": "decor",
      "art": "stairs_down",
      "x": 2,
-     "y": 5,
+     "y": 4,
      "walk": true,
      "glint": false,
      "w": 2,
@@ -507,7 +507,7 @@
     {
      "type": "warp",
      "x": 15,
-     "y": 3,
+     "y": 4,
      "w": 1,
      "h": 1,
      "to": "tavern_attic",
@@ -516,7 +516,7 @@
     {
      "type": "warp",
      "x": 2,
-     "y": 6,
+     "y": 5,
      "w": 2,
      "h": 1,
      "to": "tavern",

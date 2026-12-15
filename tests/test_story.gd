@@ -79,11 +79,11 @@ func _ready() -> void:
 	talk_through()
 	ok(main.world.warps.size() == 1, "the attic has a door to the hall")
 	await enter_warp(Vector2i(13, 8), "tavern_hall", "attic")
-	await enter_warp(Vector2i(15, 3), "tavern_attic", "door")
+	await enter_warp(Vector2i(15, 4), "tavern_attic", "door")
 	await enter_warp(Vector2i(13, 8), "tavern_hall", "attic")
-	await enter_warp(Vector2i(2, 6), "tavern", "stairs")
+	await enter_warp(Vector2i(2, 5), "tavern", "stairs")
 	await enter_warp(Vector2i(2, 2), "tavern_hall", "stairs")
-	await enter_warp(Vector2i(2, 6), "tavern", "stairs")
+	await enter_warp(Vector2i(2, 5), "tavern", "stairs")
 	await get_tree().physics_frame
 	ok(main.world.warps.size() == 2, "the tavern has stairs up and a door out")
 	# speech bubbles: Quill tags, the scene command, and who the HUD puts a bubble over
