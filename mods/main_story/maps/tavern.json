@@ -357,7 +357,8 @@
      "y": 4,
      "text": "The chamber pot. Your other boot was in it. You've decided not to think about that.",
      "glint_y": 10,
-     "baked": true
+     "baked": true,
+     "event": "chamber_pot"
     },
     {
      "type": "decor",

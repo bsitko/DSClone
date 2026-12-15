@@ -110,13 +110,23 @@ The **Cut scenes** row above the story writes cut scenes for you (see the Cut sc
 - **New cut scene…** asks for a name and when it plays: the first time Wren walks onto a screen you pick,
   or only when something calls it (a story trigger on the map, a thing's script, or `play scene <name>`).
   It writes a starter scene for you to change.
-- **+ Walk…** and **+ Face…** pick a map, then who moves (anyone with an id on that map, or Wren) and where
-  to: one of the map's arrival spots or another person. To walk somebody somewhere new, add an arrival spot
-  (⚑) on the map and drag it where you want them to end up.
+- **+ Walk…** picks a map, then who moves (anyone with an id on that map, or Wren) and where to: a ⚑ arrival
+  spot, ☺ a person, ▣ a thing (a prop, chest or sign by its id, its event or what it is, like `chamber_pot`),
+  or ✛ a tile by its x and y (the Map tab shows the tile under the mouse). People and things are walked up
+  to, on the nearest free side, and turned to. Everyone finds their own way round furniture and walls.
+  Tick **Run** to run, and **Don't wait for them** to let the scene carry on while they walk (`meanwhile`).
+  Arrival spots are your actors' marks: add one (⚑) on the map and drag it where you want them.
+- **+ Path…** blocks out a walk like a film: add stops (spots, people, things, tiles) and pauses in order,
+  then choose **round and round** (`walk kit around …`, carries on until `stop kit`, never holds the scene)
+  or **once** (`walk kit through …`).
+- **+ Wander / stop…** lets someone stroll about (`wander kit 3`), stops them (`stop kit`), or holds the
+  scene until they get where they're going (`wait for kit`).
+- **+ Face…** turns someone to a direction or toward another person or thing.
 - **+ Wait**, **+ Fade out**, **+ Fade in** and **+ Light…** (the time of day) add those lines at the cursor.
 - **▶ Play this cut scene** starts a fresh game on the map and spot you choose and plays the `on …`
   script the cursor is in, so you can watch it straight away.
-- The problems list warns about walks and turns for people who aren't on any map, and spots that don't exist.
+- The problems list warns about walks and turns for people who aren't on any map, and spots, things or path
+  stops that don't exist.
 
 ### Speech: bubbles or the box
 
@@ -130,6 +140,8 @@ The **Speech** row sets how people talk (see Speech bubbles in [QUILL.md](QUILL.
   the box, and once more to go back to normal. It writes `[bubble]` or `[box]` after the name.
 - To put a line's bubble over someone whose name doesn't match (a stranger, a disguise), write their id in
   the brackets, like `Woman [isolde]:`. The problems list warns when that id isn't on any map.
+- **This line: say it from…** hangs the spoken line's bubble over a ⚑ spot or ▣ thing instead of the speaker,
+  for a voice from off screen: `Marla [at door]: WREN PICKETT!` shouts through the attic door from downstairs.
 - A bubble holds about three lines. Longer lines go over several pages (Space turns the page), and the
   problems list shows each one in blue with where it splits. Put a `|` in the line to choose the split.
 

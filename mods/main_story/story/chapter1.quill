@@ -68,9 +68,8 @@ on start
     Wren: If they are going to steal from me, I really need to remember their names.
     Wren: Lovely girl.. I think. Took my last three coppers and, somehow, my boot?
     walk wren to chamber_pot
-    face wren left
     > He finds the boot in the chamber pot. It's going to be that kind of day.
-    Marla: WREN PICKETT! Get down here! That room isn't paying for itself!
+    Marla [at door]: WREN PICKETT! Get down here! That room isn't paying for itself!
     notify Walk with WASD or arrows. E to talk or look. Take the south door, then go left down the hall to the stairs.
 
 # ------------------------------------------------------------ Marla at the tavern
@@ -108,7 +107,6 @@ else
 Marla: Cellar's quiet. Water's in. I'd call that a tab paid.
 complete quest tab
 add jobs
-Marla: Here. Two coppers for the rats. Don't spend them on a woman with an "osie".
 * Take the coppers.
     give gold 2
     Wren: I'll spend them on a woman with a different name. Variety.
@@ -1129,3 +1127,13 @@ on kill knight
     Wren: "Half now. Half when the letter is in my hand. Leave nobody talking. R."
     Wren: Somebody paid goblins to rob the Queen's post. And somebody else made sure the courier didn't talk.
     Wren: I really, really should have stayed in bed.
+
+# Bill's test scene, switched off for now: it showed "You look around." every single time Wren came
+# into the tavern (and got in the way of Marla's first line). Take the #s off to bring it back.
+# on enter tipsy_turnip
+#     # runs every time the player walks onto this screen
+#     > You look around.
+
+on chamber_pot
+    walk wren to chamber_pot
+    > The chamber pot. Your other boot was in it. You've decided not to think about that.

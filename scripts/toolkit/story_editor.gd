@@ -26,7 +26,8 @@ const KEYWORDS := ["dialogue", "quest", "on", "if", "else", "end", "stage", "rew
 	"add", "start", "complete", "learn", "journal", "heal", "notify", "shop", "warp", "talk", "play", "stop", "save", "and", "or",
 	"not", "has", "flag", "knows", "active", "done", "started", "item", "gold", "xp", "points", "spell", "sound",
 	"music", "ambience", "enter", "enter_map", "kill", "level", "cutscene", "walk", "run", "to", "face", "turn",
-	"wait", "pause", "fade", "out", "in", "time", "scene", "speech", "bubbles", "box"]
+	"wait", "pause", "fade", "out", "in", "time", "scene", "speech", "bubbles", "box", "meanwhile", "around", "through",
+	"wander", "for", "at"]
 
 func _ready() -> void:
 	# ---- where the game starts
@@ -55,7 +56,9 @@ func _ready() -> void:
 	add_child(cut)
 	cut.add_child(_lbl("Cut scenes:"))
 	cut.add_child(_button("New cut scene…", _new_scene_dialog, "Write a new cut scene, and choose when it plays"))
-	cut.add_child(_button("+ Walk…", func(): _who_dialog("walk"), "Someone walks (or runs) to an arrival spot or to another person"))
+	cut.add_child(_button("+ Walk…", _walk_dialog, "Someone walks (or runs) to a spot, a person, a thing or a tile"))
+	cut.add_child(_button("+ Path…", _path_dialog, "Someone walks a path of stops and pauses, once or round and round"))
+	cut.add_child(_button("+ Wander / stop…", _wander_dialog, "Let someone stroll about, stop them, or wait until they arrive"))
 	cut.add_child(_button("+ Face…", func(): _who_dialog("face"), "Someone turns to face a direction or another person"))
 	cut.add_child(_button("+ Wait", func(): insert_line("wait 1"), "A pause, in seconds"))
 	cut.add_child(_button("+ Fade out", func(): insert_line("fade out 1"), "Fade to black (narration still shows)"))
@@ -78,6 +81,7 @@ func _ready() -> void:
 	talk.add_child(_button("+ Bubbles from here", func(): insert_line("speech bubbles"), "From this line to the end of the scene or conversation, people talk in bubbles"))
 	talk.add_child(_button("+ Box from here", func(): insert_line("speech box"), "From this line to the end of the scene or conversation, people talk in the bottom box"))
 	talk.add_child(VSeparator.new())
+	talk.add_child(_button("This line: say it from…", _say_from_dialog, "Hang the spoken line's bubble over a spot or a thing instead of the speaker (a voice from downstairs, behind a door…)"))
 	talk.add_child(_button("This line: bubble / box", toggle_line_speech, "Put the spoken line the cursor is on in a bubble or in the box, whatever the rest of the scene does. Click again to switch, and once more to go back to normal"))
 	# ---- files and outline | code | problems
 	var split := HSplitContainer.new()
@@ -291,8 +295,8 @@ func _check_names(text: String, q) -> Array:
 		["^\\s*talk (\\w+)", 1, dialogue, "There's no conversation called '%s'."],
 		["^\\s*learn spell (\\w+)", 1, d.get("spells", {}), "There's no spell called '%s'."],
 		["\\bknows (\\w+)", 1, d.get("spells", {}), "There's no spell called '%s'.", true],
-		["^\\s*(walk|run|face|turn) (\\w+)", 2, _actor_ids(), "Nobody on any map has the id '%s' (cut scenes move people by their id, or 'wren')."],
-		["^\\s*(walk|run) \\w+ to ([A-Za-z_]\\w*)\\s*$", 2, _spot_names(), "'%s' isn't an arrival spot or a person's id on any map."],
+		["^\\s*(?:meanwhile )?(walk|run|face|turn|wander|stop|wait for) (?!music\\b)(\\w+)", 2, _actor_ids(), "Nobody on any map has the id '%s' (cut scenes move people by their id, or 'wren')."],
+		["^\\s*(?:meanwhile )?(walk|run) \\w+ to ([A-Za-z_]\\w*)\\s*$", 2, _spot_names(), "'%s' isn't an arrival spot, a person or a thing on any map."],
 		["^\\s*play scene (\\w+)", 1, _event_names(parsed), "There's no 'on %s' script to play."],
 	]
 	var lines := text.split("\n")
@@ -311,6 +315,24 @@ func _check_names(text: String, q) -> Array:
 				var name := m.get_string(c[1])
 				if not c[2].has(name):
 					out.append([i, c[3] % name])
+	# walk kit around/through <stops>: every named stop has to be somewhere
+	var path_re := RegEx.new()
+	path_re.compile("^\\s*(?:meanwhile )?(?:walk|run) \\w+ (?:around|through) (.+)$")
+	var places := _spot_names()
+	for i in lines.size():
+		var pm := path_re.search(lines[i])
+		if pm == null:
+			continue
+		var pw := pm.get_string(1).split(" ", false)
+		var k := 0
+		while k < pw.size():
+			var t := pw[k]
+			if t in ["wait", "pause"]:
+				k += 2
+				continue
+			if not (t.is_valid_int() or t.contains(",") or t in ["then", "and"] or places.has(t)):
+				out.append([i, "'%s' isn't an arrival spot, a person, a thing or a tile (like 12,5) on any map." % t])
+			k += 1
 	# "Name [id]: ..." puts the bubble over that person (or thing): the id has to exist somewhere
 	var ids := _actor_ids()
 	for mid in doc.map_ids():
@@ -323,9 +345,19 @@ func _check_names(text: String, q) -> Array:
 		var tm := tag_re.search(lines[i])
 		if tm == null:
 			continue
-		for t in tm.get_string(1).split(" ", false):
+		var tl := tm.get_string(1).split(" ", false)
+		var k := 0
+		while k < tl.size():
+			var t := tl[k]
+			if t == "at":
+				var where := tl[k + 1] if k + 1 < tl.size() else ""
+				if not _spot_names().has(where):
+					out.append([i, "'%s' isn't an arrival spot, a person or a thing on any map ([at …] hangs the bubble over one)." % where])
+				k += 2
+				continue
 			if not t in ["box", "bubble", "bubbles"] and not ids.has(t):
-				out.append([i, "Nobody on any map has the id '%s' (write [box], [bubble], or a person's id)." % t])
+				out.append([i, "Nobody on any map has the id '%s' (write [box], [bubble], [at a spot], or a person's id)." % t])
+			k += 1
 	out.sort_custom(func(a, b): return a[0] < b[0])
 	return out
 
@@ -338,12 +370,17 @@ func _actor_ids() -> Dictionary:
 				out[str(e.id)] = true
 	return out
 
-## Where a walk can go: any map's arrival spots, or next to a person.
+## Where a walk can go (and where a bubble can hang): any map's arrival spots, people and things.
 func _spot_names() -> Dictionary:
 	var out := _actor_ids()
 	for mid in doc.map_ids():
 		for sp in doc.get_map(mid).get("spawns", {}):
 			out[sp] = true
+		for t in _things(mid):
+			out[t] = true
+		for e in doc.get_map(mid).get("entities", []):
+			if e.has("id"):
+				out[str(e.id)] = true
 	return out
 
 func _event_names(parsed: Dictionary) -> Dictionary:
@@ -585,7 +622,294 @@ func _fill(ob: OptionButton, items: Array) -> void:
 	for it in items:
 		ob.add_item(str(it))
 
-## + Walk… / + Face…: pick who, and where to or which way, from the map.
+## Things on a map a scene can walk people up to, or hang a bubble over: each prop, chest or sign by
+## its id, its event, or what it is ("chamber_pot"). Names used by more than one thing pick the nearest.
+func _things(mid: String) -> Array:
+	var out: Array = []
+	for e in doc.get_map(mid).get("entities", []):
+		var t := str(e.get("type", ""))
+		if t in ["npc", "warp", "trigger", "sprite", "enemy", ""]:
+			continue
+		for k in ["id", "event", "art"]:
+			var v := str(e.get(k, ""))
+			if v != "" and v != "none" and not out.has(v):
+				out.append(v)
+				break
+	out.sort()
+	return out
+
+## Everything a walk can head for on a map, labelled so it's clear what's what.
+func _places(mid: String, who := "") -> Array:
+	var out: Array = []
+	for s in doc.get_map(mid).get("spawns", {}):
+		out.append(["⚑ " + s, s])
+	for p in _people(mid):
+		if p != who:
+			out.append(["☺ " + p, p])
+	for t in _things(mid):
+		out.append(["▣ " + t, t])
+	out.append(["✛ a tile (x, y)…", "@tile"])
+	return out
+
+func _fill_places(ob: OptionButton, items: Array) -> void:
+	ob.clear()
+	for it in items:
+		ob.add_item(it[0])
+		ob.set_item_metadata(ob.item_count - 1, it[1])
+
+func _tile_row(box: Control) -> Array:
+	var row := HBoxContainer.new()
+	row.add_child(_lbl("Tile  x"))
+	var tx := SpinBox.new()
+	tx.max_value = 400
+	row.add_child(tx)
+	row.add_child(_lbl("y"))
+	var ty := SpinBox.new()
+	ty.max_value = 400
+	row.add_child(ty)
+	var tip := _lbl("(the Map tab shows the tile under the mouse)")
+	tip.add_theme_color_override("font_color", Color("b8ad98"))
+	row.add_child(tip)
+	box.add_child(row)
+	return [row, tx, ty]
+
+func _tip(box: Control, t: String) -> void:
+	var l := _lbl(t)
+	l.add_theme_color_override("font_color", Color("b8ad98"))
+	box.add_child(l)
+
+## + Walk…: who walks (or runs) where, and whether the scene waits for them.
+func _walk_dialog() -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Walk someone somewhere"
+	var box := VBoxContainer.new()
+	dlg.add_child(box)
+	var maps_ob := _map_picker(box, Callable())
+	var who := OptionButton.new()
+	var to := OptionButton.new()
+	var r1 := HBoxContainer.new()
+	r1.add_child(_lbl("Who:"))
+	r1.add_child(who)
+	box.add_child(r1)
+	var r2 := HBoxContainer.new()
+	r2.add_child(_lbl("To:"))
+	r2.add_child(to)
+	box.add_child(r2)
+	var tile: Array = _tile_row(box)
+	var running := CheckBox.new()
+	running.text = "Run instead of walk"
+	box.add_child(running)
+	var meanwhile := CheckBox.new()
+	meanwhile.text = "Don't wait for them: the scene carries on while they walk (meanwhile)"
+	box.add_child(meanwhile)
+	_tip(box, "⚑ arrival spots are marks you place and drag on the Map tab. ☺ people and ▣ things:\nthey walk up to the nearest free side and turn to face it. Everyone finds their way round furniture.")
+	var refill := func():
+		if maps_ob.item_count == 0:
+			return
+		var mid := maps_ob.get_item_text(maps_ob.selected)
+		_fill(who, _people(mid))
+		_fill_places(to, _places(mid))
+		tile[0].visible = to.get_item_metadata(to.selected) == "@tile"
+	maps_ob.item_selected.connect(func(_i): refill.call())
+	to.item_selected.connect(func(_i): tile[0].visible = to.get_item_metadata(to.selected) == "@tile")
+	refill.call()
+	dlg.confirmed.connect(func():
+		if who.item_count > 0 and to.item_count > 0:
+			var t: String = to.get_item_metadata(to.selected)
+			if t == "@tile":
+				t = "%d %d" % [int(tile[1].value), int(tile[2].value)]
+			insert_line("%s%s %s to %s" % ["meanwhile " if meanwhile.button_pressed else "", "run" if running.button_pressed else "walk",
+				who.get_item_text(who.selected), t])
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered(Vector2i(560, 0))
+
+## + Path…: a list of stops (marks, people, things, tiles) with pauses between, walked once or round
+## and round. Like blocking an actor's moves for a film.
+func _path_dialog() -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Walk someone along a path"
+	var box := VBoxContainer.new()
+	dlg.add_child(box)
+	var maps_ob := _map_picker(box, Callable())
+	var who := OptionButton.new()
+	var r1 := HBoxContainer.new()
+	r1.add_child(_lbl("Who:"))
+	r1.add_child(who)
+	box.add_child(r1)
+	var stops := ItemList.new()
+	stops.custom_minimum_size = Vector2(0, 150)
+	box.add_child(_lbl("Stops, in order:"))
+	box.add_child(stops)
+	var add_row := HBoxContainer.new()
+	box.add_child(add_row)
+	var place := OptionButton.new()
+	add_row.add_child(place)
+	var tile: Array = _tile_row(box)
+	var add_btn := _button("Add stop", func():
+		if place.item_count == 0:
+			return
+		var t: String = place.get_item_metadata(place.selected)
+		if t == "@tile":
+			t = "%d,%d" % [int(tile[1].value), int(tile[2].value)]
+		stops.add_item(t))
+	add_row.add_child(add_btn)
+	add_row.add_child(VSeparator.new())
+	add_row.add_child(_lbl("Pause"))
+	var secs := SpinBox.new()
+	secs.min_value = 0.1
+	secs.max_value = 60
+	secs.step = 0.1
+	secs.value = 2
+	secs.suffix = "s"
+	add_row.add_child(secs)
+	add_row.add_child(_button("Add pause", func(): stops.add_item("wait %s" % str(snappedf(secs.value, 0.1)).trim_suffix(".0"))))
+	add_row.add_child(_button("Remove", func():
+		for i in stops.get_selected_items():
+			stops.remove_item(i)))
+	var mode := OptionButton.new()
+	mode.add_item("Round and round until the scene says stop (around)")
+	mode.add_item("Once, from the first stop to the last (through)")
+	box.add_child(mode)
+	var running := CheckBox.new()
+	running.text = "Run instead of walk"
+	box.add_child(running)
+	var meanwhile := CheckBox.new()
+	meanwhile.text = "Don't wait for them: the scene carries on while they walk (meanwhile)"
+	box.add_child(meanwhile)
+	mode.item_selected.connect(func(i): meanwhile.visible = i == 1)
+	meanwhile.visible = false
+	_tip(box, "A path round and round never holds the scene up: they keep at it while people talk,\nuntil 'stop <who>' or Wren leaves the map. Add a pause to have them stand a moment before moving on.")
+	var refill := func():
+		if maps_ob.item_count == 0:
+			return
+		var mid := maps_ob.get_item_text(maps_ob.selected)
+		_fill(who, _people(mid))
+		_fill_places(place, _places(mid))
+		tile[0].visible = place.get_item_metadata(place.selected) == "@tile"
+	maps_ob.item_selected.connect(func(_i): refill.call())
+	place.item_selected.connect(func(_i): tile[0].visible = place.get_item_metadata(place.selected) == "@tile")
+	refill.call()
+	dlg.confirmed.connect(func():
+		if who.item_count > 0 and stops.item_count > 0:
+			var parts: Array = []
+			for i in stops.item_count:
+				parts.append(stops.get_item_text(i))
+			var line := "%s %s %s %s" % ["run" if running.button_pressed else "walk", who.get_item_text(who.selected),
+				"around" if mode.selected == 0 else "through", " ".join(parts)]
+			if mode.selected == 1 and meanwhile.button_pressed:
+				line = "meanwhile " + line
+			insert_line(line)
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered(Vector2i(640, 0))
+
+## + Wander / stop…: let someone stroll about, stop them, or wait until they get where they're going.
+func _wander_dialog() -> void:
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Wander, stop, or wait for someone"
+	var box := VBoxContainer.new()
+	dlg.add_child(box)
+	var maps_ob := _map_picker(box, Callable())
+	var who := OptionButton.new()
+	var r1 := HBoxContainer.new()
+	r1.add_child(_lbl("Who:"))
+	r1.add_child(who)
+	box.add_child(r1)
+	var what := OptionButton.new()
+	what.add_item("Wander about, up to this many tiles from where they are")
+	what.add_item("Stop: stand still (ends a path or wandering)")
+	what.add_item("Wait for them: hold the scene until they get where they're going")
+	box.add_child(what)
+	var tiles := SpinBox.new()
+	tiles.min_value = 1
+	tiles.max_value = 10
+	tiles.value = 2
+	tiles.suffix = "tiles"
+	box.add_child(tiles)
+	what.item_selected.connect(func(i): tiles.visible = i == 0)
+	var refill := func():
+		if maps_ob.item_count > 0:
+			_fill(who, _people(maps_ob.get_item_text(maps_ob.selected)))
+	maps_ob.item_selected.connect(func(_i): refill.call())
+	refill.call()
+	dlg.confirmed.connect(func():
+		if who.item_count > 0:
+			var w := who.get_item_text(who.selected)
+			match what.selected:
+				0:
+					insert_line("wander %s %d" % [w, int(tiles.value)])
+				1:
+					insert_line("stop " + w)
+				2:
+					insert_line("wait for " + w)
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered(Vector2i(480, 0))
+
+## This line: say it from…: hang the spoken line's bubble over a spot or a thing instead of the
+## speaker, e.g. Marla shouting up through the hatch from downstairs.
+func _say_from_dialog() -> void:
+	if file == "":
+		status.emit("Open a story file first.")
+		return
+	var ln := code.get_caret_line()
+	var line := code.get_line(ln)
+	var re := RegEx.new()
+	re.compile("^(\\s*)([A-Za-z][A-Za-z0-9 '.\\-]{0,30}?)\\s*(?:\\[([A-Za-z0-9_ ]*)\\])?:(\\s+.+)$")
+	var m := re.search(line)
+	if m == null or line.strip_edges().begins_with("notify") or line.strip_edges().begins_with("*"):
+		status.emit("Put the cursor on a spoken line first (like  Marla: Wren! Get down here!)")
+		return
+	var dlg := ConfirmationDialog.new()
+	dlg.title = "Where does %s's voice come from?" % m.get_string(2)
+	var box := VBoxContainer.new()
+	dlg.add_child(box)
+	var maps_ob := _map_picker(box, Callable())
+	var place := OptionButton.new()
+	box.add_child(place)
+	_tip(box, "The bubble hangs over this ⚑ spot or ▣ thing, with its tail pointing at it, even if the\nspeaker isn't on the screen. Pick 'over the speaker' to go back to normal.")
+	var refill := func():
+		var items: Array = [["over the speaker (normal)", ""]]
+		if maps_ob.item_count > 0:
+			var mid := maps_ob.get_item_text(maps_ob.selected)
+			items.append_array(_places(mid).filter(func(p): return p[1] != "@tile"))
+		_fill_places(place, items)
+		var cur_tags := m.get_string(3).split(" ", false)
+		var ai := cur_tags.find("at")
+		var now: String = cur_tags[ai + 1] if ai >= 0 and ai + 1 < cur_tags.size() else ""
+		for i in place.item_count:
+			if now != "" and place.get_item_metadata(i) == now:
+				place.select(i)
+				return
+		if place.item_count > 1:
+			place.select(1)
+	maps_ob.item_selected.connect(func(_i): refill.call())
+	refill.call()
+	dlg.confirmed.connect(func():
+		var tags: Array = Array(m.get_string(3).split(" ", false))
+		var i := tags.find("at")
+		if i >= 0:
+			tags.remove_at(i)
+			if i < tags.size():
+				tags.remove_at(i)
+		var at: String = place.get_item_metadata(place.selected)
+		if at != "":
+			tags.push_front(at)
+			tags.push_front("at")
+		var tag := (" [%s]" % " ".join(tags)) if not tags.is_empty() else ""
+		code.set_line(ln, m.get_string(1) + m.get_string(2) + tag + ":" + m.get_string(4))
+		_on_text_changed()
+		status.emit(("%s's bubble now hangs over %s." % [m.get_string(2), at]) if at != "" else "The bubble goes over the speaker again.")
+		dlg.queue_free())
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered(Vector2i(520, 0))
+
+## + Face…: pick who, and where to or which way, from the map.
 func _who_dialog(kind: String) -> void:
 	var dlg := ConfirmationDialog.new()
 	dlg.title = "Walk someone somewhere" if kind == "walk" else "Turn someone"

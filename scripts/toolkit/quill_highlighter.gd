@@ -4,7 +4,7 @@ extends SyntaxHighlighter
 
 const COMMANDS := ["give", "take", "set", "clear", "add", "start", "complete", "learn", "journal", "heal", "notify", "shop",
 	"warp", "talk", "play", "stop", "save", "quest", "stage", "reward", "end", "if", "else",
-	"cutscene", "walk", "run", "face", "turn", "wait", "pause", "fade", "time", "speech"]
+	"cutscene", "walk", "run", "face", "turn", "wait", "pause", "fade", "time", "speech", "meanwhile", "wander"]
 
 const C_HEAD := Color("f07a5a")
 const C_SECTION := Color("6fb7e8")

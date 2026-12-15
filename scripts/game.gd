@@ -37,11 +37,14 @@ var in_cutscene := false          # a script ran `cutscene`: letterbox on, Wren 
 var speech_scene := ""            # `speech bubbles` / `speech box` in the running script ("" = the story's default)
 var line_speech := ""             # the line on show: "box" or "bubble" if the line asked for one ("Name [box]: ...")
 var line_as := ""                 # the line on show: the id of the person to put its bubble over, if it named one
+var line_at := ""                 # the line on show: a spot or thing to hang its bubble over ("Marla [at hatch]: ...")
 var talker = null                 # the person Wren pressed E on, while their conversation runs
 var _waiting := false             # a script is paused on a cut scene step (someone walking, a wait, a fade)
 
 ## Cut scene steps that take time: the script waits for the world to call cue_done().
-const WAIT_CUES := ["walk", "wait", "fade"]
+const WAIT_CUES := ["walk", "wait", "fade", "wait_for", "route"]
+const CUES := ["walk", "face", "wait", "fade", "cutscene", "route", "wander", "halt", "wait_for"]
+var cue_serial := 0               # counts the steps a script has waited on, so a late finish can't end the wrong one
 var instant_cues := false         # tests: cut scene steps don't wait
 var pending_shop := ""
 var pending_warp: Array = []
@@ -387,7 +390,7 @@ func run_action(a: Dictionary) -> void:
 				run_actions(a.get("else", []))
 		"event":
 			fire(str(a.get("event", "")))   # runs after the current script (cut scenes chain this way)
-		"walk", "face", "wait", "fade", "cutscene":
+		"walk", "face", "wait", "fade", "cutscene", "route", "wander", "halt", "wait_for":
 			cue.emit(a)   # outside a script there's nothing to wait for
 		"":
 			pass
@@ -465,8 +468,11 @@ func _continue() -> void:
 		match step.t:
 			"do":
 				var a: Dictionary = step.a
-				if a.get("do") in WAIT_CUES and not instant_cues:
+				# a walk that doesn't hold the scene: `meanwhile walk ...`, and paths round and round
+				var holds: bool = a.get("wait", true) and not (a.get("do") == "route" and a.get("loop", true))
+				if a.get("do") in WAIT_CUES and holds and not instant_cues:
 					_waiting = true
+					cue_serial += 1
 					in_dialogue = true   # keeps Wren, enemies and strollers still while it plays
 					cue.emit(a)
 					return
@@ -475,7 +481,7 @@ func _continue() -> void:
 					in_dialogue = true
 					cue.emit(a)
 					continue
-				if a.get("do") in ["face"] or a.get("do") in WAIT_CUES:
+				if a.get("do") in CUES:
 					cue.emit(a)
 					continue
 				if a.get("do") == "dialogue":
@@ -493,6 +499,7 @@ func _continue() -> void:
 				var who: String = step.who if step.who != "" else ""
 				line_speech = str(step.get("speech", ""))
 				line_as = str(step.get("as", ""))
+				line_at = str(step.get("at", ""))
 				_choices = []
 				if frame[1] < frame[0].size() and frame[0][frame[1]].t == "choice":
 					_choices = _visible(frame[0][frame[1]].options)
@@ -506,6 +513,7 @@ func _continue() -> void:
 					continue
 				line_speech = ""
 				line_as = ""
+				line_at = ""
 				in_dialogue = true
 				dialogue_show.emit("", "", _choices.map(func(c): return c.text))
 				return
@@ -517,6 +525,15 @@ func cue_done() -> void:
 		return
 	_waiting = false
 	_continue()
+
+## A finisher for the step the script is waiting on right now: it does nothing if that step is long
+## over (a pause from an earlier scene that ran without waiting, say).
+func cue_finisher() -> Callable:
+	var s := cue_serial
+	var waited := _waiting
+	return func():
+		if waited and s == cue_serial:
+			cue_done()
 
 ## How the line on show should appear: "bubble" over the speaker or "box" at the bottom. The line's own
 ## [box]/[bubble] wins, then a `speech` command earlier in the script, then the story pack's setting
@@ -553,6 +570,8 @@ func _finish() -> void:
 	_stack = []
 	_choices = []
 	speech_scene = ""
+	line_as = ""
+	line_at = ""
 	talker = null
 	if was:
 		dialogue_closed.emit()

@@ -226,11 +226,18 @@ func _parse_one(lines: Array, i: int, steps: Array) -> int:
 	var m := _speech.search(t)
 	if m and not t.begins_with("notify"):
 		var step := {"t": "line", "who": m.get_string(1).strip_edges(), "text": m.get_string(3)}
-		for tag in m.get_string(2).split(" ", false):
+		var tags := m.get_string(2).split(" ", false)
+		var k := 0
+		while k < tags.size():
+			var tag := tags[k]
 			if tag in ["box", "bubble", "bubbles"]:
 				step["speech"] = "box" if tag == "box" else "bubble"
+			elif tag == "at" and k + 1 < tags.size():
+				step["at"] = tags[k + 1]   # Marla [at hatch]: the bubble hangs over the hatch (she's downstairs)
+				k += 1
 			else:
 				step["as"] = tag
+			k += 1
 		steps.append(step)
 		if not kids.is_empty():
 			_err(l.n, "lines under a spoken line should not be indented")
@@ -306,22 +313,49 @@ func _command(w: Array, n: int):
 		"stop":
 			if arg.call(1) == "music":
 				return {"do": "music", "music": ""}
+			if w.size() == 2:
+				return {"do": "halt", "who": arg.call(1)}   # stop kit: he stops walking his path or wandering
 		"time":
 			return {"do": "time", "time": arg.call(1)}
 		"cutscene":
 			return {"do": "cutscene"}
+		"meanwhile":
+			# meanwhile walk kit to well: start him walking and carry straight on with the scene
+			if w.size() > 1 and w[1] in ["walk", "run"]:
+				var a = _command(w.slice(1), n)
+				if a != null:
+					a["wait"] = false
+				return a
+			_err(n, "write it like: meanwhile walk kit to well   (the scene carries on while he walks)")
+			return null
 		"walk", "run":
-			# walk <who> to <spot>   |   walk <who> to <x> <y>   (who: a person's id on this map, or wren)
+			# walk <who> to <spot, person or thing>  |  walk <who> to <x> <y>
+			# walk <who> through <stops...>  (one way)  |  walk <who> around <stops...>  (round and round)
 			var rest: Array = w.slice(1)
+			var speed := 110.0 if cmd == "run" else 50.0
 			if rest.size() >= 3 and rest[1] == "to":
-				var a := {"do": "walk", "who": rest[0], "speed": 110.0 if cmd == "run" else 50.0}
-				if rest.size() >= 4 and rest[2].is_valid_int() and rest[3].is_valid_int():
-					a["x"] = int(rest[2])
-					a["y"] = int(rest[3])
+				var a := {"do": "walk", "who": rest[0], "speed": speed}
+				var xy = _xy(rest.slice(2))
+				if xy != null and rest.size() <= 4:
+					a["x"] = xy[0]
+					a["y"] = xy[1]
 				else:
 					a["to"] = rest[2]
 				return a
-			_err(n, "write it like: %s marla to door   or   %s marla to 12 5" % [cmd, cmd])
+			if rest.size() >= 3 and rest[1] in ["around", "through"]:
+				var stops = _stops(rest.slice(2), n)
+				if stops == null:
+					return null
+				return {"do": "route", "who": rest[0], "speed": speed, "stops": stops, "loop": rest[1] == "around"}
+			_err(n, "write it like: %s marla to door   or   %s marla to 12 5   or   %s marla around door 4,6 wait 2 bar" % [cmd, cmd, cmd])
+			return null
+		"wander":
+			if w.size() >= 2:
+				var a := {"do": "wander", "who": w[1], "tiles": float(w[2]) if w.size() > 2 and w[2].is_valid_float() else 2.0}
+				if w.has("run") or w.has("fast"):
+					a["speed"] = 70.0
+				return a
+			_err(n, "write it like: wander kit 3   (strolls up to 3 tiles from where he is)")
 			return null
 		"face", "turn":
 			if w.size() >= 3:
@@ -329,6 +363,8 @@ func _command(w: Array, n: int):
 			_err(n, "write it like: face marla left   (up, down, left, right, or another person's id)")
 			return null
 		"wait", "pause":
+			if arg.call(1) == "for" and w.size() > 2:
+				return {"do": "wait_for", "who": arg.call(2)}   # wait for kit: until he gets where he's going
 			return {"do": "wait", "seconds": float(arg.call(1, "1"))}
 		"fade":
 			if arg.call(1) in ["out", "in"]:
@@ -341,6 +377,46 @@ func _command(w: Array, n: int):
 			return {"do": "save"}
 	_err(n, "I don't understand '%s'" % " ".join(w))
 	return null
+
+## "12 5" or "12,5" at the front of the words: a tile on the map, as [x, y]. Otherwise null.
+func _xy(w: Array) -> Variant:
+	if w.size() >= 2 and str(w[0]).is_valid_int() and str(w[1]).is_valid_int():
+		return [int(w[0]), int(w[1])]
+	if w.size() >= 1 and str(w[0]).count(",") == 1:
+		var p := str(w[0]).split(",")
+		if p[0].strip_edges().is_valid_int() and p[1].strip_edges().is_valid_int():
+			return [int(p[0]), int(p[1])]
+	return null
+
+## The stops of a path: spot, person or thing names, tiles ("12,5" or "12 5"), and pauses ("wait 2").
+func _stops(w: Array, n: int) -> Variant:
+	var out: Array = []
+	var i := 0
+	while i < w.size():
+		var t := str(w[i])
+		if t in ["wait", "pause"]:
+			if i + 1 < w.size() and str(w[i + 1]).is_valid_float():
+				out.append({"wait": float(w[i + 1])})
+				i += 2
+				continue
+			_err(n, "a pause on a path needs seconds, like: wait 2")
+			return null
+		if t.is_valid_int() and i + 1 < w.size() and str(w[i + 1]).is_valid_int():
+			out.append({"x": int(t), "y": int(w[i + 1])})
+			i += 2
+			continue
+		var xy = _xy([t])
+		if xy != null:
+			out.append({"x": xy[0], "y": xy[1]})
+		elif t in ["then", "and", ","]:
+			pass
+		else:
+			out.append(t)
+		i += 1
+	if out.filter(func(s): return not (s is Dictionary and s.has("wait"))).is_empty():
+		_err(n, "a path needs at least one place to walk to")
+		return null
+	return out
 
 # ------------------------------------------------------------------ conditions
 
