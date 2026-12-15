@@ -878,7 +878,7 @@ def forge(tx, ty):
     o.append(bevel(box((bx, by, 0.83), (1.0, 0.85, 0.1), soot), 0.03))
     o.append(box((bx, by, 0.87), (0.62, 0.5, 0.04), tex_mat("coal_bed", "#1a1614", "#0a0808", rough=0.6, scale=40, var=0.6, bump=1.0)))
     for i in range(22):
-        hot = _emit("embers%d" % (i % 3), ["#c83a10", "#e05a18", "#ff8a30"][i % 3], 1.2 + i % 3 * 0.8)
+        hot = _emit("embers%d" % (i % 3), ["#a82a08", "#c84410", "#e86a20"][i % 3], 0.5 + i % 3 * 0.35)
         o.append(ball((bx + rng.uniform(-0.25, 0.25), by + rng.uniform(-0.18, 0.18), 0.89), rng.uniform(0.025, 0.05), hot, subdiv=1))
     leather = tex_mat("bellows", "#6a4a30", "#3a2618", rough=0.8, scale=10, var=0.5, bump=0.5)
     o.append(box((bx + 0.72, by + 0.05, 0.55), (0.06, 0.06, 1.1), M("oak")))
