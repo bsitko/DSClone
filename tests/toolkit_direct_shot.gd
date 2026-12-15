@@ -33,7 +33,7 @@ func _ready() -> void:
 	await _wait(5)
 	dlg = _last_dialog()
 	var stops: ItemList = _find(dlg, ItemList)
-	for s in ["hatch", "wait 2", "chamber_pot", "7,3", "wait 1"]:
+	for s in ["door", "wait 2", "chamber_pot", "7,3", "wait 1"]:
 		stops.add_item(s)
 	await _wait(10)
 	await shot("02_path_dialog")
@@ -48,7 +48,7 @@ func _ready() -> void:
 	print("inserted: ", st.code.get_line(st.code.get_caret_line()))
 	# Marla's call from downstairs: put the bubble over the hatch
 	at = 0
-	while at < st.code.get_line_count() and not st.code.get_line(at).strip_edges().begins_with("Marla [at hatch]"):
+	while at < st.code.get_line_count() and not st.code.get_line(at).strip_edges().begins_with("Marla [at door]"):
 		at += 1
 	st.code.set_caret_line(at)
 	st._say_from_dialog()
@@ -57,7 +57,7 @@ func _ready() -> void:
 	var d4 := _last_dialog()
 	d4.canceled.emit()
 	d4.hide()
-	st.code.insert_line_at(st.code.get_caret_line() + 1, "    walk wren around hatch the_moon wait 2")
+	st.code.insert_line_at(st.code.get_caret_line() + 1, "    walk wren around door the_moon wait 2")
 	st.check()
 	await _wait(10)
 	st._goto_line(at - 3)

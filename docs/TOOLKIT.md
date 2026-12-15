@@ -141,7 +141,7 @@ The **Speech** row sets how people talk (see Speech bubbles in [QUILL.md](QUILL.
 - To put a line's bubble over someone whose name doesn't match (a stranger, a disguise), write their id in
   the brackets, like `Woman [isolde]:`. The problems list warns when that id isn't on any map.
 - **This line: say it from…** hangs the spoken line's bubble over a ⚑ spot or ▣ thing instead of the speaker,
-  for a voice from off screen: `Marla [at hatch]: WREN PICKETT!` shouts up through the attic hatch.
+  for a voice from off screen: `Marla [at door]: WREN PICKETT!` shouts through the attic door from downstairs.
 - A bubble holds about three lines. Longer lines go over several pages (Space turns the page), and the
   problems list shows each one in blue with where it splits. Put a `|` in the line to choose the split.
 

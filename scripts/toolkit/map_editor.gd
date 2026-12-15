@@ -337,7 +337,8 @@ func lift(e: Dictionary) -> void:
 ## The picture piece the bake put a prop in (tools/render/map3d.py groups them by the row they stand on).
 func _piece_of(e: Dictionary) -> String:
 	var art: String = str(e.get("art", e.get("type", "")))
-	if art in ["stairs", "trapdoor", "hatch", "bottles", "fountain"] or e.get("flat", false):
+	# which pieces are painted into the ground picture comes from tools/render/kit.py (FLAT), via palette.json
+	if Palette.info(art).get("flat", false) or e.get("flat", false):
 		return ""   # painted into the ground picture
 	return "art/%s/decor_%d.png" % [map_id, int(float(e.get("y", 0)) + float(e.get("h", 1)) - 0.2)]
 
@@ -545,8 +546,10 @@ func _decor_group(g: String) -> void:
 			e.w = int(m.w)
 		if n == "fountain":
 			e.h = 3
-		if n in ["stairs", "bed"]:
-			e.h = int(m.get("h", 1))
+		if g == "Furniture" and int(m.get("h", 1)) > 1:
+			e.h = int(m.get("h", 1))   # stairs, beds, stairwells: they take a depth too
+		if m.get("walk", false):
+			e.walk = true   # rugs, stairwells, things on the wall (kit.WALK)
 		_pal(n.replace("_", " ").capitalize(), Palette.texture(n), {"entity": e})
 
 func _sheets() -> Array:
