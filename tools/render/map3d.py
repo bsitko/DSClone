@@ -628,6 +628,9 @@ for y in range(H):
         else:
             x += 1
 if INTERIOR:
+    # stairwells going down cut a hole in the floor boards
+    INTERIOR["holes"] = [[int(e["x"]), int(e["y"]), int(e.get("w", 1)), int(e.get("h", 1))]
+                         for e in mp.get("entities", []) if e.get("type") == "decor" and e.get("art") in kit.HOLES]
     low.extend(furn.room(tiles, INTERIOR))
 low.extend(wt_bridges())
 if HAS_WATER or cliffm.any():
@@ -679,7 +682,7 @@ for i, e in enumerate([e for e in mp.get("entities", []) if e.get("type") != "sp
     tx, ty = float(e["x"]) + 0.5, float(e["y"]) + 0.75
     kw = {k: e[k] for k in ("w", "h") if k in e}
     objs = kit.DECOR[art](tx, ty, **kw)
-    if art in ("stairs", "trapdoor", "hatch", "bottles", "fountain") or e.get("flat"):
+    if art in kit.FLAT or e.get("flat"):
         low.extend(objs)   # things you walk on or past: part of the ground picture
     else:
         base = float(e["y"]) + float(e.get("h", 1)) - 0.2
