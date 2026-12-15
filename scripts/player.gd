@@ -15,6 +15,7 @@ var cast_t := 0.0
 var hurt_t := 0.0
 var knock := Vector2.ZERO
 var frozen := false
+var wait_release := false   # after a room change or screen slide: stand still until the move keys are let go
 var script_to = null   # cut scenes walk Wren on their own
 var script_path: Array = []   # further points to walk through after script_to
 var script_speed := 50.0
@@ -84,6 +85,10 @@ func _physics_process(delta: float) -> void:
 		sprite.frame = facing * sprite.hframes
 		return
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if wait_release:
+		if input == Vector2.ZERO:
+			wait_release = false
+		input = Vector2.ZERO
 	if attack_t > 0.15:
 		input = Vector2.ZERO
 	if input != Vector2.ZERO:

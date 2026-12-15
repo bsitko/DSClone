@@ -127,6 +127,7 @@ func _spawn_player(pos: Vector2) -> void:
 		player.world = self
 		entities.add_child(player)
 	player.global_position = pos
+	player.wait_release = true
 	player.light.enabled = map.get("dark", false)
 	screen = Vector2i(-1, -1)
 	_check_screen(true)
@@ -988,6 +989,7 @@ func _check_screen(instant: bool) -> void:
 	tw.tween_callback(func():
 		sliding = false
 		player.frozen = false
+		player.wait_release = true
 		_entered_screen())
 
 func _entered_screen() -> void:
