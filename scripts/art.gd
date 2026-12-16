@@ -4,11 +4,11 @@ extends RefCounted
 
 const T := 32
 const KINDS := [".", "=", "~", "T", "h", "r", "w", "d", "f", "#", "_", "b", "R", "F", "p", "-", ",", "^", "v", "C", "O", "G", ":", "m",
-	"k", "%", "L", "A", "n", "j", "W", "Y", "M", "S"]
+	"k", "%", "L", "A", "n", "j", "W", "Y", "M", "S", "u"]
 # X: interior wall, o: furniture; - flowing water, ^ cliff, v waterfall (a ford "," is walkable)
 # C castle wall, O castle tower, G gate (walk through), : paving, m shop window
 # rocks: k stony ground, % scree, L bare rock (all walkable), A outcrop, n rocky slope (solid)
-# fences: f rail, j split-rail, W wattle, Y dry-stone wall; open ground: M meadow, S sand
+# fences: f rail, j split-rail, W wattle, Y dry-stone wall; open ground: M meadow, S sand, u mud
 const SOLID := ["~", "T", "h", "r", "w", "d", "f", "#", "R", "X", "o", "-", "^", "v", "C", "O", "m", "A", "n", "j", "W", "Y"]
 const VARIANTS := 4
 
@@ -311,6 +311,12 @@ static func make_atlas() -> ImageTexture:
 					_speckle(img, r, Color("b09a70"), 60, ox, oy)
 					_speckle(img, r, Color("e2d2aa"), 40, ox, oy)
 					_speckle(img, r, C.grass_d, 5, ox, oy)
+				"u":  # mud: wet, trodden earth with puddles
+					_fill(img, ox, oy, T, T, Color("5e4630"))
+					_speckle(img, r, Color("3e2e1e"), 70, ox, oy)
+					_speckle(img, r, Color("7a6040"), 30, ox, oy)
+					if v % 2 == 0:
+						_fill(img, ox + r.randi_range(4, 16), oy + r.randi_range(6, 20), 9, 4, Color("4a5a5a"))
 				"p":  # flower bed
 					_grass(img, ox, oy, r, 3)
 					_speckle(img, r, C.flower2, 10, ox + 4, oy + 4, 24, 24)

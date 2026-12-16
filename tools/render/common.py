@@ -55,14 +55,39 @@ def reset():
     return s
 
 
-def sun():
+# Time of day for a map's bake ("light" in the map file, LIGHT=... to override). The sun always comes
+# from the upper left of the screen; only its height, color and the sky fill change. "afternoon" is
+# the look every map had before times of day existed, so maps without a setting don't change.
+#   elevation (degrees above the horizon), sun color, sun strength, sky color, sky strength
+LIGHTS = {
+    "morning":        (34, (0.86, 0.92, 1.0), 3.5, (0.46, 0.62, 1.0), 0.42),   # low, cool, airy blue shade
+    "midday":         (62, (1.0, 0.95, 0.86), 4.3, (0.42, 0.58, 1.0), 0.28),   # high, short shadows
+    "afternoon":      (48, (1.0, 0.88, 0.7), 4.0, (0.42, 0.58, 1.0), 0.30),
+    "late_afternoon": (33, (1.0, 0.76, 0.5), 4.1, (0.36, 0.48, 0.95), 0.27),   # golden, long shadows
+    "dusk":           (16, (1.0, 0.52, 0.32), 2.4, (0.30, 0.34, 0.72), 0.34),  # low red sun, cold blue shade
+}
+LIGHT = os.environ.get("LIGHT", "")
+
+
+def light_name(map_light=""):
+    name = LIGHT or map_light or "afternoon"
+    return name if name in LIGHTS else "afternoon"
+
+
+def sun(light=""):
+    elev, color, energy, sky, sky_k = LIGHTS[light_name(light)]
     bpy.ops.object.light_add(type='SUN')
     l = bpy.context.object
-    # from the upper left of the screen (north-west), 50 degrees up
-    l.rotation_euler = (math.radians(42), 0, math.radians(-38))
-    l.data.energy = 4.0 if CRISP else 3.6
-    l.data.color = (1.0, 0.88, 0.7)
+    # from the upper left of the screen (north-west); only the height changes with the time of day
+    l.rotation_euler = (math.radians(90 - elev), 0, math.radians(-38))
+    l.data.energy = energy if CRISP else energy * 0.9
+    l.data.color = color
     l.data.angle = math.radians(1.2 if CRISP else 4)
+    w = bpy.context.scene.world
+    if w and w.use_nodes and light_name(light) != "afternoon":
+        bg = w.node_tree.nodes["Background"]
+        bg.inputs[0].default_value = (*sky, 1)
+        bg.inputs[1].default_value = sky_k if CRISP else sky_k * 1.4
     return l
 
 

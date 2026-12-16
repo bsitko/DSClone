@@ -64,7 +64,7 @@ TMP = os.path.join(__import__("tempfile").gettempdir(), "map3d_" + MAP_ID)
 os.makedirs(TMP, exist_ok=True)
 
 s = reset()
-sun()
+sun(mp.get("light", ""))
 INTERIOR = mp.get("interior")   # a room: floor boards, walls, windows, furniture and its own lights
 if INTERIOR:
     furn.interior_lights(INTERIOR)
@@ -106,8 +106,11 @@ UNDER = any("_" in row for row in tiles)
 cave = mask("_#") + (mask("R~-,") if UNDER else 0)   # underground, boulders and pools sit on cave floor
 # roads are worn, not swept: two wheel ruts, a darker damp edge, the odd puddle
 pb = blur(mask("="), 14)
-rut = np.exp(-((pb - 0.86) / 0.05) ** 2) * np.clip(1 - np.abs(blur(rng.random(pb.shape).astype(np.float32), 4) - 0.5) * 3, 0.3, 1)
+rut = np.exp(-((pb - 0.86) / 0.075) ** 2) * np.clip(1 - np.abs(blur(rng.random(pb.shape).astype(np.float32), 4) - 0.5) * 3, 0.3, 1)
 rut = rut * path
+# Bill 2026-12-15: "the road is too clean". A grassy crown between the wheel ruts, churned dark patches,
+# hoof and boot prints, and more puddles and stones (below), so lanes read as used, muddy and uneven.
+crown = np.clip((pb - 0.9) * 12, 0, 1) * path * np.clip(0.5 + wob * 2.5, 0, 1)
 edge = np.clip(1 - np.abs(path - 0.45) * 2.6, 0, 1)
 def _pud(n, seed):
     r = np.random.default_rng(seed)
@@ -117,7 +120,7 @@ def _pud(n, seed):
         d = np.hypot((xx - cx) / 1.6, yy - cy) / rr + wob * 2
         m = np.maximum(m, np.clip((1 - d) * 4, 0, 1))
     return m
-puddle = _pud(int(W * H / 25), 21) * np.clip(path * 1.3 - 0.3, 0, 1)
+puddle = _pud(int(W * H / 12), 21) * np.clip(path * 1.3 - 0.3, 0, 1)
 water = puddle * 0.85     # road puddles: a glossy film on the ground (ponds and streams get real water)
 # bare dirt spots: a few soft blobs of worn earth, more of them near paths and doors
 grain = blur(rng.random(path.shape).astype(np.float32), 3) - 0.5
@@ -130,6 +133,23 @@ def blobs(n, rmin, rmax, seed):
         d = np.hypot((xx - cx) / 1.4, yy - cy) / rr + wob * 1.5 + grain * 0.9
         m = np.maximum(m, np.clip((1 - d) * 3, 0, 1))
     return m
+# mud (u): trodden, wet earth by doors, troughs and pens: dark, churned, with standing puddles
+mudm = np.clip((blur(mask("u"), 5) - 0.5 + wob * 1.2 + grain * 0.7) * 3.0 + 0.5, 0, 1)
+if mudm.any():
+    _mr = np.random.default_rng(33)
+    mpud = np.zeros_like(path)     # small standing puddles, mostly away from the mud's dry rim
+    for _ in range(int(mask("u").sum() / (R * R) * 0.8)):
+        cx, cy, rr = _mr.uniform(0, W), _mr.uniform(0, H), _mr.uniform(0.08, 0.2)
+        d = np.hypot((xx - cx) / 1.5, yy - cy) / rr + wob * 2.5 + grain * 0.6
+        mpud = np.maximum(mpud, np.clip((1 - d) * 4, 0, 1))
+    water = np.maximum(water, mpud * np.clip(mudm * 1.8 - 0.8, 0, 1) * 0.85)
+    _pr = np.random.default_rng(41)
+    prints = np.zeros_like(path)   # boot and hoof prints pressed into it
+    for _ in range(int(mask("u").sum() / (R * R) * 7)):
+        cx, cy = _pr.uniform(0, W), _pr.uniform(0, H)
+        d = np.hypot((xx - cx) / 0.6, yy - cy) / 0.07
+        prints = np.maximum(prints, np.clip((1 - d) * 2, 0, 1))
+    prints *= mudm
 near = np.clip(blur(np.maximum(mask("=bd"), mask("rhw") * 0.5), 20) * 3, 0, 1)
 # rocky ground (stony earth, scree, bare rock) and the rubble round outcrops and slopes: see rocks.py
 RF = rocks.fields(tiles, mask, blur, wob, grain)
@@ -204,10 +224,37 @@ if G.get("grain"):
     grass_c = gm_.outputs[2]
     gb2 = nt.nodes.new("ShaderNodeBump"); gb2.inputs["Strength"].default_value = 0.35
     nt.links.new(gn.outputs["Fac"], gb2.inputs["Height"])
-dirt_c, _ = ramp(14, "#76603f", "#a99070", 12)
-sand_a, sand_f = ramp(9, "#a08660", "#d2bc92", 10)
-sand_b, sand_g = ramp(2.2, "#8e7654", "#c4ab80", 4)
+dirt_c, _ = ramp(14, "#5e4a30", "#8e7656", 12)
+sand_a, sand_f = ramp(260, "#6e5638", "#b09470", 10)
+sand_b, sand_g = ramp(6, "#5e4a32", "#a88e68", 6)
 sand_c = mix(sand_g, sand_a, sand_b)    # big uneven patches over the fine grit
+churn_r, churn_rf = ramp(14, "#3a2a1a", "#a08460", 5)     # dark, damp, churned stretches along the lanes
+sand_c = mix(churn_rf, churn_r, sand_c)
+# clods, hoof scuffs and grit, sized in tiles (world position), so they stay sharp at any map size
+_rg = nt.nodes.new("ShaderNodeNewGeometry")
+def _wnoise(scale, detail, c0, c1, lo=0.35, hi=0.65):
+    n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = detail
+    n.inputs["Roughness"].default_value = 0.65
+    nt.links.new(_rg.outputs["Position"], n.inputs["Vector"])
+    r = nt.nodes.new("ShaderNodeValToRGB")
+    r.color_ramp.elements[0].color = (*lin(c0), 1); r.color_ramp.elements[1].color = (*lin(c1), 1)
+    r.color_ramp.elements[0].position = lo; r.color_ramp.elements[1].position = hi
+    nt.links.new(n.outputs["Fac"], r.inputs[0])
+    return r.outputs[0], n.outputs["Fac"]
+clods, clods_f = _wnoise(7.0, 10, "#3a2a18", "#b09470")
+cm_ = nt.nodes.new("ShaderNodeMix"); cm_.data_type = 'RGBA'; cm_.blend_type = 'OVERLAY'; cm_.inputs["Factor"].default_value = 0.6
+nt.links.new(sand_c, cm_.inputs[6]); nt.links.new(clods, cm_.inputs[7])
+sand_c = cm_.outputs[2]
+_gv = nt.nodes.new("ShaderNodeTexVoronoi"); _gv.inputs["Scale"].default_value = 9.0     # grit and small stones
+nt.links.new(_rg.outputs["Position"], _gv.inputs["Vector"])
+_gr = nt.nodes.new("ShaderNodeValToRGB")
+_gr.color_ramp.elements[0].color = (*lin("#8a7c66"), 1); _gr.color_ramp.elements[1].color = (*lin("#4a3a28"), 1)
+_gr.color_ramp.elements[0].position = 0.0; _gr.color_ramp.elements[1].position = 0.12
+nt.links.new(_gv.outputs["Distance"], _gr.inputs[0])
+_gm = nt.nodes.new("ShaderNodeMix"); _gm.data_type = 'RGBA'; _gm.blend_type = 'OVERLAY'; _gm.inputs["Factor"].default_value = 0.35
+nt.links.new(sand_c, _gm.inputs[6]); nt.links.new(_gr.outputs[0], _gm.inputs[7])
+sand_c = _gm.outputs[2]
+ROAD_H = clods_f      # the road surface is lumpy (bump, below)
 mud_c, _ = ramp(7, "#5a4630", "#8a7050")
 cave_a, _ = ramp(3, "#2e2a26", "#6e665c", 10)
 cave_b, cave_g = ramp(28, "#2a2520", "#5a5248", 8)       # packed grit and scuffs over the big damp patches
@@ -216,9 +263,31 @@ col = mix(img_node(to_image("dirt", dirt)), grass_c, dirt_c)
 col = mix(img_node(to_image("path", path)), col, sand_c)
 grit_c, _ = ramp(40, "#6a5434", "#9a8460", 6)
 col = mix(img_node(to_image("edge", edge * 0.6)), col, grit_c)
-rut_c, _ = ramp(12, "#5a4428", "#7a6040")
-col = mix(img_node(to_image("rut", np.clip(rut * 0.8 + puddle * 0.9, 0, 1))), col, rut_c)
+rut_c, _ = ramp(40, "#3a2a1c", "#5e4a30")
+col = mix(img_node(to_image("rut", np.clip(rut * 0.75 + puddle * 0.9, 0, 1))), col, rut_c)
+crown_c, _ = ramp(30, "#4a5224", "#6e6a38", 8)            # trampled grass and weeds down the middle
+col = mix(img_node(to_image("crown", crown * 0.75)), col, crown_c)
+_rp = np.random.default_rng(57)
+rprints = np.zeros_like(path)
+for _ in range(int(path.sum() / (R * R) * 3)):
+    cx, cy = _rp.uniform(0, W), _rp.uniform(0, H)
+    if path[min(H * R - 1, int(cy * R)), min(W * R - 1, int(cx * R))] < 0.6:
+        continue
+    d = np.hypot((xx - cx) / 0.7, yy - cy) / 0.06
+    rprints = np.maximum(rprints, np.clip((1 - d) * 2, 0, 1))
+rprint_c, _ = ramp(25, "#3a2a18", "#54402a")
+col = mix(img_node(to_image("road_prints", rprints * path * 0.7)), col, rprint_c)
 col = mix(img_node(to_image("bank", bank)), col, mud_c)
+if mudm.any():
+    mud_a, _ = ramp(9, "#3a2a1a", "#6a5034", 10)
+    mud_b, mud_g = ramp(2.5, "#2e2216", "#5a4430", 4)
+    churn, churn_f = ramp(38, "#2a1e12", "#7a6244", 14)      # clods, scuffs and drying crust
+    mud_c2 = mix(churn_f, mix(mud_g, mud_a, mud_b), churn)
+    col = mix(img_node(to_image("mud", mudm)), col, mud_c2)
+    wet_rim, _ = ramp(20, "#2a1d12", "#3e2c1c")               # darker, wetter where it meets the grass
+    col = mix(img_node(to_image("mud_rim", np.clip(1 - np.abs(mudm - 0.45) * 3, 0, 1) * 0.6)), col, wet_rim)
+    print_c, _ = ramp(30, "#21170e", "#33251a")
+    col = mix(img_node(to_image("prints", prints * 0.8)), col, print_c)
 col = mix(img_node(to_image("cave", cave)), col, cave_c)
 if meadow.any():
     hay_c, _ = ramp(3.0, "#4a7428", "#7a8a3a", 5)   # sun-bleached seed heads over the green
@@ -282,6 +351,10 @@ for _fac, _h in ROCK_H:
     _hm = nt.nodes.new("ShaderNodeMix"); _hm.data_type = 'FLOAT'
     nt.links.new(_fac, _hm.inputs["Factor"]); nt.links.new(_src, _hm.inputs[2]); nt.links.new(_h, _hm.inputs[3])
     nt.links.new(_hm.outputs[0], bn.inputs["Height"])
+_src = bn.inputs["Height"].links[0].from_socket
+_hm = nt.nodes.new("ShaderNodeMix"); _hm.data_type = 'FLOAT'
+nt.links.new(img_node(to_image("road_h", path)), _hm.inputs["Factor"]); nt.links.new(_src, _hm.inputs[2]); nt.links.new(ROAD_H, _hm.inputs[3])
+nt.links.new(_hm.outputs[0], bn.inputs["Height"])
 nt.links.new(bn.outputs["Normal"], bsdf.inputs["Normal"])
 if G.get("grain"):
     nt.links.new(gb2.outputs["Normal"], bn.inputs["Normal"])
@@ -298,7 +371,7 @@ nt.links.new(ms.outputs[0], nt.nodes["Material Output"].inputs[0])
 ground.data.materials.append(gm)
 
 # grass tufts everywhere except paths, water, buildings and caves
-blocked = np.maximum.reduce([path, water, np.clip(wetm * 1.5, 0, 1), bank * 0.7, cave, cliffm, mask("rhwdmFCO" + rocks.TALL), dirt * 1.3, pave,
+blocked = np.maximum.reduce([path * (1 - crown * 0.8), water, mudm, np.clip(wetm * 1.5, 0, 1), bank * 0.7, cave, cliffm, mask("rhwdmFCO" + rocks.TALL), dirt * 1.3, pave,
                              RF["stony"] * 0.7, RF["scree"] * 0.97, RF["slab"] * 0.88, sand * 0.8])
 if any("_" in row for row in tiles):
     blocked = np.ones_like(blocked)   # underground: no grass at all, not even at a pool edge
@@ -657,7 +730,7 @@ if not INTERIOR and RF["any"].any():
     low.extend(rocks.scatter(tiles, RF, R))
 # pebbles and stones kicked about on the roads
 if not INTERIOR:
-    for i in range(int(W * H * 0.9)):
+    for i in range(int(W * H * 2.2)):
         fx, fy = prng.uniform(0.3, W - 0.3), prng.uniform(0.3, H - 0.3)
         pv = path[int(fy * R), int(fx * R)]
         if pv < 0.25 or prng.random() > pv * 0.8:

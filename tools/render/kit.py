@@ -60,6 +60,7 @@ def _emit(name, color, strength):
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Emission Color"].default_value = (*lin(color), 1)
+    b.inputs["Base Color"].default_value = (*lin(color), 1)   # not white under the glow: the sun lit it white
     b.inputs["Emission Strength"].default_value = strength
     return m
 
@@ -783,6 +784,111 @@ def crystal(tx, ty):
     return o
 
 
+
+# ---------------------------------------------------------------- Mossbury landmarks
+def tavern_sign(tx, ty):
+    """The Tipsy Turnip's sign: a leaning post with an iron arm, a weathered board hanging crooked on
+    two chains, and a fat carved turnip nailed on the front (purple shoulders, cream root, leafy top)."""
+    bx, by, _ = W_(tx, ty)
+    lean = math.radians(4)
+    o = [bevel(box((bx, by, 1.2), (0.16, 0.16, 2.4), M("oak"), rot=(0, lean, 0)), 0.02)]
+    ax = bx + 0.09
+    o.append(box((ax - 0.42, by, 2.28), (0.9, 0.06, 0.06), M("iron")))       # the arm, out toward the lane
+    o.append(limb((bx - 0.05, by, 1.85), (ax - 0.45, by, 2.27), 0.025, 0.02, M("iron")))   # brace
+    cx, top = ax - 0.6, 2.24
+    tilt = math.radians(-7)          # hangs crooked: one chain has stretched
+    for dx, drop in ((-0.26, 0.2), (0.26, 0.12)):
+        o.append(limb((cx + dx, by, top), (cx + dx, by, top - drop), 0.012, 0.012, M("iron")))
+    bz = top - 0.16 - 0.3
+    board = tex_mat("signboard", "#7a5634", "#3e2812", scale=16, grain='X', bump=0.8)
+    o.append(bevel(box((cx, by, bz), (0.62, 0.06, 0.52), board, rot=(0, tilt, 0)), 0.03))
+    o.append(box((cx, by - 0.035, bz), (0.66, 0.02, 0.56), M("beam"), rot=(0, tilt, 0)))   # dark rim
+    o.append(box((cx, by - 0.04, bz), (0.58, 0.022, 0.48), board, rot=(0, tilt, 0)))
+    tz = bz - 0.03
+    tm = tex_mat("turnip_top", "#8a4a7a", "#5a2a50", rough=0.5, scale=5, var=0.4, bump=0.2)
+    tr = tex_mat("turnip_root", "#e8dcc0", "#b8a080", rough=0.55, scale=5, var=0.3, bump=0.2)
+    o.append(ball((cx + 0.01, by - 0.08, tz + 0.04), 0.15, tm, scale=(1, 0.45, 0.8), subdiv=3))
+    o.append(ball((cx + 0.0, by - 0.08, tz - 0.06), 0.13, tr, scale=(1, 0.45, 0.75), subdiv=3))
+    o.append(limb((cx - 0.01, by - 0.08, tz - 0.12), (cx - 0.04, by - 0.08, tz - 0.24), 0.04, 0.008, tr))
+    leaf = tex_mat("turnip_leaf", "#5a7a2e", "#33501a", rough=0.6, scale=6, var=0.4, bump=0.2)
+    for a in (-0.5, -0.1, 0.35):
+        o.append(limb((cx, by - 0.08, tz + 0.12), (cx + math.sin(a) * 0.17, by - 0.09, tz + 0.12 + math.cos(a) * 0.16), 0.035, 0.012, leaf))
+    return o
+
+
+def charcoal(tx, ty, w=1.0):
+    """A smith's charcoal heap: a slumped mound of black, faceted lumps with a sooty skirt, a filthy
+    split sack leaning on it, and a shovel stuck in the top."""
+    bx, by, _ = W_(tx, ty)
+    rng = random.Random(int(tx * 13 + ty))
+    coal = tex_mat("charcoal", "#2e2a26", "#0c0b0a", rough=0.45, scale=40, var=0.7, bump=1.4, bump_scale=80)
+    dust = tex_mat("coal_dust", "#3a3632", "#1a1816", rough=0.95, scale=12, var=0.5, bump=0.3)
+    cx = bx + (w - 1) * 0.5
+    o = [ball((cx, by + 0.05, 0.0), 0.5, dust, scale=(1.1 * w, 0.85, 0.12), subdiv=3, displace=0.06, seed=3)]
+    o.append(ball((cx, by, 0.05), 0.5, coal, scale=(0.95 * w, 0.72, 0.62), subdiv=3, displace=0.12, seed=5))
+    for i in range(int(55 * w)):
+        a = rng.uniform(0, math.tau)
+        r = rng.uniform(0, 1) ** 0.7
+        x = cx + math.cos(a) * r * 0.46 * w
+        y = by + math.sin(a) * r * 0.36
+        z = 0.05 + 0.3 * math.sqrt(max(0.0, 1 - r * r))
+        o.append(crag((x, y, z), rng.uniform(0.06, 0.12), coal, scale=(1.2, 1, 0.8), seed=i, facets=0.45,
+                      rot=(rng.uniform(0, 3), rng.uniform(0, 3), rng.uniform(0, 3))))
+    sack = tex_mat("coal_sack", "#6e604a", "#2e261c", rough=0.95, scale=8, var=0.6, bump=0.4, bump_scale=60)
+    o.append(ball((cx + 0.5 * w, by + 0.12, 0.24), 0.24, sack, scale=(0.8, 0.9, 1.1), subdiv=3, displace=0.05, seed=9))
+    o.append(limb((cx - 0.1, by, 0.3), (cx - 0.28, by + 0.08, 1.05), 0.025, 0.022, M("oak")))
+    o.append(box((cx - 0.06, by - 0.01, 0.26), (0.22, 0.03, 0.26), M("iron"), rot=(0, math.radians(12), 0)))
+    return o
+
+
+def ironwork(tx, ty):
+    """Scattered smith's work: hoops and bars leaning on a stump, horseshoes in the dirt, a quench tub."""
+    bx, by, _ = W_(tx, ty)
+    rng = random.Random(int(tx * 7 + ty * 3))
+    rust = tex_mat("rust_iron", "#5a3e2e", "#2a1e18", rough=0.7, scale=10, var=0.7, bump=0.4)
+    o = [cyl((bx - 0.2, by, 0.2), 0.26, 0.4, M("bark"), verts=12)]
+    for k in range(3):
+        bpy.ops.mesh.primitive_torus_add(location=(bx + 0.18 + k * 0.05, by + 0.12, 0.34), major_radius=0.32 - k * 0.04,
+                                         minor_radius=0.02, rotation=(math.radians(80), math.radians(-14 + k * 8), 0))
+        o.append(assign(bpy.context.object, rust if k % 2 else M("iron")))
+    for k in range(3):
+        o.append(limb((bx - 0.4 + k * 0.08, by - 0.05, 0.02), (bx - 0.32 + k * 0.1, by + 0.1, 0.7 - k * 0.07), 0.018, 0.016, M("iron")))
+    for k in range(3):
+        a = rng.uniform(0, math.tau)
+        bpy.ops.mesh.primitive_torus_add(location=(bx + rng.uniform(-0.4, 0.4), by - 0.3 + rng.uniform(-0.1, 0.1), 0.015),
+                                         major_radius=0.08, minor_radius=0.016, rotation=(0, 0, a))
+        o.append(assign(bpy.context.object, rust))
+    tub = lathe((bx + 0.55, by - 0.15, 0), [(0.22, 0), (0.25, 0.3), (0.26, 0.36)], M("staves"))
+    o.append(tub)
+    o.append(cyl((bx + 0.55, by - 0.15, 0.31), 0.23, 0.01, M("glass"), verts=20))
+    return o
+
+
+def forge(tx, ty):
+    """Brannoc's open-air forge: a squat fieldstone hearth with a bed of glowing coals, a leather
+    bellows on a frame beside it, and soot blackening the stones. The game adds the smoke and glow."""
+    bx, by, _ = W_(tx, ty)
+    rng = random.Random(int(tx * 11 + ty))
+    soot = tex_mat("soot_stone", "#5a544c", "#1e1b18", scale=5, var=0.8, bump=1.2, bump_scale=6)
+    o = []
+    for k in range(4):          # rough stones stacked in courses, blackened toward the top
+        for j in range(3):
+            o.append(crag((bx - 0.32 + j * 0.32 + rng.uniform(-0.03, 0.03), by - 0.3, 0.12 + k * 0.2), 0.17,
+                          soot if k >= 2 else M("stone"), scale=(1.1, 0.8, 0.7), seed=k * 3 + j, facets=0.4))
+    o.append(box((bx, by + 0.05, 0.4), (0.9, 0.7, 0.8), soot))
+    o.append(bevel(box((bx, by, 0.83), (1.0, 0.85, 0.1), soot), 0.03))
+    o.append(box((bx, by, 0.87), (0.62, 0.5, 0.04), tex_mat("coal_bed", "#1a1614", "#0a0808", rough=0.6, scale=40, var=0.6, bump=1.0)))
+    for i in range(22):
+        hot = _emit("embers%d" % (i % 3), ["#a82a08", "#c84410", "#e86a20"][i % 3], 0.5 + i % 3 * 0.35)
+        o.append(ball((bx + rng.uniform(-0.25, 0.25), by + rng.uniform(-0.18, 0.18), 0.89), rng.uniform(0.025, 0.05), hot, subdiv=1))
+    leather = tex_mat("bellows", "#6a4a30", "#3a2618", rough=0.8, scale=10, var=0.5, bump=0.5)
+    o.append(box((bx + 0.72, by + 0.05, 0.55), (0.06, 0.06, 1.1), M("oak")))
+    o.append(ball((bx + 0.72, by + 0.05, 0.9), 0.22, leather, scale=(1.0, 1.4, 0.45), subdiv=3))
+    o.append(limb((bx + 0.72, by - 0.25, 0.9), (bx + 0.5, by - 0.05, 0.86), 0.03, 0.02, M("iron")))
+    o.append(limb((bx + 0.72, by + 0.3, 0.95), (bx + 0.72, by + 0.6, 1.25), 0.025, 0.02, M("oak")))
+    return o
+
+
 DECOR = {
     "well": well, "barrel": barrel, "crate": crate, "lantern": lantern_post, "cart": cart, "stall": stall,
     "bench": bench, "table": table, "anvil": anvil, "hay": hay, "pumpkins": pumpkins, "scarecrow": scarecrow,
@@ -849,3 +955,4 @@ def cave_mouth(tx, ty, w=1.2):
 
 
 DECOR.update({"waterwheel": waterwheel, "cave_mouth": cave_mouth})
+DECOR.update({"tavern_sign": tavern_sign, "charcoal": charcoal, "ironwork": ironwork, "forge": forge})
