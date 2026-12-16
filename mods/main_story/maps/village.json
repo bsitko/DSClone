@@ -52,6 +52,10 @@
     "brook": [
      15.5,
      18
+    ],
+    "cellar": [
+     30.5,
+     4
     ]
    },
    "screens": {
@@ -112,7 +116,7 @@
     {
      "type": "sprite",
      "image": "art/village/decor_4.png",
-     "x": 956.67,
+     "x": 892.33,
      "y": 125.33,
      "base_y": 153.6,
      "scale": 0.33333
@@ -128,7 +132,7 @@
     {
      "type": "sprite",
      "image": "art/village/house1.png",
-     "x": 779.0,
+     "x": 715.0,
      "y": 0.0,
      "base_y": 156.8,
      "scale": 0.33333
@@ -369,7 +373,7 @@
      "type": "npc",
      "id": "brannoc",
      "name": "Brannoc",
-     "x": 28,
+     "x": 26,
      "y": 5,
      "talk": "brannoc",
      "look": {
@@ -673,14 +677,14 @@
     {
      "type": "decor",
      "art": "anvil",
-     "x": 26,
+     "x": 24,
      "y": 5,
      "baked": true
     },
     {
      "type": "decor",
      "art": "crate",
-     "x": 24,
+     "x": 22,
      "y": 6,
      "baked": true
     },
@@ -916,48 +920,6 @@
      "flee_range": 52
     },
     {
-     "type": "enemy",
-     "enemy": "rat",
-     "id": "cellar_rat0",
-     "x": 32,
-     "y": 6,
-     "if": "quest tab stage 1",
-     "on_death": [
-      {
-       "do": "add_counter",
-       "counter": "cellar_rats"
-      }
-     ]
-    },
-    {
-     "type": "enemy",
-     "enemy": "rat",
-     "id": "cellar_rat1",
-     "x": 34,
-     "y": 6,
-     "if": "quest tab stage 1",
-     "on_death": [
-      {
-       "do": "add_counter",
-       "counter": "cellar_rats"
-      }
-     ]
-    },
-    {
-     "type": "enemy",
-     "enemy": "rat",
-     "id": "cellar_rat2",
-     "x": 38,
-     "y": 6,
-     "if": "quest tab stage 1",
-     "on_death": [
-      {
-       "do": "add_counter",
-       "counter": "cellar_rats"
-      }
-     ]
-    },
-    {
      "type": "warp",
      "x": 35,
      "y": 4,
@@ -980,7 +942,7 @@
     {
      "type": "decor",
      "art": "none",
-     "x": 27,
+     "x": 25,
      "y": 4,
      "text": "Brannoc's door. Locked. A smith who locks his door has something worth stealing, or something to hide."
     },
@@ -1085,7 +1047,7 @@
     {
      "type": "decor",
      "art": "charcoal",
-     "x": 30,
+     "x": 28,
      "y": 4,
      "w": 2,
      "text": "Brannoc's own charcoal heap. He says it's for emergencies. Every day at a forge is an emergency, apparently.",
@@ -1093,40 +1055,8 @@
     },
     {
      "type": "decor",
-     "art": "none",
-     "x": 30,
-     "y": 3,
-     "walk": false,
-     "glint": false
-    },
-    {
-     "type": "decor",
-     "art": "none",
-     "x": 31,
-     "y": 3,
-     "walk": false,
-     "glint": false
-    },
-    {
-     "type": "decor",
-     "art": "none",
-     "x": 30,
-     "y": 2,
-     "walk": false,
-     "glint": false
-    },
-    {
-     "type": "decor",
-     "art": "none",
-     "x": 31,
-     "y": 2,
-     "walk": false,
-     "glint": false
-    },
-    {
-     "type": "decor",
      "art": "forge",
-     "x": 23,
+     "x": 21,
      "y": 5,
      "text": "Brannoc's forge. The coals never quite go out. Neither does Brannoc's temper.",
      "baked": true
@@ -1134,26 +1064,39 @@
     {
      "type": "decor",
      "art": "ironwork",
-     "x": 29,
+     "x": 27,
      "y": 5,
      "text": "Hoops, bars and a heap of horseshoes. Half of Mossbury's horses are walking about on promises.",
      "baked": true
     },
     {
      "type": "decor",
-     "art": "none",
-     "x": 31,
-     "y": 4,
-     "walk": false,
-     "glint": false
+     "art": "cellar_doors",
+     "x": 30,
+     "y": 2,
+     "w": 2,
+     "h": 2,
+     "walk": true,
+     "event": "cellar_doors",
+     "glint_y": 14,
+     "baked": true
+    },
+    {
+     "type": "warp",
+     "x": 30,
+     "y": 2,
+     "w": 2,
+     "h": 1,
+     "to": "tavern_cellar",
+     "spawn": "steps"
     }
    ],
    "tiles": [
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "T..................==...T..............T",
-    "T...rrrrrrr........==...Trrrrr..rrrrrr.T",
-    "T...rrrrrrr........==...Trrrrr..rrrrrr.T",
-    "T...hwhdhwh........==...Thwdwh..hwhdhh.T",
+    "T..................==.T................T",
+    "T...rrrrrrr........==.Trrrrr....rrrrrr.T",
+    "T...rrrrrrr........==.Trrrrr....rrrrrr.T",
+    "T...hwhdhwh........==.Thwdwh....hwhdhh.T",
     "T..................==...........uuuuoo.T",
     "T..................==...........uuuuuuuT",
     "T======================================T",
