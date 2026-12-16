@@ -15,7 +15,7 @@ var cast_t := 0.0
 var hurt_t := 0.0
 var knock := Vector2.ZERO
 var frozen := false
-var wait_release := false   # after a room change or screen slide: stand still until the move keys are let go
+var wait_release := false   # after a room change (door, map warp): stand still until the move keys are let go
 var script_to = null   # cut scenes walk Wren on their own
 var script_path: Array = []   # further points to walk through after script_to
 var script_speed := 50.0
@@ -79,6 +79,14 @@ func _physics_process(delta: float) -> void:
 	sprite.visible = not (hurt_t > 0 and int(hurt_t * 20) % 2 == 0)
 	if script_to != null:
 		_script_step(delta)
+		return
+	if world.sliding and not Game.in_dialogue:
+		# screen slide: keep the walk cycle going so Wren strides across the edge
+		velocity = Vector2.ZERO
+		anim_t += delta * (11.0 if walk_frames() > 2 else 8.0)
+		var sf := 1 + int(anim_t) % walk_frames()
+		sprite.frame = facing * sprite.hframes + sf
+		_place_carry(sf)
 		return
 	if frozen or Game.in_dialogue or world.ui_blocking():
 		velocity = Vector2.ZERO

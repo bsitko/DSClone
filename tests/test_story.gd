@@ -426,6 +426,52 @@ func _ready() -> void:
 	main.world.load_map("castle_hall", "door")
 	await get_tree().physics_frame
 	ok(main.world.warps.size() == 1 and main.world.warps[0].e.to == "castle_town", "the castle hall has a way back out")
+	# held move keys: Wren walks straight on across a screen edge, but stops after a door until they're let go
+	main.world.hud.close_menu()
+	main.world.load_map("village", "tavern")
+	await get_tree().physics_frame
+	var vt: Array = main.world.tiles
+	var edge_x: int = main.world.screen.x * 20   # the screen edge to the west
+	var edge_row := -1
+	for y in range(main.world.screen.y * 10 + 1, main.world.screen.y * 10 + 9):
+		var open := true
+		for x in range(edge_x - 4, edge_x + 4):
+			if Art.SOLID.has(vt[y][x]):
+				open = false
+		if open:
+			edge_row = y
+			break
+	ok(edge_row >= 0, "an open road across a village screen edge")
+	var edge_wren = main.world.player
+	await get_tree().physics_frame
+	edge_wren.wait_release = false
+	edge_wren.global_position = Vector2((edge_x + 1.5) * 32, edge_row * 32 + 16)
+	await get_tree().physics_frame
+	var screen0: Vector2i = main.world.screen
+	Input.action_press("move_left")
+	var slid := false
+	for i in 40:
+		await get_tree().physics_frame
+		slid = slid or main.world.sliding
+	ok(slid and main.world.screen == screen0 + Vector2i(-1, 0), "walking left slides to the next screen")
+	ok(not edge_wren.wait_release, "a screen slide doesn't wait for the keys to be let go")
+	var x_after: float = edge_wren.global_position.x
+	for i in 20:
+		await get_tree().physics_frame
+	ok(edge_wren.global_position.x < x_after - 10.0, "holding left keeps Wren walking after the slide (%.0f -> %.0f)" % [x_after, edge_wren.global_position.x])
+	main.world.load_map("tavern", "door")
+	await get_tree().physics_frame
+	var door_pos: Vector2 = edge_wren.global_position
+	for i in 20:
+		await get_tree().physics_frame
+	ok(edge_wren.global_position.is_equal_approx(door_pos), "after a door, holding the key doesn't walk Wren on")
+	Input.action_release("move_left")
+	await get_tree().physics_frame
+	Input.action_press("move_up")
+	for i in 20:
+		await get_tree().physics_frame
+	ok(edge_wren.global_position.distance_to(door_pos) > 5.0, "let go and press again, and Wren walks")
+	Input.action_release("move_up")
 	print("\n%s: %d failure(s)" % ["PASS" if fails == 0 else "FAILED", fails])
 	get_tree().quit(1 if fails > 0 else 0)
 
