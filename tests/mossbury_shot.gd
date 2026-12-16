@@ -20,6 +20,13 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	main.world.player.global_position = Vector2(34.5 * 32, 7.6 * 32)
 	main.world.player.facing = 1
+	# skip the opening scene's black and letterbox: this is only about the village's light
+	var hud = main.world.hud
+	hud.black.color.a = 0.0
+	hud.bar_top.size.y = 0.0
+	hud.bar_bottom.size.y = 0.0
+	hud.dlg.visible = false
+	hud.bubble.visible = false
 	for t in ["morning", "afternoon", "evening", "dusk"]:
 		Game.time_of_day = t
 		main.world.ambient.color = main.world._light_color()

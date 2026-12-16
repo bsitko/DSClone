@@ -60,6 +60,7 @@ def _emit(name, color, strength):
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Emission Color"].default_value = (*lin(color), 1)
+    b.inputs["Base Color"].default_value = (*lin(color), 1)   # not white under the glow: the sun lit it white
     b.inputs["Emission Strength"].default_value = strength
     return m
 
