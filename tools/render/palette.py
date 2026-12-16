@@ -39,14 +39,21 @@ SIZE = {"hearth": (3, 1), "bar_counter": (5, 1), "shelves": (5, 1), "trestle_tab
 SIZE.update({"hearth_rough": (3, 1), "bar_counter_planked": (5, 1), "trestle_table_planked": (3, 1), "bed_draped": (2, 2),
              "woven_runner": (4, 1), "stairs_down": (2, 2)})
 SIZE.update({"charcoal": (2, 1)})   # Mossbury landmarks (kit.py)
+SIZE.update({"cellar_doors": (2, 2), "cellar_steps": (2, 3), "cask_rack": (3, 1), "bottle_rack": (2, 1), "hanging_hams": (2, 1),
+             "root_bins": (2, 1)})   # the cellar set (kit.py outside, furn.py inside)
 SIZED = {"hearth", "bar_counter", "shelves", "trestle_table", "stairs", "bed", "trough", "pigeonholes", "post_counter", "loom",
-         "hearth_rough", "bar_counter_planked", "trestle_table_planked", "bed_draped", "woven_runner", "stairs_down", "charcoal"}
-TALL = {"stairs", "bed", "bed_draped", "stairs_down"}   # sized pieces that take a depth ("h") as well as a width
+         "hearth_rough", "bar_counter_planked", "trestle_table_planked", "bed_draped", "woven_runner", "stairs_down", "charcoal", "cellar_doors", "cellar_steps", "cask_rack", "bottle_rack",
+         "hanging_hams", "root_bins"}
+TALL = {"stairs", "bed", "bed_draped", "stairs_down", "cellar_doors", "cellar_steps"}   # sized pieces that take a depth ("h") as well as a width
 INDOOR = {"hearth", "bar_counter", "shelves", "trestle_table", "stool", "stairs", "bed",
           "chamber_pot", "bottles", "trapdoor", "hatch", "clothes_chest", "trough", "pigeonholes", "post_counter",
           "turnips", "loom", "portrait", "soup_pot",
           "hearth_rough", "bar_counter_planked", "trestle_table_planked", "bed_draped", "barrel_banded",
-          "clothes_chest_strapped", "guest_door", "wall_candle", "leak_bucket", "woven_runner", "stairs_down"}
+          "clothes_chest_strapped", "guest_door", "wall_candle", "leak_bucket", "woven_runner", "stairs_down",
+          "cellar_steps", "cask_rack", "bottle_rack", "cobweb", "hanging_hams", "root_bins", "rat_hole", "rat_nest", "cellar_lantern"}
+
+# the cellar set gets its own palette section in the Toolkit (the outside cellar doors stay in Props)
+CELLAR = {"cellar_steps", "cask_rack", "bottle_rack", "cobweb", "hanging_hams", "root_bins", "rat_hole", "rat_nest", "cellar_lantern"}
 
 # the canvas: 14 x 12 tiles, every asset stands with its top-left tile at (4, 7)
 CW, CH, AX, AY = 14, 12, 4, 7
@@ -127,6 +134,8 @@ def group(name):
     if name.startswith("tree_") or name in ("boulder", "fence", "bush_small", "stump", "log", "mushrooms", "rock",
                                              "sunflower", "flower_pot", "flower_box", "crystal", "bones", "waterwheel", "cave_mouth"):
         return "Nature"
+    if name in CELLAR:
+        return "Cellar"
     if name in INDOOR:
         return "Furniture"
     return "Props"
@@ -142,6 +151,10 @@ for name in names():
     s = reset()
     sun()
     objs = build(name)
+    if name in ("cellar_steps", "cellar_lantern"):
+        # their lights are for the dark room; on the palette's open ground they only cast a big haze
+        for o in [o for o in bpy.context.scene.objects if o.type == 'LIGHT' and o.data.type != 'SUN']:
+            bpy.data.objects.remove(o, do_unlink=True)
     # a ground that only catches shadows, so each piece keeps its own shadow on a clear background
     gx, gy, _ = tile_to_world(CW / 2, CH / 2)
     bpy.ops.mesh.primitive_plane_add(size=40, location=(gx, gy, 0))

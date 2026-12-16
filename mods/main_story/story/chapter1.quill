@@ -18,7 +18,7 @@
 
 quest tab "The Tab"
     stage 0 "Marla wants the room paid for. Fill a bucket at the village well and carry it to the trough outside the tavern. Three times."
-    stage 1 "Rats are coming up out of Marla's cellar. Chase them off behind the tavern (Space to swing)."
+    stage 1 "Rats in Marla's cellar. Go down through the cellar doors beside the tavern, by the smithy, and clear them out (Space to swing)."
     stage 2 "Tell Marla the cellar is clear."
     reward give xp 10
 
@@ -102,7 +102,7 @@ notify Press Q to see your quests, and I for your things.
 if quest tab stage 0
     Marla: Well's in the middle of the village, where the roads cross. Trough's right outside my door. Three buckets. I'm counting.
 else
-    Marla: Rats! Out of my cellar and round by the trough! Big as cats, and twice as rude. Go on, use those fists of yours.
+    Marla: Rats! In my cellar, at my hams! Big as cats, and twice as rude. Cellar doors are round the side, between me and Brannoc. Go on, use those fists of yours.
 
 == paid
 Marla: Cellar's quiet. Water's in. I'd call that a tab paid.
@@ -236,9 +236,9 @@ on trough
         if buckets >= 3
             > Third bucket. Your arms have filed a complaint.
             Wren [aside]: That's the lot. Who needs that much water? Nobody in this village washes.
-            Marla: (from the tavern) WREN! The rats you said you'd see to last WEEK are coming up out of the cellar!
+            Marla: (from the tavern) WREN! The rats you said you'd see to last WEEK are in my cellar again! Get down there!
             quest tab stage 1
-            notify Press Space to swing your fists. Rats bite back, so keep moving.
+            notify The cellar doors are beside the tavern, by the smithy. Press Space to swing. Rats bite back, so keep moving.
         else
             > You tip the bucket into the trough. About half of it was still in the bucket. The rest is in your boots.
     else if quest tab stage 0
@@ -248,9 +248,24 @@ on trough
 
 on cellar_door
     if quest tab stage 1
-        > Scratching under the trapdoor. Lots of it. The rats have found a way out under the wall, by the trough.
+        > Scratching under the trapdoor. Lots of it.
+        Marla: Not through my bar, you don't. Round the side, the cellar doors. And shut them after you.
     else
         > The cellar trapdoor. Marla keeps the good stuff down there, and a cudgel for people who go looking.
+
+on cellar_doors
+    if quest tab stage 1
+        > Squeaking down there, and something gnawing. The shut door has a hole chewed clean through its foot.
+    else if quest tab stage 0
+        > Marla's cellar doors. One leaf hangs open and the other has a hole chewed through it. Somebody was supposed to fix that. Probably you.
+    else
+        > The cellar doors. Quiet now. You'd mend the gnawed one, if you had a plank. And a hammer. And the will.
+
+on enter turnip_cellar
+    if quest tab stage 1 and not flag cellar_seen
+        set cellar_seen
+        > It's cold down here, and it smells of ale, damp and something that isn't either.
+        Wren [aside]: Three of them. Fat as Brannoc, and they've been at the hams.
 
 on kill rat
     if quest tab stage 1 and cellar_rats >= 3

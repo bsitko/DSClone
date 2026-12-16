@@ -534,6 +534,343 @@
     }
    ],
    "backdrop": "art/tavern_hall/ground.jpg"
+  },
+  "tavern_cellar": {
+   "name": "The Tipsy Turnip, cellar",
+   "ambient": "e8e4dc",
+   "actor_tint": "b0a898",
+   "music": "",
+   "ambience": "",
+   "interior": {
+    "wall_h": 2.2,
+    "walls": "cellar",
+    "windows": [],
+    "sun": 0.0,
+    "fill": 0.08,
+    "room_fill": 220,
+    "fill_color": [
+     0.75,
+     0.82,
+     1.0
+    ],
+    "exposure": 1.35,
+    "joinery": false
+   },
+   "spawns": {
+    "steps": [
+     2.5,
+     5
+    ]
+   },
+   "screens": {
+    "0,0": "turnip_cellar"
+   },
+   "tiles": [
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "Xss..ooo.oo....oo.oX",
+    "Xss...............oX",
+    "Xss...............oX",
+    "X..................X",
+    "X.....o.........o..X",
+    "Xo.................X",
+    "Xo..........o......X",
+    "XXXXXXXXXXXXXXXXXXXX"
+   ],
+   "entities": [
+    {
+     "type": "sprite",
+     "image": "art/tavern_cellar/decor_2.png",
+     "x": 161.0,
+     "y": 21.67,
+     "base_y": 89.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern_cellar/decor_3.png",
+     "x": 580.67,
+     "y": 87.0,
+     "base_y": 121.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern_cellar/decor_4.png",
+     "x": 581.0,
+     "y": 127.33,
+     "base_y": 153.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern_cellar/decor_5.png",
+     "x": 139.33,
+     "y": 170.33,
+     "base_y": 185.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern_cellar/decor_6.png",
+     "x": 190.67,
+     "y": 191.33,
+     "base_y": 217.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern_cellar/decor_7.png",
+     "x": 30.33,
+     "y": 232.33,
+     "base_y": 249.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "sprite",
+     "image": "art/tavern_cellar/decor_8.png",
+     "x": 38.0,
+     "y": 255.33,
+     "base_y": 281.6,
+     "scale": 0.33333
+    },
+    {
+     "type": "decor",
+     "art": "cellar_lantern",
+     "x": 4,
+     "y": 5,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "cellar_lantern",
+     "x": 10,
+     "y": 6,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "cellar_steps",
+     "x": 2,
+     "y": 2,
+     "w": 2,
+     "h": 3,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "warp",
+     "x": 2,
+     "y": 2,
+     "w": 2,
+     "h": 1,
+     "to": "village",
+     "spawn": "cellar"
+    },
+    {
+     "type": "decor",
+     "art": "wall_candle",
+     "x": 4,
+     "y": 2,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "cask_rack",
+     "x": 5,
+     "y": 2,
+     "w": 3,
+     "text": "Marla's ale, laid down to settle. One cask has a tap in it and a puddle under it. The rats have been drinking. That explains the rudeness.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "cobweb",
+     "x": 8,
+     "y": 2,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "bottle_rack",
+     "x": 9,
+     "y": 2,
+     "w": 2,
+     "text": "Dusty bottles. The good wine, for weddings and wakes. Nobody in Mossbury has married in years, so it's mostly been wakes.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "hanging_hams",
+     "x": 11,
+     "y": 2,
+     "w": 2,
+     "walk": true,
+     "text": "Hams and a string of sausages. Something has had a go at the bottom of one ham. Something with very small teeth and no shame.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "rat_hole",
+     "x": 12,
+     "y": 2,
+     "walk": true,
+     "text": "A hole gnawed right through the foot of the wall. It goes out under the yard. That's how they've been getting in. And out. And in.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "wall_candle",
+     "x": 14,
+     "y": 2,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "root_bins",
+     "x": 15,
+     "y": 2,
+     "w": 2,
+     "text": "Turnips in one bin, potatoes in the other. Every third turnip has a bite out of it. Marla will still serve them.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "cobweb",
+     "x": 17,
+     "y": 2,
+     "walk": true,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "sacks",
+     "x": 18,
+     "y": 2,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "crate_stack",
+     "x": 18,
+     "y": 3,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "barrel_banded",
+     "x": 18,
+     "y": 4,
+     "text": "A barrel of pickled turnips. The lid has been chewed. The pickled turnips have not. Even rats have standards.",
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "turnips",
+     "x": 6,
+     "y": 6,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "barrel_banded",
+     "x": 16,
+     "y": 6,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "rat_nest",
+     "x": 17,
+     "y": 8,
+     "walk": true,
+     "text": "The nest. A sack of Marla's barley, shredded rag, and enough droppings to sell by the pound. You won't tell her about the barley.",
+     "baked": true
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "id": "cellar_rat0",
+     "x": 9,
+     "y": 5,
+     "if": "quest tab stage 1",
+     "on_death": [
+      {
+       "do": "add_counter",
+       "counter": "cellar_rats"
+      }
+     ]
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "id": "cellar_rat1",
+     "x": 12,
+     "y": 7,
+     "if": "quest tab stage 1",
+     "on_death": [
+      {
+       "do": "add_counter",
+       "counter": "cellar_rats"
+      }
+     ]
+    },
+    {
+     "type": "enemy",
+     "enemy": "rat",
+     "id": "cellar_rat2",
+     "x": 15,
+     "y": 4,
+     "if": "quest tab stage 1",
+     "on_death": [
+      {
+       "do": "add_counter",
+       "counter": "cellar_rats"
+      }
+     ]
+    },
+    {
+     "type": "decor",
+     "art": "sacks",
+     "x": 1,
+     "y": 7,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "crate",
+     "x": 1,
+     "y": 8,
+     "glint": false,
+     "baked": true
+    },
+    {
+     "type": "decor",
+     "art": "barrel_banded",
+     "x": 12,
+     "y": 8,
+     "glint": false,
+     "baked": true
+    }
+   ],
+   "backdrop": "art/tavern_cellar/ground.jpg"
   }
  }
 }

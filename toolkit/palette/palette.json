@@ -83,6 +83,13 @@
   "oy": 32,
   "w": 1
  },
+ "bottle_rack": {
+  "group": "Cellar",
+  "h": 1,
+  "ox": 2,
+  "oy": -81,
+  "w": 2
+ },
  "bottles": {
   "flat": true,
   "group": "Furniture",
@@ -126,6 +133,13 @@
   "oy": -38,
   "w": 2
  },
+ "cask_rack": {
+  "group": "Cellar",
+  "h": 1,
+  "ox": 1,
+  "oy": -41,
+  "w": 3
+ },
  "castle_gate": {
   "group": "Castle",
   "h": 1,
@@ -161,6 +175,30 @@
   "oy": -27,
   "w": 3
  },
+ "cellar_doors": {
+  "flat": true,
+  "group": "Props",
+  "h": 2,
+  "ox": -45,
+  "oy": -28,
+  "w": 2,
+  "walk": true
+ },
+ "cellar_lantern": {
+  "group": "Cellar",
+  "h": 1,
+  "ox": 23,
+  "oy": 21,
+  "w": 1
+ },
+ "cellar_steps": {
+  "flat": true,
+  "group": "Cellar",
+  "h": 3,
+  "ox": -1,
+  "oy": -116,
+  "w": 2
+ },
  "chamber_pot": {
   "group": "Furniture",
   "h": 1,
@@ -188,6 +226,15 @@
   "ox": 7,
   "oy": 12,
   "w": 1
+ },
+ "cobweb": {
+  "flat": true,
+  "group": "Cellar",
+  "h": 1,
+  "ox": 0,
+  "oy": -90,
+  "w": 1,
+  "walk": true
  },
  "crate": {
   "group": "Props",
@@ -267,6 +314,13 @@
   "ox": -10,
   "oy": -91,
   "w": 1
+ },
+ "hanging_hams": {
+  "group": "Cellar",
+  "h": 1,
+  "ox": 3,
+  "oy": -84,
+  "w": 2
  },
  "hatch": {
   "flat": true,
@@ -416,12 +470,37 @@
   "oy": 16,
   "w": 1
  },
+ "rat_hole": {
+  "flat": true,
+  "group": "Cellar",
+  "h": 1,
+  "ox": 7,
+  "oy": -9,
+  "w": 1,
+  "walk": true
+ },
+ "rat_nest": {
+  "flat": true,
+  "group": "Cellar",
+  "h": 1,
+  "ox": -1,
+  "oy": 17,
+  "w": 1,
+  "walk": true
+ },
  "rock": {
   "group": "Nature",
   "h": 1,
   "ox": -1,
   "oy": 19,
   "w": 1
+ },
+ "root_bins": {
+  "group": "Cellar",
+  "h": 1,
+  "ox": 0,
+  "oy": -12,
+  "w": 2
  },
  "sacks": {
   "group": "Props",

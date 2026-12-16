@@ -110,8 +110,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if move.length() > 1:
 		facing = (2 if move.x < 0 else 3) if abs(move.x) > abs(move.y) else (1 if move.y < 0 else 0)
-		anim_t += delta * (11.0 if walk_n() > 2 else 7.0)
+		anim_t += delta * float(def.get("anim_fps", 11.0 if walk_n() > 2 else 7.0))
 	var f := (1 + int(anim_t) % walk_n()) if move.length() > 1 else 0
+	if sprite.hframes >= 9 and state == "windup" and def.get("windup_pose", false):
+		f = sprite.hframes - 2   # the crouch before the bite (critters draw it in the "cast" column)
 	if sprite.hframes >= 9 and state == "recover" and state_t > recover_time() - 0.25:
 		f = sprite.hframes - 1   # swing frame right after the strike
 	sprite.frame = facing * sprite.hframes + f
@@ -167,8 +169,33 @@ func die() -> void:
 	if ent.has("id"):
 		Game.fire("kill:" + str(ent.id))
 	Game.stats_changed.emit()
-	world.puff(global_position)
+	if def.get("death_flip", false):
+		_death_flip()
+	else:
+		world.puff(global_position)
 	queue_free()
+
+## Critters don't just vanish: the body flips over with a little hop, lies a moment, then fades.
+func _death_flip() -> void:
+	var g := Sprite2D.new()
+	g.texture = sprite.texture
+	g.hframes = sprite.hframes
+	g.vframes = sprite.vframes
+	g.frame = facing * sprite.hframes
+	g.scale = sprite.scale
+	g.offset = sprite.offset
+	g.z_index = z_index
+	get_parent().add_child(g)
+	g.global_position = global_position
+	var side := -1.0 if facing == 2 else 1.0
+	var t := g.create_tween()
+	t.tween_property(g, "position:y", g.position.y - 10.0, 0.12).set_ease(Tween.EASE_OUT)
+	t.parallel().tween_property(g, "rotation", side * PI * 0.55, 0.22)
+	t.parallel().tween_property(g, "scale:y", -g.scale.y * 0.9, 0.22)
+	t.tween_property(g, "position:y", g.position.y + 2.0, 0.1).set_ease(Tween.EASE_IN)
+	t.tween_interval(0.7)
+	t.tween_property(g, "modulate:a", 0.0, 0.45)
+	t.tween_callback(g.queue_free)
 
 func walk_n() -> int:
 	return Prop.walk_count(sprite.hframes)
