@@ -61,8 +61,11 @@ def room(tiles, cfg):
     H, W = len(tiles), len(tiles[0])
     mats = _mats()
     wh = float(cfg.get("wall_h", 2.6))
-    STONE = cfg.get("walls", "plaster") == "stone"     # castle halls, cellars, stone shops
-    if STONE:
+    CELLAR = cfg.get("walls", "plaster") == "cellar"   # below ground: damp rubble walls, earth and broken flags
+    STONE = cfg.get("walls", "plaster") == "stone" or CELLAR   # castle halls, cellars, stone shops
+    if CELLAR:
+        wallm = cellar_stone()
+    elif STONE:
         import castle
         wallm = castle.stone()
     else:
@@ -75,7 +78,9 @@ def room(tiles, cfg):
     holes = [tuple(h) for h in cfg.get("holes", [])]
     in_hole = lambda x, y: any(hx <= x < hx + hw and hy <= y < hy + hh for hx, hy, hw, hh in holes)
     # floor boards: east-west planks, each slightly different, with gaps and the odd sunken one
-    if STONE:
+    if CELLAR:
+        parts.extend(cellar_floor(tiles, floor, in_hole, rng))
+    elif STONE:
         # flagstone floor instead of boards
         import castle
         fl_ = [(x, y) for y in range(H) for x in range(W) if floor(at(x, y)) and at(x, y) != 'd' and not in_hole(x, y)]
@@ -104,7 +109,7 @@ def room(tiles, cfg):
                     cx += ln
             x = x2 + 1
     # rushes and straw strewn on the floor, thicker along walls (medieval floors were never bare)
-    for i in range(int(W * H * 1.6)):
+    for i in range(int(W * H * (0.5 if CELLAR else 1.6))):
         fx, fy = rng.uniform(0, W), rng.uniform(0, H)
         if not floor(at(int(fx), int(fy))) or in_hole(int(fx), int(fy)):
             continue
@@ -161,6 +166,10 @@ def room(tiles, cfg):
                 fy = cy - K / 2
                 parts.append(box((cx, fy - 0.03, 0.1), (1.02, 0.06, 0.2), M("beam")))       # skirting
                 parts.append(box((cx, fy - 0.04, wh - 0.1), (1.02, 0.1, 0.2), M("beam")))   # wall plate
+                if CELLAR and x % 5 == 3 and at(x, y + 1) == '.':
+                    # an old timber prop under the taproom's floor beams, a stone pad at its foot
+                    parts.append(bevel(box((cx - 0.3, fy - 0.12, wh / 2), (0.2, 0.2, wh), _wood("cellar_post", "#4e3a26", "#241a10")), 0.03))
+                    parts.append(bevel(box((cx - 0.3, fy - 0.12, 0.06), (0.34, 0.32, 0.12), M("found")), 0.03))
                 if x % 3 == 0 and not STONE:
                     parts.append(box((cx - 0.45, fy - 0.05, wh / 2), (0.16, 0.1, wh), M("beam")))   # timber post
                     if cfg.get("joinery"):
@@ -187,7 +196,7 @@ def room(tiles, cfg):
     NOCAM.append(c)
     fill = float(cfg.get("room_fill", 90.0))
     if fill > 0:
-        l = _light('AREA', (W / 2, -H / 2 * K, wh - 0.1), fill, (1.0, 0.8, 0.6), name="roomfill")
+        l = _light('AREA', (W / 2, -H / 2 * K, wh - 0.1), fill, tuple(cfg.get("fill_color", (1.0, 0.8, 0.6))), name="roomfill")
         l.data.shape = 'RECTANGLE'; l.data.size = W * 0.8; l.data.size_y = H * K * 0.7
     g = bpy.data.objects.get("ground")
     if g:
@@ -1020,3 +1029,330 @@ kit.DECOR.update({"guest_door": guest_door, "wall_candle": wall_candle, "leak_bu
                   "trestle_table_planked": trestle_table_planked, "bar_counter_planked": bar_counter_planked,
                   "hearth_rough": hearth_rough, "bed_draped": bed_draped, "barrel_banded": barrel_banded,
                   "clothes_chest_strapped": clothes_chest_strapped})
+
+
+# ---------------------------------------------------------------- the cellar set
+# A room with "walls": "cellar" gets damp rubble walls and an earth floor with broken flagstones and
+# puddles. The pieces below furnish any cellar or store room: steps up to the outside, cask racks,
+# root bins, a bottle rack, hams on a beam, cobwebs, rat holes and a rats' nest.
+def cellar_stone():
+    """Rough, small rubble courses in dark mortar, damp and stained low down."""
+    m = bpy.data.materials.get("cellar_stone")
+    if m:
+        return m
+    import castle
+    m = bpy.data.materials.new("cellar_stone"); m.use_nodes = True
+    return castle._stone_nodes(m, "#958c7c", "#615a4e", "#2a2620", 0.52, 0.26, irregular=0.4, top_flags=False)
+
+
+def _earth():
+    return tex_mat("cellar_earth", "#5a4c3a", "#2c2419", rough=0.95, scale=9, var=0.7, bump=0.8, bump_scale=40)
+
+
+def _flag(i):
+    c = ("#7a7266", "#5e5850", "#86796a", "#6a6258")[i % 4]
+    return tex_mat("cellar_flag%d" % i, c, "#36322c", rough=0.85, scale=4, var=0.7, bump=1.1, bump_scale=12)
+
+
+def cellar_floor(tiles, floor, in_hole, rng):
+    """Packed earth, with old flagstones laid over most of it: cracked, sunk, tipped, some missing,
+    and dark puddles where the damp comes up."""
+    H, W = len(tiles), len(tiles[0])
+    o = []
+    cells = [(x, y) for y in range(H) for x in range(W) if floor(tiles[y][x]) and tiles[y][x] != 'd' and not in_hole(x, y)]
+    earth = _earth()
+    for (x, y) in cells:
+        bx, by, _ = W_(x + 0.5, y + 0.5)
+        o.append(box((bx, by, 0.005), (1.0, K, 0.01), earth))
+    # flags in ragged courses across the room, of uneven widths and depths, some missing or sunk
+    cellset = set(cells)
+    ys_ = sorted({y for _, y in cells})
+    xs_ = sorted({x for x, _ in cells})
+    fy = min(ys_)
+    while fy < max(ys_) + 1:
+        rh = rng.uniform(0.5, 0.8)
+        fx = min(xs_) - rng.uniform(0, 0.6)
+        while fx < max(xs_) + 1:
+            sw = rng.uniform(0.55, 1.05)
+            cx_, cy_ = fx + sw / 2, fy + rh / 2
+            if (int(cx_), int(cy_)) in cellset and rng.random() > 0.1:
+                a_, b_ = max(fx, int(cx_)), min(fx + sw, int(cx_) + 1)   # keep inside its tile's column edge
+                bx, by, _ = W_((a_ + b_) / 2, cy_)
+                sunk = rng.random() < 0.15
+                o.append(bevel(box((bx + rng.uniform(-0.02, 0.02), by, 0.022 - (0.018 if sunk else 0) + rng.uniform(-0.008, 0.008)),
+                                   (b_ - a_ - rng.uniform(0.025, 0.06), rh * K - rng.uniform(0.03, 0.07), 0.05), _flag(rng.randrange(4)),
+                                   rot=(rng.uniform(-0.03, 0.03), rng.uniform(-0.03, 0.03), rng.uniform(-0.05, 0.05))), 0.018))
+            fx += sw
+        fy += rh
+    wet = tex_mat("cellar_damp", "#2a2018", "#140e0a", rough=0.85, scale=6, var=0.5, bump=0.2)   # damp coming up
+    for k in range(max(2, len(cells) // 25)):
+        x, y = rng.choice(cells)
+        bx, by, _ = W_(x + rng.uniform(0.2, 0.8), y + rng.uniform(0.2, 0.8))
+        n = 14
+        pts = [(bx + math.cos(a) * rng.uniform(0.25, 0.45), by + math.sin(a) * rng.uniform(0.18, 0.32), 0.012)
+               for a in [q / n * math.tau for q in range(n)]]
+        o.append(mesh_from("puddle%d" % k, [(bx, by, 0.012)] + pts, [(0, 1 + q, 1 + (q + 1) % n) for q in range(n)], m=wet))
+    return o
+
+
+def cellar_steps(tx, ty, w=2, h=3):
+    """Worn stone steps climbing north out of the cellar to the doors, daylight falling down them."""
+    bx, by, _ = _center(tx, ty, w, h)
+    depth = h * K
+    n = 7
+    o = []
+    for k in range(n):
+        y = by - depth / 2 + (k + 0.5) * depth / n
+        z = (k + 1) * 2.1 / n
+        st = _flag(k)
+        o.append(bevel(box((bx, y, z / 2), (w - 0.5, depth / n + 0.02, z), st), 0.03))
+        o.append(box((bx + 0.15 * ((k % 3) - 1), y - depth / n / 2 + 0.06, z + 0.003), (0.5, 0.1, 0.01), _earth()))   # trodden mud
+    side = cellar_stone()
+    for sx in (-1, 1):   # rubble cheek walls each side of the flight
+        o.append(box((bx + sx * (w / 2 - 0.12), by, 1.2), (0.24, depth, 2.4), side))
+    # daylight from the open doors at the top: a pale sky patch and a cool light pouring down the flight
+    sky = tex_mat("cellar_daylight", "#e8eef0", "#c8d4d8", rough=1.0, var=0.05, bump=0)
+    sky_m = bpy.data.materials["cellar_daylight"]
+    b = sky_m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Emission Color"].default_value = (*lin("#dfe8ec"), 1)
+    b.inputs["Emission Strength"].default_value = 1.2
+    o.append(box((bx, by + depth / 2 + 0.02, 2.35), (w - 0.6, 0.04, 0.3), sky))
+    _light('AREA', (bx, by + depth / 2 - 0.4, 2.7), 90.0, (0.85, 0.92, 1.0), size=1.0, rot=(math.radians(-30), 0, 0), name="cellar_day")
+    return o
+
+
+def _cask(o, x, y, zc, L, mats, rng, spigot=False):
+    """A big cask on its side (axis zc above the floor), head toward us: staves, iron hoops, chalk
+    tally marks on the head."""
+    r = zc - 0.1
+    c = lathe((0, 0, 0), [(r * 0.92, 0), (r, L * 0.25), (r * 1.04, L * 0.5), (r, L * 0.75), (r * 0.92, L)], M("staves"), 22)
+    c.rotation_euler = (math.pi / 2, 0, 0)
+    c.location = (x, y + L / 2, zc)
+    o.append(c)
+    for f in (0.08, 0.3, 0.7, 0.92):
+        rr = r * (0.94 + 0.1 * math.sin(f * math.pi))
+        bpy.ops.mesh.primitive_torus_add(location=(x, y + L / 2 - f * L, zc), major_radius=rr, minor_radius=0.018,
+                                         rotation=(math.pi / 2, 0, 0))
+        o.append(assign(bpy.context.object, _iron()))
+    head = _wood("cask_head", "#6e5034", "#382614")
+    o.append(cyl((x, y - L / 2 + 0.01, zc), r * 0.9, 0.03, head, rot=(math.pi / 2, 0, 0), verts=24))
+    chalk = tex_mat("chalk", "#d8d4c8", "#a8a498", rough=0.9, var=0.3, bump=0)
+    for k in range(rng.randint(2, 5)):
+        o.append(box((x - 0.15 + k * 0.06, y - L / 2 - 0.006, zc + 0.12), (0.016, 0.004, 0.14), chalk, rot=(0, 0.1, 0)))
+    if spigot:
+        o.append(cyl((x, y - L / 2 - 0.06, zc - r * 0.55), 0.025, 0.12, M("oak"), rot=(math.pi / 2, 0, 0), verts=8))
+        o.append(box((x, y - L / 2 - 0.12, zc - r * 0.55 + 0.04), (0.05, 0.03, 0.03), M("oak")))
+        wet = tex_mat("ale_spill", "#2a1a0c", "#140c06", rough=0.06, var=0.4, bump=0)
+        o.append(ball((x + 0.05, y - L / 2 - 0.35, 0.06), 0.3, wet, scale=(1.2, 0.8, 0.02), subdiv=2))
+
+
+def cask_rack(tx, ty, w=3):
+    """Two or three big ale casks lying on a timber cradle against the back wall, one tapped and
+    dripping into a dark puddle of spilt ale."""
+    bx, by, _ = _center(tx, ty, w)
+    by += 0.15
+    r = random.Random(int(tx * 13 + ty))
+    o = []
+    rad, L = 0.44, 1.0
+    for sx in (-1, 1):   # cradle sleepers
+        o.append(bevel(box((bx, by + sx * 0.32, 0.08), (w - 0.1, 0.16, 0.16), _wood("cradle", "#4e3a26", "#241a10")), 0.02))
+    n = max(1, int(w // 1.0))
+    for k in range(n):
+        x = bx - w / 2 + (k + 0.5) * w / n
+        for sx in (-1, 1):
+            for cx in (-1, 1):
+                o.append(box((x + cx * rad * 0.7, by + sx * 0.32, 0.2), (0.12, 0.14, 0.1), M("oak"), rot=(0, cx * 0.5, 0)))
+        _cask(o, x, by, rad + 0.1, L, None, r, spigot=(k == n // 2))
+    return o
+
+
+def bottle_rack(tx, ty, w=2):
+    """A lattice rack against the back wall full of dusty bottles lying neck-out, a few slots empty."""
+    x0 = W_(tx - 0.5, ty)[0]
+    wy = _wall_face(tx, ty)
+    r = random.Random(int(tx * 5 + ty))
+    o = []
+    wood = _wood("rack", "#5a4230", "#2a1e12")
+    d = 0.42
+    H = 1.7
+    for k in range(int(w * 3) + 1):
+        x = x0 + 0.08 + k * (w - 0.16) / (w * 3)
+        o.append(box((x, wy - d / 2, H / 2), (0.04, d, H), wood))
+    rows = 6
+    dust = tex_mat("dusty_bottle", "#3e4a34", "#1a2016", rough=0.55, scale=8, var=0.6, bump=0.1)
+    for j in range(rows + 1):
+        z = 0.08 + j * (H - 0.1) / rows
+        o.append(box((x0 + w / 2, wy - d / 2, z), (w - 0.1, d, 0.03), wood))
+        if j == rows:
+            continue
+        for k in range(int(w * 3)):
+            if r.random() < 0.2:
+                continue
+            x = x0 + 0.08 + (k + 0.5) * (w - 0.16) / (w * 3)
+            o.append(cyl((x, wy - d / 2 + 0.02, z + 0.1), 0.065, 0.3, dust, rot=(math.pi / 2, 0, 0), verts=10))
+            o.append(cyl((x, wy - d - 0.02, z + 0.1), 0.026, 0.12, dust, rot=(math.pi / 2, 0, 0), verts=8))
+    _cobweb(o, x0 + w - 0.05, wy - 0.02, H + 0.1, 0.5, r)
+    return o
+
+
+def _cobweb(o, x, y, z, size, r, flip=1):
+    """A sagging fan of grey threads in a corner."""
+    silk = tex_mat("cobweb", "#cfcbc2", "#8a867e", rough=0.9, var=0.2, bump=0)
+    spokes = 6
+    for k in range(spokes):
+        a = math.radians(180 + 90 * k / (spokes - 1))
+        o.append(limb((x, y, z), (x + flip * math.cos(a) * size * -1, y - 0.02, z + math.sin(a) * size), 0.004, 0.003, silk))
+    for ring in (0.3, 0.55, 0.8):
+        pts = []
+        for k in range(spokes):
+            a = math.radians(180 + 90 * k / (spokes - 1))
+            sag = 0.03 * ring
+            pts.append((x - flip * math.cos(a) * size * ring, y - 0.02, z + math.sin(a) * size * ring - sag))
+        for p, q in zip(pts, pts[1:]):
+            o.append(limb(p, q, 0.003, 0.003, silk))
+
+
+def cobweb(tx, ty):
+    """Cobwebs hanging in the top of the back wall."""
+    x, _, _ = W_(tx, ty)
+    wy = _wall_face(tx, ty)
+    r = random.Random(int(tx * 3 + ty))
+    o = []
+    _cobweb(o, x + 0.45, wy - 0.02, 2.0, 0.55, r)
+    _cobweb(o, x - 0.2, wy - 0.02, 1.95, 0.3, r, flip=-1)
+    return o
+
+
+def hanging_hams(tx, ty, w=2):
+    """A beam on iron brackets against the back wall with hams, a string of sausages and onions
+    hanging from it. One ham has been gnawed at the bottom, by something small and greedy."""
+    x0 = W_(tx - 0.5, ty)[0]
+    wy = _wall_face(tx, ty)
+    r = random.Random(int(tx * 7 + ty))
+    o = []
+    z = 1.95
+    o.append(bevel(box((x0 + w / 2, wy - 0.3, z), (w - 0.1, 0.12, 0.12), _wood("ham_beam", "#4e3a26", "#241a10")), 0.02))
+    for sx in (0.15, w - 0.15):
+        o.append(box((x0 + sx, wy - 0.15, z - 0.12), (0.04, 0.3, 0.04), _iron()))
+    ham = tex_mat("smoked_ham", "#7a3e22", "#3e1c0c", rough=0.55, scale=6, var=0.6, bump=0.5)
+    fat = tex_mat("ham_rind", "#c8a074", "#8a6038", rough=0.5, var=0.4, bump=0.2)
+    bite = tex_mat("ham_bite", "#b8584a", "#6a2a20", rough=0.6, var=0.4, bump=0.3)
+    xs = [x0 + 0.3 + k * (w - 0.6) / 3 for k in range(4)]
+    for k, x in enumerate(xs):
+        o.append(limb((x, wy - 0.3, z - 0.05), (x, wy - 0.3, z - 0.35), 0.008, 0.008, M("rope")))
+        if k in (0, 2):
+            o.append(ball((x, wy - 0.3, z - 0.7), 0.17, ham, scale=(1, 0.85, 1.9), subdiv=3, displace=0.02, seed=k))
+            o.append(cyl((x, wy - 0.3, z - 0.36), 0.05, 0.12, fat, verts=10))
+            if k == 2:
+                o.append(ball((x + 0.05, wy - 0.42, z - 0.95), 0.08, bite, scale=(1.2, 0.6, 0.8), subdiv=2))
+        elif k == 1:
+            for q in range(5):
+                o.append(ball((x + 0.03 * math.sin(q), wy - 0.3, z - 0.42 - q * 0.13), 0.05, ham, scale=(1, 1, 1.4), subdiv=2))
+        else:
+            onion = tex_mat("onion", "#b8803e", "#6a4018", rough=0.5, var=0.5, bump=0.2)
+            for q in range(6):
+                o.append(ball((x + r.uniform(-0.07, 0.07), wy - 0.3 + r.uniform(-0.05, 0.05), z - 0.45 - q * 0.09), 0.065, onion,
+                              scale=(1, 1, 0.9), subdiv=2))
+    return o
+
+
+def root_bins(tx, ty, w=2):
+    """Slatted plank bins of turnips and potatoes; a few have rolled out, one gnawed to the core."""
+    bx, by, _ = _center(tx, ty, w)
+    r = random.Random(int(tx * 9 + ty))
+    wood = _wood("bin_board", "#6e5236", "#34241a")
+    o = []
+    bw = w / 2
+    tw = tex_mat("turnip", "#e8dccc", "#b090a8", rough=0.5, scale=3, var=0.6, bump=0.2)
+    tp = tex_mat("turnip_top", "#8a4a8a", "#4a2a4a", rough=0.5, var=0.4, bump=0.1)
+    pot = tex_mat("potato", "#a88458", "#6a4e2e", rough=0.8, scale=8, var=0.6, bump=0.6)
+    for b in range(2):
+        cx = bx - w / 2 + (b + 0.5) * bw
+        for sy in (-1, 1):
+            for k in range(3):
+                o.append(bevel(box((cx, by + sy * 0.3, 0.12 + k * 0.2), (bw - 0.06, 0.04, 0.15), wood), 0.01))
+        for sx in (-1, 1):
+            o.append(box((cx + sx * (bw / 2 - 0.04), by, 0.32), (0.06, 0.66, 0.64), wood))
+        for k in range(16):
+            px, py = cx + r.uniform(-bw / 2 + 0.15, bw / 2 - 0.15), by + r.uniform(-0.2, 0.2)
+            pz = 0.45 + r.uniform(0, 0.12)
+            if b == 0:
+                o.append(ball((px, py, pz), 0.09, tw, scale=(1, 1, 0.9), subdiv=2))
+                o.append(ball((px, py, pz + 0.05), 0.07, tp, scale=(1, 1, 0.6), subdiv=2))
+            else:
+                o.append(ball((px, py, pz), 0.08, pot, scale=(1.3, 1, 0.8), subdiv=2, displace=0.01, seed=k))
+    for k in range(4):   # rolled out on the floor
+        px, py = bx + r.uniform(-w / 2, w / 2), by - 0.5 - r.uniform(0, 0.3)
+        o.append(ball((px, py, 0.08), 0.08, pot if k % 2 else tw, scale=(1.2, 1, 0.8), subdiv=2))
+    core = tex_mat("gnawed", "#f0e8d8", "#c8b8a0", rough=0.6, var=0.3, bump=0.3)
+    o.append(ball((bx + 0.35, by - 0.62, 0.06), 0.05, core, scale=(0.8, 0.8, 1.4), subdiv=2))
+    return o
+
+
+def rat_hole(tx, ty):
+    """A hole gnawed and scraped through the foot of the back wall: crumbled mortar, droppings."""
+    x, _, _ = W_(tx, ty)
+    wy = _wall_face(tx, ty)
+    r = random.Random(int(tx * 17 + ty))
+    hole = tex_mat("rathole", "#070504", "#020101", rough=1.0, var=0.1, bump=0)
+    o = [ball((x, wy - 0.01, 0.02), 0.17, hole, scale=(1.1, 0.25, 1.1), subdiv=3)]
+    crumb = tex_mat("crumbled_mortar", "#8a8274", "#4e483e", rough=0.95, scale=10, var=0.6, bump=0.6)
+    for k in range(10):
+        o.append(kit.crag((x + r.uniform(-0.35, 0.35), wy - r.uniform(0.08, 0.35), 0.02), r.uniform(0.02, 0.05), crumb, seed=k + 300, facets=0.4))
+    for k in range(12):
+        o.append(ball((x + r.uniform(-0.4, 0.4), wy - r.uniform(0.1, 0.5), 0.012), 0.013, _iron(), scale=(1.7, 1, 0.8), subdiv=1))
+    return o
+
+
+def rat_nest(tx, ty):
+    """The rats' nest: a split grain sack spilling into a heap, shredded straw and rag, droppings,
+    and a stolen turnip half eaten."""
+    x, y, _ = W_(tx, ty)
+    r = random.Random(int(tx * 19 + ty))
+    sack = tex_mat("nest_sack", "#a89474", "#5a4a32", rough=0.95, scale=8, var=0.6, bump=0.5, bump_scale=60)
+    grain = tex_mat("grain", "#c8a860", "#8a6a30", rough=0.8, scale=40, var=0.6, bump=1.2, bump_scale=120)
+    o = [ball((x - 0.2, y + 0.15, 0.2), 0.26, sack, scale=(1.2, 0.9, 0.8), subdiv=3, displace=0.05, seed=11),
+         ball((x + 0.1, y - 0.05, 0.0), 0.35, grain, scale=(1.1, 0.8, 0.22), subdiv=3, displace=0.02, seed=12)]
+    straw = tex_mat("nest_straw", "#a88a4c", "#5e4620", scale=60, grain='X', bump=0.8)
+    rag = tex_mat("nest_rag", "#7a6a5a", "#3e342a", rough=0.95, var=0.5, bump=0.3)
+    for k in range(40):
+        a = r.uniform(0, math.tau)
+        d = r.uniform(0, 0.3)
+        o.append(box((x + 0.25 + math.cos(a) * d, y - 0.1 + math.sin(a) * d * 0.8, 0.04 + r.uniform(0, 0.08)),
+                      (r.uniform(0.08, 0.2), 0.012, 0.008), straw if k % 4 else rag, rot=(r.uniform(-0.4, 0.4), 0, r.uniform(0, math.pi))))
+    tw = tex_mat("turnip", "#e8dccc", "#b090a8", rough=0.5, scale=3, var=0.6, bump=0.2)
+    core = tex_mat("gnawed", "#f0e8d8", "#c8b8a0", rough=0.6, var=0.3, bump=0.3)
+    o.append(ball((x + 0.35, y - 0.3, 0.07), 0.08, tw, scale=(1, 1, 0.8), subdiv=2))
+    o.append(ball((x + 0.4, y - 0.34, 0.08), 0.06, core, scale=(1, 0.6, 0.8), subdiv=2))
+    for k in range(14):
+        o.append(ball((x + r.uniform(-0.4, 0.5), y + r.uniform(-0.4, 0.3), 0.012), 0.013, _iron(), scale=(1.7, 1, 0.8), subdiv=1))
+    return o
+
+
+kit.DECOR.update({"cellar_steps": cellar_steps, "cask_rack": cask_rack, "bottle_rack": bottle_rack, "cobweb": cobweb,
+                  "hanging_hams": hanging_hams, "root_bins": root_bins, "rat_hole": rat_hole, "rat_nest": rat_nest})
+kit.FLAT.update({"cellar_steps", "cobweb", "rat_hole", "rat_nest"})
+kit.WALK.update({"cobweb", "rat_hole", "rat_nest"})
+
+
+def cellar_lantern(tx, ty):
+    """An iron lantern left standing on the floor, horn panes, a fat candle: a warm pool of light."""
+    x, y, _ = W_(tx, ty)
+    ir = _iron()
+    horn = tex_mat("lantern_horn", "#e8c890", "#a8803e", rough=0.4, var=0.3, bump=0)
+    hm = bpy.data.materials["lantern_horn"]
+    hb = hm.node_tree.nodes["Principled BSDF"]
+    hb.inputs["Emission Color"].default_value = (*lin("#ffb060"), 1)
+    hb.inputs["Emission Strength"].default_value = 3.0
+    o = [cyl((x, y, 0.03), 0.13, 0.06, ir, verts=8), cyl((x, y, 0.36), 0.14, 0.05, ir, verts=8),
+         cyl((x, y, 0.42), 0.09, 0.08, ir, r2=0.03, verts=8), cyl((x, y, 0.2), 0.11, 0.28, horn, verts=8)]
+    for k in range(4):
+        a = k * math.tau / 4 + 0.4
+        o.append(limb((x + math.cos(a) * 0.12, y + math.sin(a) * 0.12, 0.05), (x + math.cos(a) * 0.12, y + math.sin(a) * 0.12, 0.35), 0.01, 0.01, ir))
+    bpy.ops.mesh.primitive_torus_add(location=(x, y, 0.52), major_radius=0.06, minor_radius=0.01, rotation=(math.pi / 2, 0, 0))
+    o.append(assign(bpy.context.object, ir))
+    _light('POINT', (x, y - 0.22, 0.5), 160.0, (1.0, 0.6, 0.28), 0.06, name="lantern")   # just outside the panes, or they'd swallow it
+    return o
+
+
+kit.DECOR.update({"cellar_lantern": cellar_lantern})

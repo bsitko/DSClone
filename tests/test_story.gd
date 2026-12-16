@@ -240,8 +240,17 @@ func _ready() -> void:
 	ok(not Game.inventory.has("bucket"), "bucket emptied into the trough")
 	ok(int(Game.quests.tab.stage) == 1, "three buckets, then rats")
 	await get_tree().physics_frame
+	var outside: Array = main.world.entities.get_children().filter(func(c): return c.get("type_id") == "rat")
+	ok(outside.is_empty(), "no rats in the street: they're down in the cellar (%d)" % outside.size())
+	var to_cellar: Array = main.world.warps.filter(func(w): return w.e.to == "tavern_cellar")
+	ok(to_cellar.size() == 1, "the cellar doors beside the tavern lead down")
+	main.world.load_map("tavern_cellar", "steps")
+	await get_tree().physics_frame
+	talk_through()   # Wren's first look round the cellar
+	ok(Game.flags.get("cellar_seen", false), "Wren takes in the cellar the first time down")
 	var rats: Array = main.world.entities.get_children().filter(func(c): return c.get("type_id") == "rat")
-	ok(rats.size() == 3, "cellar rats appear without reloading the map (%d)" % rats.size())
+	ok(rats.size() == 3, "three rats in Marla's cellar (%d)" % rats.size())
+	ok(main.world.warps.size() == 1 and main.world.warps[0].e.to == "village", "the cellar steps lead back up")
 	await combat_checks(rats)
 	for r in rats:
 		r.hit(999, r.global_position)

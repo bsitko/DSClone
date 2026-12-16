@@ -956,3 +956,97 @@ def cave_mouth(tx, ty, w=1.2):
 
 DECOR.update({"waterwheel": waterwheel, "cave_mouth": cave_mouth})
 DECOR.update({"tavern_sign": tavern_sign, "charcoal": charcoal, "ironwork": ironwork, "forge": forge})
+
+
+# ---------------------------------------------------------------- cellars (outside)
+def _rubble_run(o, p0, p1, z0, z1, rng, m, size=0.13):
+    """A run of rough, mortared fieldstones from p0 to p1 (x, y), stacked from z0 up to z1."""
+    L = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
+    n = max(2, int(L / (size * 1.7)))
+    rows = max(1, int(round((z1 - z0) / (size * 1.4))))
+    mortar = tex_mat("rubble_mortar", "#5a5248", "#2e2a24", rough=0.95, scale=14, var=0.6, bump=0.6)
+    dx, dy = (p1[0] - p0[0]) / L, (p1[1] - p0[1]) / L
+    o.append(box(((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (z0 + z1) / 2 - 0.02),
+                 (abs(p1[0] - p0[0]) + size * 1.4, abs(p1[1] - p0[1]) + size * 1.4, z1 - z0 - 0.04), mortar))
+    for r in range(rows):
+        zz = z0 + (r + 0.5) * (z1 - z0) / rows
+        off = 0.5 * (r % 2)
+        for i in range(n):
+            t = (i + off + rng.uniform(-0.15, 0.15)) / n
+            if t > 1.0:
+                continue
+            o.append(crag((p0[0] + dx * L * t, p0[1] + dy * L * t, zz), size * rng.uniform(0.85, 1.15), m,
+                          scale=(1.25, 1.0, 0.72), seed=int(rng.random() * 900), facets=0.35,
+                          rot=(rng.uniform(-0.2, 0.2), rng.uniform(-0.2, 0.2), rng.uniform(0, 3))))
+
+
+def cellar_doors(tx, ty, w=2, h=2):
+    """A cellar way beside a house: two plank doors laid on a slope between low rubble-stone cheeks,
+    the west leaf thrown back open onto the dirt, the east one shut and gnawed through at the foot.
+    Worn steps drop north into the dark. (The ground picture has no hole, so the cellar way sits in a
+    low stone collar and the depth is painted with dark, falling steps.)"""
+    x0, y0, _ = W_(tx - 0.5, ty - 0.75)          # north-west corner of the footprint
+    cx, depth = x0 + w / 2, h * K * 0.78
+    yn, ys = y0 - 0.12, y0 - 0.12 - depth        # north (high) and south (low) ends of the slope
+    zn, zs = 0.5, 0.24
+    ang = math.atan2(zn - zs, depth)
+    inner = w - 0.62                             # the opening between the cheeks
+    rng = random.Random(int(tx * 11 + ty))
+    stone = tex_mat("cellar_rubble", "#8a8072", "#4e463c", rough=0.9, scale=9, var=0.8, bump=1.3, bump_scale=30)
+    hole = tex_mat("cellar_dark", "#090706", "#030202", rough=1.0, var=0.1, bump=0)
+    o = []
+    # the cheeks, the back and the south lip: rough fieldstone in dark mortar, an oak sill on each cheek
+    for sx in (-1, 1):
+        xc = cx + sx * (w / 2 - 0.16)
+        _rubble_run(o, (xc, ys), (xc, yn), 0.0, (zn + zs) / 2 + 0.02, rng, stone)
+        o.append(box((xc, (yn + ys) / 2, (zn + zs) / 2 + 0.07), (0.22, depth / math.cos(ang) + 0.06, 0.07), M("beam"), rot=(-ang, 0, 0)))
+    _rubble_run(o, (x0 + 0.1, yn + 0.06), (x0 + w - 0.1, yn + 0.06), 0.0, zn + 0.04, rng, stone)
+    _rubble_run(o, (x0 + 0.1, ys - 0.06), (x0 + w - 0.1, ys - 0.06), 0.0, zs - 0.04, rng, stone, size=0.11)
+    # the dark well, and steps falling away north, darker as they go down
+    o.append(box((cx, (yn + ys) / 2, 0.01), (inner + 0.04, depth, 0.02), hole))
+    for i in range(3):
+        sy = ys + 0.1 + (i + 0.5) * depth / 5.2
+        top = zs - 0.05 - i * 0.075
+        c = ("#6e665a", "#4a443c", "#2e2a24")[i]
+        st = tex_mat("cellar_step%d" % i, c, "#1a1612", rough=0.9, scale=7, var=0.6, bump=0.9)
+        o.append(bevel(box((cx - 0.01, sy, top / 2), (inner - 0.02, depth / 5.2, top), st), 0.025))
+    # the shut east leaf: three boards on the slope, two iron straps, a ring, and a rat hole at the foot
+    lw = inner / 2
+    ex = cx + lw / 2
+    my, mz = (yn + ys) / 2, (zn + zs) / 2 + 0.05
+    for k in range(3):
+        bx_ = ex - lw / 2 + (k + 0.5) * lw / 3
+        o.append(bevel(box((bx_, my, mz + rng.uniform(-0.008, 0.008)), (lw / 3 - 0.025, depth / math.cos(ang), 0.05), M("door"),
+                           rot=(-ang, 0, rng.uniform(-0.012, 0.012))), 0.012))
+    for f in (0.2, 0.8):
+        yy = ys + f * depth
+        zz = zs + f * (zn - zs) + 0.08
+        o.append(box((ex, yy, zz), (lw - 0.03, 0.06, 0.015), M("iron"), rot=(-ang, 0, 0)))
+    bpy.ops.mesh.primitive_torus_add(location=(ex - lw / 2 + 0.1, my, mz + 0.04), major_radius=0.06, minor_radius=0.012,
+                                     rotation=(-ang, 0, 0))
+    o.append(assign(bpy.context.object, M("iron")))
+    o.append(ball((ex + 0.06, ys + 0.06, zs + 0.03), 0.08, hole, scale=(1.3, 0.6, 0.6), subdiv=2))   # gnawed through
+    # the west leaf, thrown back over its hinge onto the dirt, underside up with its battens
+    wx = cx - w / 2 - lw / 2 + 0.02
+    for k in range(3):
+        bx_ = wx - lw / 2 + (k + 0.5) * lw / 3
+        o.append(bevel(box((bx_, my - 0.02, 0.05), (lw / 3 - 0.025, depth * 0.96, 0.045), M("door"),
+                           rot=(0, rng.uniform(-0.03, 0.03), 0.03)), 0.012))
+    for f in (0.18, 0.82):
+        o.append(box((wx, ys + f * depth, 0.09), (lw - 0.02, 0.12, 0.035), M("oak"), rot=(0, 0, 0.03)))
+    o.append(box((wx, my, 0.09), (0.07, depth * 0.68, 0.03), M("oak"), rot=(0, 0, 0.42)))   # brace batten
+    # scuffed mud, droppings and gnawed straw spilling out over the lip
+    dirt = tex_mat("cellar_scuff", "#4e4030", "#2a2016", rough=0.95, scale=10, var=0.6, bump=0.4)
+    o.append(ball((cx + 0.1, ys - 0.25, 0.0), 0.5, dirt, scale=(1.5 * w / 2, 0.55, 0.05), subdiv=3, displace=0.03, seed=7))
+    straw = tex_mat("cellar_straw", "#b89650", "#6a4e20", scale=60, grain='X', bump=0.8)
+    for i in range(16):
+        o.append(box((cx + rng.uniform(-0.7, 0.7), ys - rng.uniform(0.1, 0.5), 0.025), (rng.uniform(0.1, 0.24), 0.012, 0.008), straw,
+                     rot=(0, 0, rng.uniform(0, math.pi))))
+    for i in range(10):
+        o.append(ball((cx + rng.uniform(-0.5, 0.7), ys - rng.uniform(0.12, 0.45), 0.015), 0.014, M("iron"), scale=(1.7, 1, 0.8), subdiv=1))
+    return o
+
+
+DECOR.update({"cellar_doors": cellar_doors})
+FLAT.add("cellar_doors")   # you walk onto it: part of the ground picture
+WALK.add("cellar_doors")

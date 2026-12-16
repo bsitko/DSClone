@@ -31,7 +31,7 @@ var redo_stack := {}
 var atlas: Texture2D
 var layer_checks := {}
 
-const GROUPS := ["Ground", "Rocks and stone", "Fences and walls", "Water and cliffs", "Buildings", "Castles and squares", "Nature", "Props", "Furniture", "Rooms (inside)", "People", "Creatures", "Story things"]
+const GROUPS := ["Ground", "Rocks and stone", "Fences and walls", "Water and cliffs", "Buildings", "Castles and squares", "Nature", "Props", "Furniture", "Cellar", "Rooms (inside)", "People", "Creatures", "Story things"]
 
 func _ready() -> void:
 	atlas = Art.make_atlas()
@@ -284,7 +284,7 @@ func open_map(mid: String) -> void:
 	if map.has("interior") and g in ["Ground", "Rocks and stone", "Fences and walls", "Water and cliffs", "Buildings", "Castles and squares", "Nature"]:
 		group_pick.select(GROUPS.find("Furniture"))
 		_fill_palette()
-	elif not map.has("interior") and g in ["Furniture", "Rooms (inside)"]:
+	elif not map.has("interior") and g in ["Furniture", "Cellar", "Rooms (inside)"]:
 		group_pick.select(GROUPS.find("Ground"))
 		_fill_palette()
 	await get_tree().process_frame
@@ -531,6 +531,9 @@ func _fill_palette() -> void:
 			_decor_group("Props")
 		"Furniture":
 			_decor_group("Furniture")
+		"Cellar":
+			# the cellar set: steps up to the outside, casks, bins, hams, cobwebs, rat holes (cellar doors are in Props)
+			_decor_group("Cellar")
 		"Rooms (inside)":
 			for ch in ["X", ".", "o", "s", "d"]:
 				_pal(TILE_NAMES[ch].capitalize(), _tile_icon(ch), {"tile": ch})
@@ -588,11 +591,12 @@ func _decor_group(g: String) -> void:
 	for n in names:
 		var e := {"type": "decor", "art": n}
 		var m := Palette.info(n)
-		if (g == "Furniture" or n == "fountain") and int(m.get("w", 1)) > 1:
+		var sized: bool = g in ["Furniture", "Cellar"] or n in ["cellar_doors", "charcoal"]
+		if (sized or n == "fountain") and int(m.get("w", 1)) > 1:
 			e.w = int(m.w)
 		if n == "fountain":
 			e.h = 3
-		if g == "Furniture" and int(m.get("h", 1)) > 1:
+		if sized and int(m.get("h", 1)) > 1:
 			e.h = int(m.get("h", 1))   # stairs, beds, stairwells: they take a depth too
 		if m.get("walk", false):
 			e.walk = true   # rugs, stairwells, things on the wall (kit.WALK)
@@ -837,6 +841,7 @@ func _door_dialog(t: Vector2i) -> void:
 	walls.add_item("plaster")
 	walls.add_item("plank")
 	walls.add_item("stone")
+	walls.add_item("cellar")
 	if is_gate:
 		walls.select(2)
 	room_box.add_child(walls)
@@ -893,8 +898,13 @@ func make_room(t: Vector2i, rid: String, title: String, walls: String) -> void:
 			rows.append("X" + ".".repeat(18) + "X")
 	var outside := map_id
 	var back := "from_" + rid
+	var inside := {"wall_h": 2.6, "walls": walls, "windows": [4, 15]}
+	if walls == "cellar":
+		# below ground: low damp walls, no windows, a cool dim fill and the lanterns doing the work
+		inside = {"wall_h": 2.2, "walls": "cellar", "windows": [], "sun": 0.0, "fill": 0.08, "room_fill": 220,
+			"fill_color": [0.75, 0.82, 1.0], "exposure": 1.35}
 	var room := {"name": title, "ambient": "fff2e0", "music": "", "ambience": "",
-		"interior": {"wall_h": 2.6, "walls": walls, "windows": [4, 15]},
+		"interior": inside,
 		"spawns": {"door": [10, 8]}, "screens": {"0,0": rid}, "tiles": rows,
 		"entities": [{"type": "warp", "x": 10, "y": 9, "w": 1, "h": 1, "to": outside, "spawn": back}],
 		"actor_tint": "d8c4a8", "draft": true}

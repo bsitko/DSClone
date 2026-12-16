@@ -270,7 +270,10 @@
   },
   "enemies": {
     "rat": {
-      "windup": 0.35, "recover": 0.5, "lunge": 130,
+      "windup": 0.35,
+      "windup_pose": true,
+      "death_flip": true,
+      "anim_fps": 14.0, "recover": 0.5, "lunge": 130,
       "name": "Cellar Rat",
       "hp": 5,
       "damage": 3,
