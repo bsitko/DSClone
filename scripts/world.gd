@@ -1039,8 +1039,7 @@ func _check_screen(instant: bool) -> void:
 	tw.parallel().tween_property(player, "global_position", player.global_position + nudge, 0.28)
 	tw.tween_callback(func():
 		sliding = false
-		player.frozen = false
-		player.wait_release = true
+		player.frozen = false   # held move keys carry Wren straight on into the new screen
 		_entered_screen())
 
 func _entered_screen() -> void:
