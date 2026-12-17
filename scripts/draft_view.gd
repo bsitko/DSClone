@@ -211,7 +211,44 @@ static func plan(map: Dictionary, map_id: String, mod_id: String, layers := {}) 
 		if house_spots.has(t) and str(tiles[t.y][t.x]) in HOUSE:
 			patch.erase(t)
 	_find_sources(map, map_id, mod_id, out, base, at)
+	_apply_stamps(map, out, base, at)
 	return out
+
+## Ground copied with the Toolkit's Copy & stamp tool: "stamps" [[x, y, w, h, from_x, from_y, rows], ...]
+## (rows: the ground letters that were copied).
+## Each stamped tile shows the baked picture of the tile it was copied from, for as long as it
+## still holds the same ground (paint over it and it's an ordinary changed tile again). Later stamps win.
+static func _apply_stamps(map: Dictionary, out: Dictionary, base: Array, at: Vector2i) -> void:
+	var stamps: Array = map.get("stamps", [])
+	if stamps.is_empty():
+		return
+	var tiles: Array = map.tiles
+	var w: int = (tiles[0] as String).length()
+	var h: int = tiles.size()
+	var src: Dictionary = out.source
+	var orig := src.duplicate()     # copying from a patched tile copies its patch
+	var stamped := {}
+	for st in stamps:
+		var to := Vector2i(int(st[0]), int(st[1]))
+		var from := Vector2i(int(st[4]), int(st[5]))
+		for dy in int(st[3]):
+			for dx in int(st[2]):
+				var t := to + Vector2i(dx, dy)
+				var s := from + Vector2i(dx, dy)
+				if t.x < 0 or t.y < 0 or t.x >= w or t.y >= h:
+					continue
+				var rows: Array = st[6] if st.size() > 6 else []
+				var was := str(rows[dy])[dx] if dy < rows.size() and dx < str(rows[dy]).length() else _base(base, at, s)
+				if str(tiles[t.y][t.x]) != was or _base(base, at, s) == "?":
+					continue
+				if out.patch.has(s) and not orig.has(s):
+					continue   # copied from a spot that's only plain tiles now
+				out.patch[t] = true
+				src[t] = orig.get(s, s)
+				out.ground_only.erase(t)
+				stamped[t] = true
+	if not stamped.is_empty():
+		out.trees = out.trees.filter(func(t): return not stamped.has(t))
 
 ## Fills a patch with real baked ground where it can: the nearest tile of the same ground (grass,
 ## road, floor...) that has nothing standing on it, copied over. Only what has no such tile nearby

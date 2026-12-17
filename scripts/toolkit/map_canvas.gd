@@ -39,6 +39,7 @@ var sel_spawn := ""          # a selected arrival spot (by name)
 var sel_house := Rect2i()    # a selected cottage (its roof and wall tiles)
 var _house_off := Vector2i.ZERO
 var hover := Vector2i(-1, -1)
+var clip := Rect2i()        # the Copy & stamp tool's copied box (tiles)
 
 var tool := "select"       # select | paint | rect | thin | place | house | door | spawn | zone
 var paint_char := "."
@@ -67,6 +68,8 @@ func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_ARROW
 
 func set_map(m: Dictionary, pack_id: String) -> void:
+	if not is_same(m, map):
+		clip = Rect2i()   # (a copy is only good on the map it came from)
 	map = m
 	mod_id = pack_id
 	selected = -1
@@ -112,7 +115,7 @@ func plan() -> Dictionary:
 	if not rendered():
 		return {}
 	var mid: String = ed.map_id if ed else ""
-	var parts: Array = [tiles, map.get("patch", []), layers, map.get("draft", false), mid]
+	var parts: Array = [tiles, map.get("patch", []), map.get("stamps", []), layers, map.get("draft", false), mid]
 	for e in map.get("entities", []):
 		if e.get("type", "") == "sprite":
 			parts.append([e.get("x"), e.get("y"), e.get("hidden", false)])
@@ -534,6 +537,22 @@ func _draw_tool_preview() -> void:
 				draw_rect(Rect2(Vector2(hover) * T, Vector2(4 if house_kind == "house_shop" else 6, 3) * T), c, false, 2.0 / zoom)
 			else:
 				draw_rect(Rect2(Vector2(hover) * T, Vector2(T, T)), c, false, 2.0 / zoom)
+		"copy":
+			if _dragging:
+				var r := _span(_drag_from, hover)
+				draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), Color(0.6, 0.85, 1, 0.15))
+				draw_rect(Rect2(Vector2(r.position) * T, Vector2(r.size) * T), Color("9fd8ff"), false, 2.0 / zoom)
+			elif clip.size != Vector2i.ZERO:
+				var dst := Rect2(Vector2(hover) * T, Vector2(clip.size) * T)
+				if rendered():
+					var a := DraftView.source_rect(map, backdrop, clip.position)
+					draw_texture_rect_region(backdrop, dst, Rect2(a.position, a.size * Vector2(clip.size)), Color(1, 1, 1, 0.75))
+				draw_rect(dst, Color("9fd8ff"), false, 2.0 / zoom)
+			else:
+				draw_rect(Rect2(Vector2(hover) * T, Vector2(T, T)), Color("9fd8ff"), false, 2.0 / zoom)
+			if clip.size != Vector2i.ZERO:
+				# where it was copied from
+				draw_rect(Rect2(Vector2(clip.position) * T, Vector2(clip.size) * T), Color("9fd8ff", 0.6), false, 1.0 / zoom)
 		"place":
 			if not place_entity.is_empty():
 				var e := place_entity.duplicate(true)
@@ -940,6 +959,16 @@ func _release(t: Vector2i) -> void:
 			changed.emit(true)
 		"zone":
 			tool_used.emit("zone", _span(_drag_from, t).position, _span(_drag_from, t).end - Vector2i.ONE)
+		"copy":
+			if _drag_from != t or clip.size == Vector2i.ZERO:
+				var r := _span(_drag_from, t).intersection(Rect2i(Vector2i.ZERO, size_t))
+				if r.size != Vector2i.ZERO:
+					clip = r
+					tool_used.emit("copy", r.position, r.end - Vector2i.ONE)
+			elif in_map(t):
+				ed.snapshot()
+				stamp(t)
+				changed.emit(true)
 	queue_redraw()
 
 func _paint(t: Vector2i) -> void:
@@ -968,6 +997,27 @@ func _thin(t: Vector2i) -> void:
 	if any:
 		changed.emit(true)
 		queue_redraw()
+
+## Stamps the copied box with its top-left at t: the ground letters, and on a baked map the
+## baked look of the copied tiles (kept as a "stamps" note the bake clears).
+func stamp(t: Vector2i) -> void:
+	if clip.size == Vector2i.ZERO:
+		return
+	var rows: Array = []
+	for dy in clip.size.y:
+		var row := ""
+		for dx in clip.size.x:
+			var s := clip.position + Vector2i(dx, dy)
+			row += str(tiles[s.y][s.x]) if in_map(s) else "?"
+		rows.append(row)
+	for dy in rows.size():
+		for dx in clip.size.x:
+			if rows[dy][dx] != "?":
+				_set_tile(t + Vector2i(dx, dy), rows[dy][dx])
+	if map.has("backdrop"):
+		if not map.has("stamps"):
+			map.stamps = []
+		map.stamps.append([t.x, t.y, clip.size.x, clip.size.y, clip.position.x, clip.position.y, rows])
 
 func _set_tile(t: Vector2i, ch: String) -> bool:
 	if not in_map(t):
