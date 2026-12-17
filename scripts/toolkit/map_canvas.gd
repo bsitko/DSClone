@@ -57,6 +57,7 @@ var _pan_moved := 0.0      # how far a right-button drag has moved: a click with
 var _pan_button := -1
 var _moved := false
 var _grab_offset := Vector2i.ZERO
+var _frac := Vector2.ZERO
 var _tex_cache := {}
 
 func _ready() -> void:
@@ -752,6 +753,9 @@ func _draw_minimap() -> void:
 	if h > size.y * 0.32:
 		h = size.y * 0.32
 		w = h * size_t.x / size_t.y
+	# no need for it while the whole map is in view
+	if Rect2(Vector2.ZERO, size).encloses(Rect2(pan, Vector2(size_t) * T * zoom)):
+		return
 	_mini = Rect2(size - Vector2(w, h) - Vector2(12, 12), Vector2(w, h))
 	draw_rect(_mini.grow(4), Color(0.08, 0.06, 0.05, 0.9))
 	var sc := w / (size_t.x * T)
@@ -838,7 +842,9 @@ func _press(t: Vector2i, shift: bool) -> void:
 				picked.emit(i)
 			if i >= 0:
 				var e: Dictionary = map.entities[i]
-				_grab_offset = t - Vector2i(int(e.get("x", 0)), int(e.get("y", 0)))
+				_grab_offset = t - Vector2i(floori(float(e.get("x", 0))), floori(float(e.get("y", 0))))
+				# a rug laid half a tile down stays half a tile down when dragged
+				_frac = Vector2(fposmod(float(e.get("x", 0)), 1.0), fposmod(float(e.get("y", 0)), 1.0))
 				ed.snapshot()
 			queue_redraw()
 		"paint":
@@ -891,10 +897,10 @@ func _drag(t: Vector2i) -> void:
 			if selected >= 0 and in_map(t):
 				var e: Dictionary = map.entities[selected]
 				var p := t - _grab_offset
-				if int(e.get("x", 0)) != p.x or int(e.get("y", 0)) != p.y:
+				if floori(float(e.get("x", 0))) != p.x or floori(float(e.get("y", 0))) != p.y:
 					ed.lift(e)
-					e.x = p.x
-					e.y = p.y
+					e.x = p.x + _frac.x if _frac.x != 0.0 else p.x
+					e.y = p.y + _frac.y if _frac.y != 0.0 else p.y
 					changed.emit(false)
 		"paint":
 			if in_map(t):
@@ -1072,18 +1078,25 @@ func house_piece(r: Rect2i) -> Dictionary:
 				return e
 	return {}
 
+func _is_flat(e: Dictionary) -> bool:
+	return e.get("flat", false) or Palette.info(str(e.get("art", ""))).get("flat", false)
+
 ## The entity under a tile (the one drawn on top wins).
 func pick(t: Vector2i) -> int:
 	var ents: Array = map.get("entities", [])
 	var order := _entity_order()
 	order.reverse()
 	var p := Vector2(t) * T + Vector2(T, T) / 2.0
-	for o in order:
-		var e: Dictionary = ents[o[1]]
-		if e.get("type", "") in ["sprite", "warp", "trigger"] or not shown(e):
-			continue
-		if entity_rect(e).has_point(p):
-			return o[1]
+	# things lying flat on the floor (rugs, runners, hatches) come last, so what stands on them can be picked
+	for flat in [false, true]:
+		for o in order:
+			var e: Dictionary = ents[o[1]]
+			if e.get("type", "") in ["sprite", "warp", "trigger"] or not shown(e):
+				continue
+			if _is_flat(e) != flat:
+				continue
+			if entity_rect(e).has_point(p):
+				return o[1]
 	for i in ents.size():
 		var e: Dictionary = ents[i]
 		if e.get("type", "") in ["warp", "trigger"] and layers.markers and entity_rect(e).has_point(p):
