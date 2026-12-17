@@ -83,7 +83,8 @@ func refresh() -> void:
 func fit() -> void:
 	if size_t.x == 0:
 		return
-	var z: float = min((size.x - 40) / (size_t.x * T), (size.y - 40) / (size_t.y * T))
+	# room round the edge for the + screens tabs
+	var z: float = min((size.x - 110) / (size_t.x * T), (size.y - 90) / (size_t.y * T))
 	zoom = clampf(z, 0.25, 3.0)
 	pan = (size - Vector2(size_t) * T * zoom) / 2.0
 	queue_redraw()
@@ -171,6 +172,7 @@ func _draw() -> void:
 	_draw_tool_preview()
 	draw_rect(full, Color(0, 0, 0, 0.6), false, 2.0 / zoom)
 	draw_set_transform(Vector2.ZERO)
+	_draw_minimap()
 	_draw_edge_tabs()
 	if show_render and backdrop != null and not DraftView.usable(map):
 		var note := "This map was changed before the Toolkit could keep its baked picture on, so it shows plain tiles until you bake it."
@@ -585,10 +587,20 @@ func _gui_input(ev: InputEvent) -> void:
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			grab_focus()
+			if mb.pressed and _mini.has_point(mb.position):
+				_mini_drag = true
+				_mini_jump(mb.position)
+				accept_event()
+				return
+			if not mb.pressed and _mini_drag:
+				_mini_drag = false
+				accept_event()
+				return
 			if mb.pressed:
 				for side in _edge_tabs:
 					if (_edge_tabs[side] as Rect2).has_point(mb.position):
-						ed.add_screens(side)
+						var bits: PackedStringArray = str(side).split(":")
+						ed.add_screens(bits[0], int(bits[1]) if bits.size() > 1 else -1)
 						accept_event()
 						return
 			var t := tile_at(mb.position)
@@ -620,6 +632,9 @@ func _gui_input(ev: InputEvent) -> void:
 		if over != _edge_hover:
 			_edge_hover = over
 			queue_redraw()
+		if _mini_drag:
+			_mini_jump(mm.position)
+			return
 		if _panning:
 			pan += mm.relative
 			_pan_moved += mm.relative.length()
@@ -665,29 +680,125 @@ var _edge_hover := ""
 
 func _draw_edge_tabs() -> void:
 	_edge_tabs.clear()
-	if size_t.x == 0:
+	if size_t.x == 0 or size.x < 40 or size.y < 40:
 		return
 	var font := get_theme_default_font()
 	var r := Rect2(pan, Vector2(size_t) * T * zoom)
-	var label := {"right": "＋ screens ▶", "down": "＋ screens ▼", "left": "◀ screens ＋", "up": "▲ screens ＋"}
-	var tips := {"right": "add a column on the right", "down": "add a row below", "left": "add a column on the left", "up": "add a row above"}
+	var view := Rect2(Vector2.ZERO, size).grow(-2)
+	# a whole row or column of screens: a tab at the start of each side
+	var label := {"right": "＋ column ▶", "down": "＋ row ▼", "left": "◀ column ＋", "up": "▲ row ＋"}
+	var tips := {"right": "add screens down the whole right side", "down": "add screens along the whole bottom",
+		"left": "add screens down the whole left side", "up": "add screens along the whole top"}
 	for side in label:
-		var text: String = label[side] if _edge_hover != side else "%s (%s)" % [label[side], tips[side]]
+		var text: String = label[side] if _edge_hover != side else "%s: %s" % [label[side], tips[side]]
 		var sz := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13) + Vector2(14, 8)
 		var p: Vector2
 		match side:
-			"right": p = Vector2(r.end.x + 6, r.get_center().y - sz.y / 2)
-			"left": p = Vector2(r.position.x - sz.x - 6, r.get_center().y - sz.y / 2)
-			"down": p = Vector2(r.get_center().x - sz.x / 2, r.end.y + 6)
-			"up": p = Vector2(r.get_center().x - sz.x / 2, r.position.y - sz.y - 6)
-		var box := Rect2(p, sz)
-		if size.x < 40 or size.y < 40 or not Rect2(Vector2.ZERO, size).grow(-2).intersects(box):
-			continue
-		_edge_tabs[side] = box
-		var hot: bool = _edge_hover == side
-		draw_rect(box, Color(0.16, 0.12, 0.09, 0.95) if not hot else Color(0.32, 0.24, 0.12, 0.98))
-		draw_rect(box, Color(1, 0.85, 0.4, 0.55 if not hot else 0.95), false, 1.0)
-		draw_string(font, p + Vector2(7, sz.y - 9), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.9, 0.6))
+			"right": p = Vector2(r.end.x + 6, r.position.y)
+			"left": p = Vector2(r.position.x - sz.x - 6, r.position.y)
+			"down": p = Vector2(r.position.x, r.end.y + 6)
+			"up": p = Vector2(r.position.x, r.position.y - sz.y - 6)
+		_tab(side, Rect2(p, sz), text, view, font)
+	# one screen: a small + beside each screen on the edge (the rest of the new row or column is forest)
+	var sw := 20.0 * T * zoom
+	var sh := 10.0 * T * zoom
+	var nx := ceili(size_t.x / 20.0)
+	var ny := ceili(size_t.y / 10.0)
+	for j in ny:
+		var cy := r.position.y + (j + 0.5) * sh
+		_tab("right:%d" % j, Rect2(Vector2(r.end.x + 6, cy - 12), Vector2(24, 24)), "＋", view, font, "add one screen here")
+		_tab("left:%d" % j, Rect2(Vector2(r.position.x - 30, cy - 12), Vector2(24, 24)), "＋", view, font, "add one screen here")
+	for i in nx:
+		var cx := r.position.x + (i + 0.5) * sw
+		_tab("down:%d" % i, Rect2(Vector2(cx - 12, r.end.y + 6), Vector2(24, 24)), "＋", view, font, "add one screen here")
+		_tab("up:%d" % i, Rect2(Vector2(cx - 12, r.position.y - 30), Vector2(24, 24)), "＋", view, font, "add one screen here")
+
+func _tab(key: String, box: Rect2, text: String, view: Rect2, font: Font, tip := "") -> void:
+	if not view.intersects(box) or _mini.grow(6).intersects(box):
+		return
+	for k in _edge_tabs:
+		if (_edge_tabs[k] as Rect2).intersects(box):
+			return   # (a small map: the one-screen + would sit on the whole-row tab)
+	_edge_tabs[key] = box
+	var hot: bool = _edge_hover == key
+	draw_rect(box, Color(0.16, 0.12, 0.09, 0.95) if not hot else Color(0.32, 0.24, 0.12, 0.98))
+	draw_rect(box, Color(1, 0.85, 0.4, 0.55 if not hot else 0.95), false, 1.0)
+	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+	draw_string(font, box.position + Vector2((box.size.x - tw) / 2.0, box.size.y - 7), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.9, 0.6))
+	if hot and tip != "":
+		var ts := font.get_string_size(tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+		var tp := box.position + Vector2(box.size.x + 4, 0)
+		if tp.x + ts.x + 12 > size.x:
+			tp.x = box.position.x - ts.x - 16
+		draw_rect(Rect2(tp, ts + Vector2(12, 8)), Color(0.08, 0.06, 0.05, 0.92))
+		draw_string(font, tp + Vector2(6, ts.y + 1), tip, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.9, 0.6))
+
+# ---------------------------------------------------------------- the overview map (bottom right)
+
+var show_minimap := true
+var _mini := Rect2()
+var _mini_drag := false
+var _mini_tex: Texture2D
+var _mini_key := 0
+
+## The whole map, small, in the bottom-right corner, with a box for what you're looking at.
+## Click or drag on it to jump there.
+func _draw_minimap() -> void:
+	_mini = Rect2()
+	if not show_minimap or size_t.x == 0 or size.x < 300 or size.y < 200:
+		return
+	var w := minf(230.0, size.x * 0.28)
+	var h := w * size_t.y / size_t.x
+	if h > size.y * 0.32:
+		h = size.y * 0.32
+		w = h * size_t.x / size_t.y
+	_mini = Rect2(size - Vector2(w, h) - Vector2(12, 12), Vector2(w, h))
+	draw_rect(_mini.grow(4), Color(0.08, 0.06, 0.05, 0.9))
+	var sc := w / (size_t.x * T)
+	draw_texture_rect(_tile_thumb(), _mini, false)
+	if rendered():
+		draw_set_transform(_mini.position, 0.0, Vector2(sc, sc))
+		DraftView.draw_backdrop(self, map, backdrop)
+		draw_set_transform(Vector2.ZERO)
+	# screens
+	for sx in range(1, ceili(size_t.x / 20.0)):
+		var x := _mini.position.x + sx * 20 * T * sc
+		draw_line(Vector2(x, _mini.position.y), Vector2(x, _mini.end.y), Color(1, 0.85, 0.4, 0.35), 1.0)
+	for sy in range(1, ceili(size_t.y / 10.0)):
+		var y := _mini.position.y + sy * 10 * T * sc
+		draw_line(Vector2(_mini.position.x, y), Vector2(_mini.end.x, y), Color(1, 0.85, 0.4, 0.35), 1.0)
+	# what the big view shows
+	var a := to_map(Vector2.ZERO) * sc + _mini.position
+	var b := to_map(size) * sc + _mini.position
+	var vr := Rect2(a, b - a).intersection(_mini)
+	if vr.size.x > 0 and vr.size.y > 0:
+		draw_rect(vr, Color(1, 1, 1, 0.12))
+		draw_rect(vr, Color("ffd54a"), false, 1.5)
+	draw_rect(_mini.grow(4), Color(1, 0.85, 0.4, 0.6), false, 1.0)
+
+## A one-pixel-a-tile picture of the plain tiles, for the overview of an unbaked map.
+func _tile_thumb() -> Texture2D:
+	var key := str(tiles).hash()
+	if _mini_tex and key == _mini_key:
+		return _mini_tex
+	_mini_key = key
+	var img := Image.create(size_t.x, size_t.y, false, Image.FORMAT_RGB8)
+	for y in size_t.y:
+		for x in size_t.x:
+			var ch: String = tiles[y][x]
+			var c := Color("5d8a3c") if ch in [".", "M"] else Color(LETTER_TINT.get(ch, "6f6a5c"))
+			if ch == "T":
+				c = Color("2f5a26")
+			img.set_pixel(x, y, c)
+	_mini_tex = ImageTexture.create_from_image(img)
+	return _mini_tex
+
+## Centres the big view on the point of the overview under p.
+func _mini_jump(p: Vector2) -> void:
+	var sc := _mini.size.x / (size_t.x * T)
+	var at := ((p - _mini.position) / sc).clamp(Vector2.ZERO, Vector2(size_t) * T)
+	pan = size / 2.0 - at * zoom
+	queue_redraw()
 
 func _press(t: Vector2i, shift: bool) -> void:
 	_drag_from = t
