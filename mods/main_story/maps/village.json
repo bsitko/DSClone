@@ -1051,7 +1051,29 @@
    "music": "village_theme",
    "ambience": "village_day",
    "water_fx": "art/village/water.png",
-   "draft": true
+   "draft": true,
+   "baked_tiles": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "T..................==.T................T",
+    "T...rrrrrrr........==.Trrrrr....rrrrrr.T",
+    "T...rrrrrrr........==.Trrrrr....rrrrrr.T",
+    "T...hwhdhwh........==.Thwdwh....hwhdhh.T",
+    "T..................==...........uuuuoo.T",
+    "T..................==...........uuuuuuuT",
+    "T======================================T",
+    "T======================================T",
+    "T..................==..................T",
+    "T..................==......rrrrrr.TTTTTT",
+    "T...rrrrrr.........==......rrrrrr.....TT",
+    "T...rrrrrr.........==......hwhdhh.T...TT",
+    "T...hwdwhh.........==......pppppp.TTTTTT",
+    "T..................==..................T",
+    "T.ff..ff..~~~~~....=====================",
+    "T.........~~~~~....=====================",
+    "T.........~~~~~....==..................T",
+    "T...........-..==..==..................T",
+    "TTTTTTTTTTTT-TT==TTTTTTTTTTTTTTTTTTTTTTT"
+   ]
   }
  }
 }

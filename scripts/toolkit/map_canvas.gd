@@ -5,6 +5,7 @@ extends Control
 const Art := preload("res://scripts/art.gd")
 const DecorArt := preload("res://scripts/decor_art.gd")
 const Palette := preload("res://scripts/palette.gd")
+const DraftView := preload("res://scripts/draft_view.gd")
 const T := 32.0
 const DRAFT_TILE := {"X": "#", "o": "F", "s": "F"}
 const HOUSE := ["r", "h", "w", "d", "m"]   # roof, wall, window, door, shop window
@@ -96,13 +97,28 @@ func art_scale() -> float:
 func is_draft() -> bool:
 	return map.get("draft", false) or backdrop == null
 
-## The baked picture is one painting with the trees and buildings in it, so while either of those
-## layers is hidden the map shows its plain tiles instead: that's what is really underneath.
+## The baked picture stays on while you edit: what changed, moved or is hidden is covered with plain
+## tiles on top of it (see draft_view.gd). Maps changed before the Toolkit kept notes fall back to plain tiles.
 func rendered() -> bool:
-	return show_render and backdrop != null and not map.get("draft", false) and not _tiles_for_layers()
+	return show_render and backdrop != null and DraftView.usable(map)
 
-func _tiles_for_layers() -> bool:
-	return not (layers.trees and layers.buildings)
+var _plan := {}
+var _plan_key := ""
+
+## What to cover and hide over the baked picture (worked out again only when the map changes).
+func plan() -> Dictionary:
+	if not rendered():
+		return {}
+	var mid: String = ed.map_id if ed else ""
+	var parts: Array = [tiles, map.get("patch", []), layers, map.get("draft", false), mid]
+	for e in map.get("entities", []):
+		if e.get("type", "") == "sprite":
+			parts.append([e.get("x"), e.get("y"), e.get("hidden", false)])
+	var key := str(parts.hash())
+	if key != _plan_key:
+		_plan_key = key
+		_plan = DraftView.plan(map, mid, mod_id, layers)
+	return _plan
 
 func _tex(rel: String) -> Texture2D:
 	if _tex_cache.has(rel):
@@ -135,7 +151,13 @@ func _draw() -> void:
 	draw_set_transform(pan, 0.0, Vector2(zoom, zoom))
 	var full := Rect2(Vector2.ZERO, Vector2(size_t) * T)
 	if rendered():
-		draw_texture_rect(backdrop, Rect2(Vector2.ZERO, backdrop.get_size() * art_scale()), false)
+		DraftView.draw_backdrop(self, map, backdrop)
+		var pl := plan()
+		for t in pl.get("patch", {}):
+			if pl.source.has(t):
+				draw_texture_rect_region(backdrop, Rect2(Vector2(t) * T, Vector2(T, T)), DraftView.source_rect(map, backdrop, pl.source[t]))
+				continue
+			_draw_tile(t.x, t.y, pl.ground_only.has(t), DraftView.PATCH_TINT_INSIDE if map.has("interior") else DraftView.PATCH_TINT)
 	else:
 		_draw_tiles()
 	if show_letters or not rendered():
@@ -149,9 +171,9 @@ func _draw() -> void:
 	_draw_tool_preview()
 	draw_rect(full, Color(0, 0, 0, 0.6), false, 2.0 / zoom)
 	draw_set_transform(Vector2.ZERO)
-	if show_render and backdrop != null and not map.get("draft", false) and _tiles_for_layers():
-		var note := "Showing plain tiles while %s hidden (the baked picture has them painted in). Press 0 to show everything." % (
-			"trees are" if not layers.trees and layers.buildings else ("buildings are" if layers.trees else "trees and buildings are"))
+	_draw_edge_tabs()
+	if show_render and backdrop != null and not DraftView.usable(map):
+		var note := "This map was changed before the Toolkit could keep its baked picture on, so it shows plain tiles until you bake it."
 		draw_set_transform(Vector2.ZERO)
 		var font := get_theme_default_font()
 		var sz := font.get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
@@ -159,26 +181,29 @@ func _draw() -> void:
 		draw_string(font, Vector2(16, 8 + 6 + 14), note, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("f2d48a"))
 
 func _draw_tiles() -> void:
-	var indoors: bool = map.has("interior")
 	for y in size_t.y:
-		var row: String = tiles[y]
 		for x in size_t.x:
-			var ch := row[x]
-			if not layers.buildings and ch in BUILDING_TILES:
-				ch = "."
-			var k := Art.kind_index("F" if indoors and ch == "." else DRAFT_TILE.get(ch, ch))
-			if Palette.tile_piece(ch, x, y) != "":
-				k = Art.kind_index(".")   # the tree or rock is drawn on top, in order with everything else
-			var v := ((x * 73856093) ^ (y * 19349663)) & 0xffff
-			var variant := 3 if v % 9 == 0 else v % 3
-			draw_texture_rect_region(atlas, Rect2(x * T, y * T, T, T), Rect2(variant * T, k * T, T, T))
-			if ch == "X":
-				draw_rect(Rect2(x * T, y * T, T, T), Color(0.18, 0.13, 0.1, 0.75))
-			elif ch == "o":
-				draw_rect(Rect2(x * T + 2, y * T + 2, T - 4, T - 4), Color(0.35, 0.22, 0.12, 0.35))
-			elif ch == "s":
-				for i in 4:
-					draw_line(Vector2(x * T + 3, y * T + 4 + i * 8), Vector2(x * T + T - 3, y * T + 4 + i * 8), Color(0.3, 0.2, 0.1, 0.7), 2)
+			_draw_tile(x, y)
+
+## One plain tile. ground_only: just the ground (a house piece stands on it).
+func _draw_tile(x: int, y: int, ground_only := false, tint := Color.WHITE) -> void:
+	var indoors: bool = map.has("interior")
+	var ch: String = tiles[y][x]
+	if ground_only or (not layers.buildings and ch in BUILDING_TILES):
+		ch = "."
+	var k := Art.kind_index("F" if indoors and ch == "." else DRAFT_TILE.get(ch, ch))
+	if Palette.tile_piece(ch, x, y) != "":
+		k = Art.kind_index(".")   # the tree or rock is drawn on top, in order with everything else
+	var v := ((x * 73856093) ^ (y * 19349663)) & 0xffff
+	var variant := 3 if v % 9 == 0 else v % 3
+	draw_texture_rect_region(atlas, Rect2(x * T, y * T, T, T), Rect2(variant * T, k * T, T, T), tint)
+	if ch == "X":
+		draw_rect(Rect2(x * T, y * T, T, T), Color(0.18, 0.13, 0.1, 0.75))
+	elif ch == "o":
+		draw_rect(Rect2(x * T + 2, y * T + 2, T - 4, T - 4), Color(0.35, 0.22, 0.12, 0.35))
+	elif ch == "s":
+		for i in 4:
+			draw_line(Vector2(x * T + 3, y * T + 4 + i * 8), Vector2(x * T + T - 3, y * T + 4 + i * 8), Color(0.3, 0.2, 0.1, 0.7), 2)
 
 const LETTER_TINT := {"T": "2f7a2f", "~": "2f82ab", "=": "b08a55", "r": "b8503d", "h": "cfc0a0", "w": "f3d88a",
 	"d": "8d5c34", "f": "a07045", "R": "948c85", "#": "6c655f", "X": "4a3f38", "o": "a07045", "s": "c48d5c", "p": "ef7b6a", "b": "8d5c34",
@@ -231,14 +256,18 @@ func _entity_order() -> Array:
 func _draw_entities() -> void:
 	var ents: Array = map.get("entities", [])
 	var render := rendered()
+	var pl := plan()
 	var order := _entity_order()
-	if not render and layers.trees:
-		for y in size_t.y:
-			var row: String = tiles[y]
-			for x in size_t.x:
-				var piece := Palette.tile_piece(row[x], x, y)
-				if piece != "":
-					order.append([(y + 0.75) * T, -1, piece, x, y])
+	if layers.trees:
+		var spots: Array = pl.get("trees", []) if render else []
+		if not render:
+			for y in size_t.y:
+				for x in size_t.x:
+					spots.append(Vector2i(x, y))
+		for t in spots:
+			var piece := Palette.tile_piece(tiles[t.y][t.x], t.x, t.y)
+			if piece != "":
+				order.append([(t.y + 0.75) * T, -1, piece, t.x, t.y])
 		order.sort_custom(func(a, b): return a[0] < b[0])
 	for o in order:
 		if o[1] == -1:
@@ -252,11 +281,18 @@ func _draw_entities() -> void:
 		if not shown(e):
 			continue
 		if kind == "sprite":
-			if render and str(e.get("image", "")).begins_with("art/") and not e.get("hidden", false):
+			if render and str(e.get("image", "")).begins_with("art/") and not e.get("hidden", false) and not pl.hide.has(i):
 				var tex := _tex(str(e.image))
 				if tex:
 					var sc := float(e.get("scale", 0.5))   # map3d writes 32 / its pixels per tile (2x or 3x renders)
-					draw_texture_rect(tex, Rect2(float(e.x), float(e.y), tex.get_width() * sc, tex.get_height() * sc), false)
+					var r := Rect2(float(e.x), float(e.y), tex.get_width() * sc, tex.get_height() * sc)
+					if pl.clip.has(i):
+						# a row of trees or a fence with some of it painted away: draw what's left, in strips
+						for s in DraftView.keep_columns(r.position.x, r.size.x, pl.clip[i]):
+							draw_texture_rect_region(tex, Rect2(s[0], r.position.y, s[1] - s[0], r.size.y),
+								Rect2((s[0] - r.position.x) / sc, 0, (s[1] - s[0]) / sc, tex.get_height()))
+					else:
+						draw_texture_rect(tex, r, false)
 			continue
 		if kind in ["warp", "trigger"]:
 			continue   # drawn as markers
@@ -266,6 +302,9 @@ func _draw_entities() -> void:
 	if selected >= 0 and selected < ents.size():
 		var r := entity_rect(ents[selected])
 		draw_rect(r.grow(2), Color("ffd54a"), false, 2.0 / zoom)
+
+## Invisible "look at / use" spots (art "none"): a pond's edge, a locked door, a hay pile in the picture.
+const LOOK_COLOR := Color("d7b4ff")
 
 ## Made-on-the-fly pictures are kept here: a texture freed right after drawing shows as a white box.
 static var _made := {}
@@ -318,9 +357,9 @@ static func draw_entity(ci: CanvasItem, e: Dictionary, mod_id: String, tex_fn: C
 			if art == "none":
 				var w := float(e.get("w", 1))
 				var r := Rect2(x * T + 2, y * T + 2, w * T - 4, float(e.get("h", 1)) * T - 4)
-				ci.draw_rect(r, Color(0.6, 0.8, 1.0, 0.18))
-				ci.draw_rect(r, Color(0.6, 0.8, 1.0, 0.8), false, 1.5)
-				ci.draw_string(ci.get_theme_default_font(), r.position + Vector2(3, 13), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.8, 0.9, 1.0))
+				ci.draw_rect(r, Color(LOOK_COLOR, 0.16))
+				ci.draw_rect(r, Color(LOOK_COLOR, 0.85), false, 1.5)
+				ci.draw_string(ci.get_theme_default_font(), r.position + Vector2(3, 13), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, LOOK_COLOR)
 				return
 			if Palette.has(art) and Palette.texture(art) != null:
 				ci.draw_texture_rect(Palette.texture(art), Palette.rect(art, x, y), false)
@@ -344,6 +383,8 @@ static func tile_layer(ch: String) -> String:
 ## Which layer an entity belongs to.
 static func entity_layer(e: Dictionary) -> String:
 	var kind: String = e.get("type", "")
+	if str(e.get("art", "")) == "none":
+		return "markers"   # an invisible look-at spot: with the ways and triggers
 	match kind:
 		"npc", "enemy":
 			return "people"
@@ -423,6 +464,15 @@ func _draw_markers() -> void:
 		if kind == "warp" and ed and ed.doc and ed.doc.maps.has(dest):
 			dest = str(ed.doc.get_map(dest).get("name", dest))
 		tag(r.position + Vector2(0, -2 / zoom), ("➜ to " + dest) if kind == "warp" else ("✦ story: " + str(e.get("event", e.get("id", "trigger")))), col)
+	if layers.markers:
+		for e in ents:
+			if str(e.get("art", "")) == "none" and e.get("type", "") != "warp":
+				var what: String = str(e.get("text", ""))
+				if what == "":
+					what = "story: " + str(e.get("event", e.get("id", "?")))
+				elif what.length() > 26:
+					what = what.substr(0, 24) + "…"
+				tag(Vector2(float(e.get("x", 0)) * T, float(e.get("y", 0)) * T - 2 / zoom), "◎ " + what, LOOK_COLOR)
 	var start_here: bool = ed != null and ed.is_start_map()
 	for sname in (map.get("spawns", {}) if layers.markers else {}):
 		var p: Array = map.spawns[sname]
@@ -436,6 +486,13 @@ func _draw_markers() -> void:
 		draw_circle(c, r * 0.5, Color("1d2a12"))
 		tag(c + Vector2(r + 3 / zoom, -8 / zoom), ("★ NEW GAME STARTS HERE: " if is_start else "⚑ ") + sname, col)
 	if sel_house.size != Vector2i.ZERO:
+		if _house_off != Vector2i.ZERO:
+			# while dragging: a see-through copy of the cottage where it will go
+			var piece := house_piece(sel_house)
+			var tex: Texture2D = _tex(str(piece.image)) if not piece.is_empty() else null
+			if tex:
+				var sc := float(piece.get("scale", 0.5))
+				draw_texture_rect(tex, Rect2(Vector2(float(piece.x), float(piece.y)) + Vector2(_house_off) * T, tex.get_size() * sc), false, Color(1, 1, 1, 0.75))
 		var hr := Rect2(Vector2(sel_house.position + _house_off) * T, Vector2(sel_house.size) * T)
 		draw_rect(hr, Color(1, 0.85, 0.3, 0.18))
 		draw_rect(hr, Color("ffd54a"), false, 3.0 / zoom)
@@ -501,6 +558,7 @@ func _gui_input(ev: InputEvent) -> void:
 		var mb := ev as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			if mb.pressed:
+				_take_focus()
 				var before := to_map(mb.position)
 				zoom = clampf(zoom * (1.15 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1 / 1.15), 0.2, 4.0)
 				pan = mb.position - before * zoom
@@ -527,6 +585,12 @@ func _gui_input(ev: InputEvent) -> void:
 			return
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			grab_focus()
+			if mb.pressed:
+				for side in _edge_tabs:
+					if (_edge_tabs[side] as Rect2).has_point(mb.position):
+						ed.add_screens(side)
+						accept_event()
+						return
 			var t := tile_at(mb.position)
 			if mb.pressed:
 				_press(t, mb.shift_pressed)
@@ -546,9 +610,16 @@ func _gui_input(ev: InputEvent) -> void:
 		accept_event()
 	elif ev is InputEventMouseMotion:
 		var mm := ev as InputEventMouseMotion
-		# so Space + drag works straight away, without Space "pressing" the last palette button you clicked
-		if get_viewport().gui_get_focus_owner() is BaseButton:
-			grab_focus()
+		# so Space + drag and the arrow keys work straight away, without Space "pressing" the last button
+		# you clicked or the arrows walking down the map list
+		_take_focus()
+		var over := ""
+		for side in _edge_tabs:
+			if (_edge_tabs[side] as Rect2).has_point(mm.position):
+				over = side
+		if over != _edge_hover:
+			_edge_hover = over
+			queue_redraw()
 		if _panning:
 			pan += mm.relative
 			_pan_moved += mm.relative.length()
@@ -561,6 +632,62 @@ func _gui_input(ev: InputEvent) -> void:
 			if _dragging:
 				_drag(t)
 			queue_redraw()
+
+func _take_focus() -> void:
+	var fo := get_viewport().gui_get_focus_owner()
+	if fo != self and not (fo is LineEdit or fo is TextEdit):
+		grab_focus()
+
+## Arrow keys slide the map while nothing is picked (with something picked they nudge it a tile).
+## Shift goes faster. +/- zoom, F fits the whole map.
+func _process(delta: float) -> void:
+	if map.is_empty() or not is_visible_in_tree() or not has_focus():
+		return
+	if selected >= 0 or sel_spawn != "" or sel_house.size != Vector2i.ZERO:
+		return
+	var d := Vector2(float(Input.is_key_pressed(KEY_LEFT)) - float(Input.is_key_pressed(KEY_RIGHT)),
+		float(Input.is_key_pressed(KEY_UP)) - float(Input.is_key_pressed(KEY_DOWN)))
+	if d == Vector2.ZERO:
+		return
+	pan += d * delta * (1600.0 if Input.is_key_pressed(KEY_SHIFT) else 700.0)
+	queue_redraw()
+
+func zoom_by(f: float) -> void:
+	var c := size / 2.0
+	var before := to_map(c)
+	zoom = clampf(zoom * f, 0.2, 4.0)
+	pan = c - before * zoom
+	queue_redraw()
+
+## "+ screens" tabs on the four sides of the map: click one to add a row or column of screens there.
+var _edge_tabs := {}
+var _edge_hover := ""
+
+func _draw_edge_tabs() -> void:
+	_edge_tabs.clear()
+	if size_t.x == 0:
+		return
+	var font := get_theme_default_font()
+	var r := Rect2(pan, Vector2(size_t) * T * zoom)
+	var label := {"right": "＋ screens ▶", "down": "＋ screens ▼", "left": "◀ screens ＋", "up": "▲ screens ＋"}
+	var tips := {"right": "add a column on the right", "down": "add a row below", "left": "add a column on the left", "up": "add a row above"}
+	for side in label:
+		var text: String = label[side] if _edge_hover != side else "%s (%s)" % [label[side], tips[side]]
+		var sz := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13) + Vector2(14, 8)
+		var p: Vector2
+		match side:
+			"right": p = Vector2(r.end.x + 6, r.get_center().y - sz.y / 2)
+			"left": p = Vector2(r.position.x - sz.x - 6, r.get_center().y - sz.y / 2)
+			"down": p = Vector2(r.get_center().x - sz.x / 2, r.end.y + 6)
+			"up": p = Vector2(r.get_center().x - sz.x / 2, r.position.y - sz.y - 6)
+		var box := Rect2(p, sz)
+		if size.x < 40 or size.y < 40 or not Rect2(Vector2.ZERO, size).grow(-2).intersects(box):
+			continue
+		_edge_tabs[side] = box
+		var hot: bool = _edge_hover == side
+		draw_rect(box, Color(0.16, 0.12, 0.09, 0.95) if not hot else Color(0.32, 0.24, 0.12, 0.98))
+		draw_rect(box, Color(1, 0.85, 0.4, 0.55 if not hot else 0.95), false, 1.0)
+		draw_string(font, p + Vector2(7, sz.y - 9), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1, 0.9, 0.6))
 
 func _press(t: Vector2i, shift: bool) -> void:
 	_drag_from = t
@@ -588,6 +715,13 @@ func _press(t: Vector2i, shift: bool) -> void:
 				picked.emit(-1)
 				queue_redraw()
 				return
+			if i < 0:
+				# empty ground: drag to slide the map around
+				_dragging = false
+				_panning = true
+				_pan_button = MOUSE_BUTTON_LEFT
+				_pan_moved = 0.0
+				mouse_default_cursor_shape = Control.CURSOR_DRAG
 			if i != selected or i < 0:
 				selected = i
 				picked.emit(i)
@@ -796,16 +930,36 @@ func move_house(off: Vector2i) -> void:
 			if block[j][i] in HOUSE:
 				_set_tile(dest.position + Vector2i(i, j), block[j][i])
 	var near := Rect2i(r.position, r.size + Vector2i(0, 2))
+	var piece := house_piece(r)
 	for e in map.entities:
 		if e.get("type", "") != "sprite" and near.has_point(Vector2i(int(e.get("x", 0)), int(e.get("y", 0)))) and e.get("type", "") in ["warp", "decor", "sign"]:
+			ed.lift(e)
 			e.x = int(e.x) + off.x
 			e.y = int(e.y) + off.y
+	if not piece.is_empty():
+		# the baked cottage picture goes with it, so it still looks baked in its new spot
+		piece.x = float(piece.x) + off.x * T
+		piece.y = float(piece.y) + off.y * T
+		piece.base_y = float(piece.base_y) + off.y * T
+		var mv: Array = piece.get("moved", [0, 0])
+		piece.moved = [int(mv[0]) + off.x, int(mv[1]) + off.y]
 	for n in map.get("spawns", {}):
 		var p: Array = map.spawns[n]
 		if near.has_point(Vector2i(int(p[0]), int(p[1]))):
 			map.spawns[n] = [int(p[0]) + off.x, int(p[1]) + off.y]
 	sel_house = dest
 	refresh()
+
+## The baked picture piece of the cottage on these tiles ({} if it has none, e.g. a new one).
+func house_piece(r: Rect2i) -> Dictionary:
+	if not rendered():
+		return {}
+	var front := Vector2i(r.position.x + r.size.x / 2, r.end.y - 1)
+	for e in map.get("entities", []):
+		if DraftView.is_piece(e, ed.map_id) and str(e.image).get_file().begins_with("house") and not e.get("hidden", false):
+			if DraftView.coverage(mod_id, e, float(e.x), float(e.y)).has(front):
+				return e
+	return {}
 
 ## The entity under a tile (the one drawn on top wins).
 func pick(t: Vector2i) -> int:

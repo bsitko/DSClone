@@ -10,6 +10,7 @@ const HUD := preload("res://scripts/hud.gd")
 const DecorArt := preload("res://scripts/decor_art.gd")
 const Ambient := preload("res://scripts/ambient.gd")
 const Palette := preload("res://scripts/palette.gd")
+const DraftView := preload("res://scripts/draft_view.gd")
 
 ## Default ground details scattered per tile type: [detail, weight].
 const SCATTER := {
@@ -37,6 +38,7 @@ var ambient_life
 var occupied := {}
 var backdrop: Texture2D
 var draft := false
+var draft_plan := {}     # a changed map still shows its baked picture: what to cover and hide (draft_view.gd)
 var ground: Node2D
 var water_fx: Sprite2D      # moving water over the ground picture (see shaders/water.gdshader)
 var water_clock := 0.0
@@ -166,15 +168,19 @@ func _build(map_id: String) -> void:
 			occupied[Vector2i(int(e.x), int(e.y))] = true
 	ambient_life.kind = map.get("life", "")
 	# "draft": changed in the toolkit since its last render, so the old picture no longer matches.
-	# Draft maps are drawn with the plain tile art until they are baked again.
+	# The baked picture stays, with the changed spots covered by plain tiles (draft_view.gd); maps changed
+	# before the Toolkit kept notes of what was baked are drawn with the plain tile art until baked again.
 	draft = map.get("draft", false)
-	backdrop = Mods.texture(map.get("_mod", ""), map.backdrop) if map.has("backdrop") and not draft else null
+	backdrop = Mods.texture(map.get("_mod", ""), map.backdrop) if DraftView.usable(map) else null
+	draft_plan = DraftView.plan(map, map_id, str(map.get("_mod", ""))) if backdrop else {}
 	_build_solids()
 	_setup_water()
 	for e in map.get("entities", []):
 		_spawn_entity(e)
 	if backdrop == null:
 		_spawn_tile_pieces()
+	else:
+		_spawn_tile_pieces(draft_plan.get("trees", []))
 	ground.queue_redraw()
 	cast.queue_redraw()
 	Audio.music(str(map.get("music", "")))
@@ -185,10 +191,12 @@ func _build(map_id: String) -> void:
 
 ## Plain-art maps (drafts from the toolkit, or never baked) still get real trees and boulders: the
 ## pre-rendered palette pieces, sorted with everything else so you walk behind them.
-func _spawn_tile_pieces() -> void:
+func _spawn_tile_pieces(only = null) -> void:
 	for y in map_size.y:
 		var row: String = tiles[y]
 		for x in map_size.x:
+			if only != null and not (only as Array).has(Vector2i(x, y)):
+				continue
 			var piece := Palette.tile_piece(row[x], x, y)
 			if piece == "":
 				continue
@@ -303,21 +311,20 @@ func art_scale() -> float:
 	return float(map_size.x * T) / float(backdrop.get_width())
 
 func _draw_ground() -> void:
+	var indoors := map.has("interior")
 	if backdrop:
 		# pre-rendered screens are 2x or 3x the game's 32 px tiles; stretch them over the map
-		ground.draw_texture_rect(backdrop, Rect2(Vector2.ZERO, backdrop.get_size() * art_scale()), false)
+		DraftView.draw_backdrop(ground, map, backdrop)
+		# a map changed in the Toolkit since its bake: plain tiles over the spots that changed
+		for t in draft_plan.get("patch", {}):
+			if draft_plan.source.has(t):
+				ground.draw_texture_rect_region(backdrop, Rect2(Vector2(t) * T, Vector2(T, T)), DraftView.source_rect(map, backdrop, draft_plan.source[t]))
+				continue
+			_ground_tile(t.x, t.y, indoors, draft_plan.ground_only.has(t), DraftView.PATCH_TINT_INSIDE if indoors else DraftView.PATCH_TINT)
 		return
-	var indoors := map.has("interior")
 	for y in map_size.y:
-		var row: String = tiles[y]
 		for x in map_size.x:
-			var ch := row[x]
-			var k := Art.kind_index("F" if indoors and ch == "." else DRAFT_TILE.get(ch, ch))
-			if Palette.tile_piece(ch, x, y) != "":
-				k = Art.kind_index(".")
-			var v := ((x * 73856093) ^ (y * 19349663)) & 0xffff
-			var variant := 3 if v % 9 == 0 else v % 3
-			ground.draw_texture_rect_region(atlas, Rect2(x * T, y * T, T, T), Rect2(variant * T, k * T, T, T))
+			_ground_tile(x, y, indoors)
 	# scattered details: flowers, grass tufts, pebbles, lily pads...
 	if indoors:
 		return
@@ -346,6 +353,15 @@ func _draw_ground() -> void:
 			var di := DecorArt.DETAILS.find(dname)
 			if di >= 0:
 				ground.draw_texture_rect_region(detail_atlas, Rect2(x * T, y * T, T, T), Rect2(di * 32, 0, 32, 32))
+
+func _ground_tile(x: int, y: int, indoors: bool, ground_only := false, tint := Color.WHITE) -> void:
+	var ch: String = "." if ground_only else tiles[y][x]
+	var k := Art.kind_index("F" if indoors and ch == "." else DRAFT_TILE.get(ch, ch))
+	if Palette.tile_piece(ch, x, y) != "":
+		k = Art.kind_index(".")
+	var v := ((x * 73856093) ^ (y * 19349663)) & 0xffff
+	var variant := 3 if v % 9 == 0 else v % 3
+	ground.draw_texture_rect_region(atlas, Rect2(x * T, y * T, T, T), Rect2(variant * T, k * T, T, T), tint)
 
 ## Cast shadows from buildings, trees, fences and walls. Light comes from the upper left.
 func _draw_cast_shadows() -> void:
@@ -417,11 +433,16 @@ func _spawn_entity_now(e: Dictionary) -> Node:
 			entities.add_child(en)
 			return en
 		"sprite":
-			if draft and str(e.get("image", "")).begins_with("art/%s/" % Game.map_id):
+			if draft and backdrop == null and str(e.get("image", "")).begins_with("art/%s/" % Game.map_id):
 				return null   # part of the out-of-date render
 			if e.get("hidden", false):
 				return null   # its props were moved in the toolkit and now draw on their own
+			var idx: int = map.get("entities", []).find(e)
+			if draft_plan.get("hide", {}).has(idx):
+				return null   # a cottage changed in the toolkit: drawn from its tiles until the next bake
 			var tex := Mods.texture(map.get("_mod", ""), e.image)
+			if tex and draft_plan.get("clip", {}).has(idx):
+				return _spawn_clipped(e, tex, draft_plan.clip[idx])
 			if tex:
 				var sp := Sprite2D.new()
 				sp.texture = tex
@@ -445,6 +466,25 @@ func _spawn_entity_now(e: Dictionary) -> Node:
 			entities.add_child(p)
 			return p
 	return null
+
+## A row of baked trees or a fence with some of it painted away in the toolkit: the rest, in strips.
+func _spawn_clipped(e: Dictionary, tex: Texture2D, cuts: Array) -> Node:
+	var sc := float(e.get("scale", 0.5))
+	var holder := Node2D.new()
+	holder.position = Vector2(float(e.x), float(e.base_y))
+	for s in DraftView.keep_columns(float(e.x), tex.get_width() * sc, cuts):
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.centered = false
+		sp.region_enabled = true
+		sp.region_rect = Rect2((s[0] - float(e.x)) / sc, 0, (s[1] - s[0]) / sc, tex.get_height())
+		sp.scale = Vector2.ONE * sc
+		sp.position = Vector2(s[0] - float(e.x), float(e.y) - float(e.base_y))
+		holder.add_child(sp)
+		scenery.append({"sprite": sp, "base": float(e.base_y), "prop": false,
+			"rect": Rect2(Vector2(s[0], float(e.y)), Vector2(s[1] - s[0], tex.get_height() * sc))})
+	entities.add_child(holder)
+	return holder
 
 ## Entity conditions can be written as Quill text ("quest parcel active") or as JSON.
 func _cond(c):
