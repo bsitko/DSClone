@@ -48,5 +48,7 @@ runpy.run_path(os.path.join(HERE, "pack_map.py"), run_name="__main__")
 data = json.load(open(map_file))
 data["maps"][map_id].pop("draft", None)
 data["maps"][map_id].pop("rebake", None)   # props moved over the old picture: tidied now
+for k in ("baked_tiles", "baked_at", "patch"):   # the Toolkit's notes for showing the old picture while editing
+    data["maps"][map_id].pop(k, None)
 json.dump(data, open(map_file, "w"), indent=1)
 step("DONE")

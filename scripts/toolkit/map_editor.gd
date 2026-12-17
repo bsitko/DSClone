@@ -5,6 +5,7 @@ const Canvas := preload("res://scripts/toolkit/map_canvas.gd")
 const Art := preload("res://scripts/art.gd")
 const Palette := preload("res://scripts/palette.gd")
 const TK := preload("res://scripts/toolkit/tk_theme.gd")
+const DraftView := preload("res://scripts/draft_view.gd")
 
 signal status(text: String)
 signal dirty_changed
@@ -307,7 +308,8 @@ func _update_info() -> void:
 	size_label.get_child(1).text = "A screen is one view of the game (20 x 10 tiles). No size limit."
 	var s := ""
 	if map.get("draft", false):
-		s = "✎ Changed since its last bake: plays with plain ground until you press Bake this map."
+		s = ("✎ Changed since its last bake: the changed spots show as plain tiles (and moved things leave their shadow) until you press Bake this map." if DraftView.usable(map)
+			else "✎ Changed since its last bake: plays with plain ground until you press Bake this map.")
 	elif map.get("rebake", false):
 		s = "Props moved since the last bake: they show as separate pieces over the baked picture. Bake this map to blend them in."
 	elif not map.has("backdrop"):
@@ -336,6 +338,12 @@ func lift(e: Dictionary) -> void:
 		return
 	var piece := _piece_of(e)
 	e.erase("baked")
+	# its copy is still painted into the baked ground: cover where it stood with plain floor until the next bake
+	var art := str(e.get("art", e.get("type", "")))
+	if Palette.has(art) and Palette.texture(art) != null:
+		DraftView.add_patch_tiles(map, DraftView.palette_coverage(art, float(e.get("x", 0)), float(e.get("y", 0))))
+	else:
+		DraftView.add_patch(map, Rect2i(int(e.get("x", 0)), int(e.get("y", 0)), int(e.get("w", 1)), int(e.get("h", 1))))
 	if piece == "":
 		return
 	for o in map.entities:
@@ -367,6 +375,10 @@ func _on_changed(bake: bool) -> void:
 # ---------------------------------------------------------------- undo
 
 func snapshot() -> void:
+	# the first change to a baked map: keep a note of its tiles as baked, so the Toolkit and the game can
+	# go on showing the baked picture and cover only what changed (see draft_view.gd)
+	if map.has("backdrop") and not map.get("draft", false) and not map.has("baked_tiles"):
+		map.baked_tiles = map.tiles.duplicate()
 	if not undo_stack.has(map_id):
 		undo_stack[map_id] = []
 	undo_stack[map_id].append(map.duplicate(true))
@@ -413,7 +425,7 @@ func set_tool(t: String) -> void:
 		thin_pick.visible = t == "thin"
 	canvas.queue_redraw()
 	var what: String = TILE_NAMES.get(canvas.paint_char, canvas.paint_char)
-	var hints := {"select": "SELECT: click a person or thing to change it on the right, or drag it to move it. Delete key removes it. Move around the map: mouse wheel zooms, hold the right button and drag.",
+	var hints := {"select": "SELECT: click a person or thing to change it on the right, or drag it to move it. Delete key removes it. Move around: drag empty ground (or hold the right button), or the arrow keys; the wheel or + and - zoom, F fits.",
 		"paint": "PAINTING %s: click or drag on the map. Pick another ground in the palette, or press Esc (or right-click) when you're done." % what.to_upper(),
 		"rect": "▭ FILL BOX with %s: drag a box on the map. Esc when you're done." % what,
 		"thin": "THIN TREES: drag over a wood and some of its trees become open grass (pick how many next to the brush size). Ctrl+Z undoes a stroke. Esc when you're done.",
@@ -681,7 +693,21 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 	elif k.keycode == KEY_DELETE or k.keycode == KEY_BACKSPACE:
 		delete_selected()
 	elif k.keycode == KEY_ESCAPE:
-		set_tool("select")
+		# first Esc puts the tool down, the next one lets go of what's picked (then the arrows slide the map)
+		if canvas.tool != "select":
+			set_tool("select")
+		else:
+			canvas.selected = -1
+			canvas.sel_spawn = ""
+			canvas.sel_house = Rect2i()
+			canvas.queue_redraw()
+			_show_inspector()
+	elif not k.ctrl_pressed and k.keycode in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD]:
+		canvas.zoom_by(1.25)
+	elif not k.ctrl_pressed and k.keycode in [KEY_MINUS, KEY_KP_SUBTRACT]:
+		canvas.zoom_by(1 / 1.25)
+	elif not k.ctrl_pressed and k.keycode == KEY_F:
+		canvas.fit()
 	elif canvas.sel_spawn != "" and k.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
 		snapshot()
 		var p: Array = map.spawns[canvas.sel_spawn]
@@ -697,6 +723,8 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 		e.y = int(e.get("y", 0)) + (1 if k.keycode == KEY_DOWN else -1 if k.keycode == KEY_UP else 0)
 		_on_changed(false)
 		canvas.queue_redraw()
+	elif k.keycode in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN]:
+		pass   # nothing picked: the map slides (map_canvas.gd _process)
 	else:
 		return
 	get_viewport().set_input_as_handled()
@@ -1011,7 +1039,9 @@ func _new_map_dialog(room: bool) -> void:
 	dlg.popup_centered()
 
 ## Grow the map by a column (20 tiles) or row (10 tiles) of screens. Left and up shift everything over.
-func add_screens(side: String) -> void:
+## only >= 0: just one new screen, next to screen number `only` along that side; the rest of the new
+## row or column is thick forest (a map is always a rectangle of screens).
+func add_screens(side: String, only := -1) -> void:
 	if map.is_empty():
 		return
 	snapshot()
@@ -1032,12 +1062,32 @@ func add_screens(side: String) -> void:
 		"up":
 			for i in 10:
 				tiles.insert(0, fill.repeat(w))
+	if only >= 0:
+		var wall := "X" if map.has("interior") else "T"
+		var nw: int = tiles[0].length()
+		var nh: int = tiles.size()
+		var x0 := 0 if side == "left" else (nw - 20 if side == "right" else 0)
+		var y0 := 0 if side == "up" else (nh - 10 if side == "down" else 0)
+		var across := side in ["up", "down"]
+		for y in (range(y0, y0 + 10) if across else range(nh)):
+			var row: String = tiles[y]
+			for x in (range(nw) if across else range(x0, x0 + 20)):
+				var scr: int = (x / 20) if across else (y / 10)
+				if scr != only:
+					row[x] = wall
+			tiles[y] = row
 	if shift != Vector2i.ZERO:
 		_shift_all(shift)
 	_on_changed(true)
 	canvas.refresh()
-	canvas.fit()
-	status.emit("Added screens on the %s. Paint them, then Bake when you're happy." % side)
+	# keep looking at the same spot (new screens on the left or top push everything over)
+	canvas.pan -= Vector2(shift) * 32.0 * canvas.zoom
+	canvas.queue_redraw()
+	if only >= 0:
+		var where: String = {"right": "right", "left": "left", "up": "top", "down": "bottom"}[side]
+		status.emit("Added one screen on the %s. The rest of that new %s is forest: paint a way into the new screen, then Bake when you're happy." % [where, "row" if side in ["up", "down"] else "column"])
+	else:
+		status.emit("Added screens on the %s. Paint them, then Bake when you're happy." % side)
 
 func remove_screens(side: String) -> void:
 	if map.is_empty():
@@ -1085,6 +1135,12 @@ func _shift_all(d: Vector2i) -> void:
 	for s in map.get("spawns", {}):
 		var p: Array = map.spawns[s]
 		map.spawns[s] = [int(p[0]) + d.x, int(p[1]) + d.y]
+	if map.has("backdrop"):
+		var at: Array = map.get("baked_at", [0, 0])
+		map.baked_at = [int(at[0]) + d.x, int(at[1]) + d.y]
+		for p in map.get("patch", []):
+			p[0] = int(p[0]) + d.x
+			p[1] = int(p[1]) + d.y
 	var screens := {}
 	for k in map.get("screens", {}):
 		var xy: PackedStringArray = k.split(",")
@@ -1428,7 +1484,7 @@ func _map_inspector() -> void:
 	var gs: Array = TK.card(Color("2f2a1c"))
 	inspector.add_child(gs[0])
 	gs[1].add_child(TK.heading("How to use the map editor"))
-	gs[1].add_child(TK.note("• Click a person, thing, house or ⚑ arrival spot on the map to change it. Drag to move it.\n• To add something: pick it in step 3 on the left, then click the map.\n• Ground, roads, water and trees are painted.\n• Ctrl+Z undoes. Ctrl+D duplicates. Delete removes.\n• Save, then ▶ Play this map to try it.", 14))
+	gs[1].add_child(TK.note("• Click a person, thing, house or ⚑ arrival spot on the map to change it. Drag to move it.\n• To add something: pick it in step 3 on the left, then click the map.\n• Ground, roads, water and trees are painted.\n• Move around: drag empty ground, or use the arrow keys (Shift for faster). Wheel or + / - zoom, F fits the whole map. With something picked, the arrows nudge it instead; Esc lets go.\n• ◎ purple boxes are invisible spots the player can look at with E (a pond's edge, a locked door). Blue boxes are ways to other maps.\n• ＋ tabs on the map's edges add screens: a whole row or column, or just one screen (the rest of that row or column becomes forest).\n• The small map in the bottom-right corner shows the whole map: click or drag on it to jump there.\n• Ctrl+Z undoes. Ctrl+D duplicates. Delete removes.\n• Moved or changed things show as plain pieces over the baked picture until you Bake the map.\n• Save, then ▶ Play this map to try it.", 14))
 	inspector.add_child(TK.heading(str(map.get("name", map_id)), "Settings for this whole map."))
 	var f1: Array = TK.fold("Arrival spots (where the player appears)", true)
 	inspector.add_child(f1[0])
