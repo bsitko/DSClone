@@ -16,6 +16,18 @@ replaces the village), and everything you haven't touched still comes from the g
 - New game downloads keep your changes, as long as you copy your `mods` folder across.
 - To undo everything, delete the `mods` folder (or just one file in it).
 
+## Editing the real game (while the game is being made)
+
+The downloaded game is sealed into one packed file, so its Toolkit saves into a `mods` folder beside it.
+To edit the game's own files instead, work from a copy of the project:
+
+1. Install [GitHub Desktop](https://desktop.github.com), sign in, and clone `bsitko/DSClone`.
+2. Download [Godot 4.3](https://github.com/godotengine/godot/releases/tag/4.3-stable) (the standard build, not .NET)
+   and put it in the project's `godot` folder (see `godot/README.txt`).
+3. Double-click **Toolkit - edit the real game** (`.bat` on Windows, `.command` on a Mac). Save now writes
+   straight into `mods/main_story`, the game itself. **Play from the start** runs the game from these files.
+4. In GitHub Desktop, review what changed, type a one-line summary, **Commit to main**, then **Push origin**.
+
 ## Maps
 
 - Pick a map on the left. The mouse wheel zooms. To move around, drag with the right or middle button, or hold
