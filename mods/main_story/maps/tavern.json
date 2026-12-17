@@ -422,7 +422,8 @@
      "x": 255.67,
      "y": 115,
      "base_y": 153.6,
-     "scale": 0.3333
+     "scale": 0.3333,
+     "hidden": true
     },
     {
      "type": "decor",
@@ -458,15 +459,6 @@
      "y": 4,
      "walk": true,
      "glint": false,
-     "baked": true
-    },
-    {
-     "type": "decor",
-     "art": "leak_bucket",
-     "x": 8,
-     "y": 4,
-     "walk": true,
-     "text": "A bucket under a drip. Marla says the roof's leaked ever since somebody sang through the attic window. She said it looking at you.",
      "baked": true
     },
     {
@@ -507,9 +499,32 @@
      "h": 1,
      "to": "tavern",
      "spawn": "stairs"
+    },
+    {
+     "type": "decor",
+     "art": "barrel",
+     "x": 17,
+     "y": 4,
+     "text": "Empty barrel"
     }
    ],
-   "backdrop": "art/tavern_hall/ground.jpg"
+   "backdrop": "art/tavern_hall/ground.jpg",
+   "baked_tiles": [
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXss....o.........XX",
+    "XXss..............XX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX",
+    "XXXXXXXXXXXXXXXXXXXX"
+   ],
+   "rebake": true,
+   "patch": [
+    [8, 4, 1, 1]
+   ]
   },
   "tavern_cellar": {
    "name": "The Tipsy Turnip, cellar",
