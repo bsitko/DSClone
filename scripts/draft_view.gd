@@ -226,29 +226,70 @@ static func _apply_stamps(map: Dictionary, out: Dictionary, base: Array, at: Vec
 	var w: int = (tiles[0] as String).length()
 	var h: int = tiles.size()
 	var src: Dictionary = out.source
-	var orig := src.duplicate()     # copying from a patched tile copies its patch
+	var orig := {}
+	var orig_patch := {}
+	var group = null
 	var stamped := {}
 	for st in stamps:
+		# each stamp copies the ground as it looks just before it (so a copy of a copy works); stamps of
+		# one group (a swap of two screens) all copy from how things looked before the group
+		var g = st[7] if st.size() > 7 else null
+		if g == null or g != group:
+			orig = src.duplicate()
+			orig_patch = out.patch.duplicate()
+		group = g
 		var to := Vector2i(int(st[0]), int(st[1]))
 		var from := Vector2i(int(st[4]), int(st[5]))
+		var rows: Array = st[6] if st.size() > 6 else []
 		for dy in int(st[3]):
 			for dx in int(st[2]):
 				var t := to + Vector2i(dx, dy)
 				var s := from + Vector2i(dx, dy)
 				if t.x < 0 or t.y < 0 or t.x >= w or t.y >= h:
 					continue
-				var rows: Array = st[6] if st.size() > 6 else []
 				var was := str(rows[dy])[dx] if dy < rows.size() and dx < str(rows[dy]).length() else _base(base, at, s)
-				if str(tiles[t.y][t.x]) != was or _base(base, at, s) == "?":
+				if str(tiles[t.y][t.x]) != was:
 					continue
-				if out.patch.has(s) and not orig.has(s):
+				if st.size() > 8:
+					# where each copied tile's look came from, worked out when it was copied
+					var k: int = dy * int(st[2]) + dx
+					var ss = st[8][k] if k < (st[8] as Array).size() else null
+					if ss == null:
+						continue
+					src[t] = Vector2i(int(ss[0]), int(ss[1]))
+				elif orig.has(s):
+					src[t] = orig[s]    # copying a patched tile copies its patch
+				elif orig_patch.has(s) or _base(base, at, s) == "?":
 					continue   # copied from a spot that's only plain tiles now
+				else:
+					src[t] = s
 				out.patch[t] = true
-				src[t] = orig.get(s, s)
 				out.ground_only.erase(t)
 				stamped[t] = true
 	if not stamped.is_empty():
 		out.trees = out.trees.filter(func(t): return not stamped.has(t))
+
+## Where the look of each tile of r comes from in the baked picture right now ([x, y], or null where
+## it's only plain tiles), row by row: what a copy of r has to show.
+static func looks_of(map: Dictionary, map_id: String, mod_id: String, r: Rect2i) -> Array:
+	var out: Array = []
+	if not usable(map):
+		return out
+	var pl := plan(map, map_id, mod_id)
+	var base: Array = map.get("baked_tiles", map.tiles)
+	var ba: Array = map.get("baked_at", [0, 0])
+	var at := Vector2i(int(ba[0]), int(ba[1]))
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var t := Vector2i(x, y)
+			if pl.source.has(t):
+				var s: Vector2i = pl.source[t]
+				out.append([s.x, s.y])
+			elif pl.patch.has(t) or _base(base, at, t) == "?":
+				out.append(null)
+			else:
+				out.append([x, y])
+	return out
 
 ## Fills a patch with real baked ground where it can: the nearest tile of the same ground (grass,
 ## road, floor...) that has nothing standing on it, copied over. Only what has no such tile nearby

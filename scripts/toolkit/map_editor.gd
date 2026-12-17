@@ -75,6 +75,9 @@ func _ready() -> void:
 	rem.add_child(rl)
 	rem.add_child(_button("right column", remove_screens.bind("right"), "Removes the rightmost column of screens and everything on them"))
 	rem.add_child(_button("bottom row", remove_screens.bind("down"), "Removes the bottom row of screens and everything on them"))
+	var mv := _button("⇄ Move a screen", set_tool.bind("screen"), "Drag a whole screen onto another one: the two swap places, with everything on them")
+	mv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c2[1].add_child(mv)
 	var c3: Array = TK.card()
 	c3[0].size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left_scroll.add_child(c3[0])
@@ -426,10 +429,11 @@ func set_tool(t: String) -> void:
 		thin_pick.visible = t == "thin"
 	canvas.queue_redraw()
 	var what: String = TILE_NAMES.get(canvas.paint_char, canvas.paint_char)
-	var hints := {"select": "SELECT: click a person or thing to change it on the right, or drag it to move it. Delete key removes it. Move around: drag empty ground (or hold the right button), or the arrow keys; the wheel or + and - zoom, F fits.",
+	var hints := {"select": "SELECT: click a person or thing to change it on the right, or drag it to move it (hold Alt while dragging to place it exactly, off the grid). Delete key removes it. Move around: drag empty ground (or hold the right button), or the arrow keys; the wheel or + and - zoom, F fits.",
 		"paint": "PAINTING %s: click or drag on the map. Pick another ground in the palette, or press Esc (or right-click) when you're done." % what.to_upper(),
 		"rect": "▭ FILL BOX with %s: drag a box on the map. Esc when you're done." % what,
 		"copy": ("⧉ STAMP: click to stamp the %d x %d tiles you copied (its top-left goes where you click); keep clicking for more. Drag a new box to copy something else. Esc when you're done." % [canvas.clip.size.x, canvas.clip.size.y] if canvas.clip.size != Vector2i.ZERO else "⧉ COPY: drag a box round some ground (grass, a path, a stretch of riverbank) to copy it. Then click anywhere to stamp copies of it, picture and all."),
+		"screen": "⇄ MOVE A SCREEN: drag a screen onto another one and the two swap places, with everything on them (ground, houses, people, things, doors, arrival spots and the screen's name). Drag one onto an empty forest screen to move it there. Ctrl+Z undoes it. Esc when you're done.",
 		"thin": "THIN TREES: drag over a wood and some of its trees become open grass (pick how many next to the brush size). Ctrl+Z undoes a stroke. Esc when you're done.",
 		"house": ("⌂ SHOP: click where the top-left corner of the roof goes to drop a small shop (open counters either side of the door), or drag to make it bigger. Then use Door on its door to build the shop inside." if canvas.house_kind == "house_shop" else "⌂ HOUSE: click where the top-left corner of the roof goes to drop a cottage, or drag to make it bigger. Then use Door on its door to build the room inside."),
 		"door": "DOOR: click a door (the brown d tile on the front of a house) or a castle gate (G). You can build a new room behind it, linked both ways, or send it to another map.",
@@ -803,6 +807,8 @@ func delete_selected() -> void:
 
 func _on_tool_used(t: String, a: Vector2i, b: Vector2i) -> void:
 	match t:
+		"screen":
+			swap_screens(Vector2i(a.x / 20, a.y / 10), Vector2i(b.x / 20, b.y / 10))
 		"copy":
 			set_tool("copy")   # (the hint now says how to stamp it)
 			status.emit("Copied %d x %d tiles. Click to stamp them." % [b.x - a.x + 1, b.y - a.y + 1])
@@ -1124,6 +1130,132 @@ func remove_screens(side: String) -> void:
 	canvas.refresh()
 	canvas.fit()
 
+## Swaps two screens (screen coordinates) with everything on them. On a baked map both keep their baked
+## look: each is stamped with the other's picture (draft_view.gd stamps), and house pieces move along.
+func swap_screens(a: Vector2i, b: Vector2i) -> void:
+	if map.is_empty() or a == b:
+		return
+	var tiles: Array = map.tiles
+	var w: int = (tiles[0] as String).length()
+	var h: int = tiles.size()
+	var ra := Rect2i(a * Vector2i(20, 10), Vector2i(20, 10))
+	var rb := Rect2i(b * Vector2i(20, 10), Vector2i(20, 10))
+	var whole := Rect2i(0, 0, w, h)
+	if not whole.encloses(ra) or not whole.encloses(rb):
+		return
+	snapshot()
+	var d := rb.position - ra.position
+	var looks_a := DraftView.looks_of(map, map_id, canvas.mod_id, ra) if map.has("backdrop") else []
+	var looks_b := DraftView.looks_of(map, map_id, canvas.mod_id, rb) if map.has("backdrop") else []
+	# the ground
+	var rows_a: Array = []
+	var rows_b: Array = []
+	for y in 10:
+		rows_a.append((tiles[ra.position.y + y] as String).substr(ra.position.x, 20))
+		rows_b.append((tiles[rb.position.y + y] as String).substr(rb.position.x, 20))
+	for y in 10:
+		var r: String = tiles[ra.position.y + y]
+		tiles[ra.position.y + y] = r.substr(0, ra.position.x) + rows_b[y] + r.substr(ra.end.x)
+		r = tiles[rb.position.y + y]
+		tiles[rb.position.y + y] = r.substr(0, rb.position.x) + rows_a[y] + r.substr(rb.end.x)
+	# everything standing on them
+	var hide_pieces := {}
+	for e in map.entities:
+		if e.get("type") == "sprite":
+			var name := str(e.get("image", "")).get_file()
+			if not str(e.get("image", "")).begins_with("art/%s/" % map_id):
+				continue
+			if name.begins_with("decor_"):
+				# a row of cut-out props can't follow its screen: it goes (the picture keeps the props)
+				for t in DraftView.coverage(canvas.mod_id, e, float(e.x), float(e.y)):
+					if ra.has_point(t) or rb.has_point(t):
+						hide_pieces[str(e.image)] = true
+						break
+			elif name.begins_with("house"):
+				var cov := DraftView.coverage(canvas.mod_id, e, float(e.x), float(e.y))
+				var mid := Vector2.ZERO
+				for t in cov:
+					mid += Vector2(t)
+				if cov.is_empty():
+					continue
+				var c := Vector2i((mid / cov.size()).floor())
+				var off := d if ra.has_point(c) else -d if rb.has_point(c) else Vector2i.ZERO
+				if off != Vector2i.ZERO:
+					e.x = float(e.x) + off.x * 32
+					e.y = float(e.y) + off.y * 32
+					e.base_y = float(e.get("base_y", e.y)) + off.y * 32
+					var mvd: Array = e.get("moved", [0, 0])
+					e.moved = [int(mvd[0]) + off.x, int(mvd[1]) + off.y]
+			continue
+		var p := Vector2i(floori(float(e.get("x", 0))), floori(float(e.get("y", 0))))
+		var off := d if ra.has_point(p) else -d if rb.has_point(p) else Vector2i.ZERO
+		if off == Vector2i.ZERO:
+			continue
+		_nudge(e, off)
+		if e.get("baked", false):
+			var piece := _piece_of(e)
+			if piece != "":
+				hide_pieces[piece] = true   # a row of cut-out props can't follow: it goes, the picture stays
+	for o in map.entities:
+		if o.get("type", "") == "sprite" and hide_pieces.has(str(o.get("image", ""))):
+			o.hidden = true
+	for k in map.get("spawns", {}):
+		var sp: Array = map.spawns[k]
+		var p := Vector2i(int(sp[0]), int(sp[1]))
+		var off := d if ra.has_point(p) else -d if rb.has_point(p) else Vector2i.ZERO
+		map.spawns[k] = [p.x + off.x, p.y + off.y]
+	# the screens' names
+	var ka := "%d,%d" % [a.x, a.y]
+	var kb := "%d,%d" % [b.x, b.y]
+	var screens: Dictionary = map.get("screens", {})
+	var na = screens.get(ka)
+	var nb = screens.get(kb)
+	screens.erase(ka)
+	screens.erase(kb)
+	if na != null:
+		screens[kb] = na
+	if nb != null:
+		screens[ka] = nb
+	map.screens = screens
+	# the baked look goes with them
+	if map.has("backdrop"):
+		if map.get("draft", false) and not map.has("baked_tiles"):
+			pass   # (an old draft with no note of its baked tiles shows plain tiles anyway)
+		else:
+			map.rebake = true
+			var old: Array = map.get("stamps", [])
+			var keep: Array = []
+			var moved: Array = []
+			for st in old:
+				var to := Vector2i(int(st[0]), int(st[1]))
+				if ra.has_point(to) or rb.has_point(to):
+					var off := d if ra.has_point(to) else -d
+					var n: Array = st.duplicate(true)
+					n[0] = to.x + off.x
+					n[1] = to.y + off.y
+					moved.append(n)
+				else:
+					keep.append(st)
+			keep.append([rb.position.x, rb.position.y, 20, 10, ra.position.x, ra.position.y, rows_a, null, looks_a])
+			keep.append([ra.position.x, ra.position.y, 20, 10, rb.position.x, rb.position.y, rows_b, null, looks_b])
+			map.stamps = keep + moved
+	if canvas.clip.size != Vector2i.ZERO and (ra.encloses(canvas.clip) or rb.encloses(canvas.clip)):
+		canvas.clip = Rect2i()
+	_on_changed(true)
+	canvas.refresh()
+	status.emit("Swapped screen %s with screen %s." % [ka, kb] + (" (%s is now at %s.)" % [na, kb] if na != null else ""))
+
+## Moves a person or thing by whole tiles (a rug laid half a tile down stays half a tile down).
+func _nudge(e: Dictionary, d: Vector2i) -> void:
+	for k in ["x", "y"]:
+		var v := float(e.get(k, 0))
+		var n := v + (d.x if k == "x" else d.y)
+		e[k] = int(n) if is_equal_approx(v, roundf(v)) else n
+	if e.has("flee"):
+		for p in e.flee:
+			p[0] = int(p[0]) + d.x
+			p[1] = int(p[1]) + d.y
+
 func _shift_all(d: Vector2i) -> void:
 	for e in map.entities:
 		if e.get("type") == "sprite":
@@ -1131,12 +1263,7 @@ func _shift_all(d: Vector2i) -> void:
 			e.y = float(e.y) + d.y * 32
 			e.base_y = float(e.base_y) + d.y * 32
 		else:
-			e.x = int(e.get("x", 0)) + d.x
-			e.y = int(e.get("y", 0)) + d.y
-			if e.has("flee"):
-				for p in e.flee:
-					p[0] = int(p[0]) + d.x
-					p[1] = int(p[1]) + d.y
+			_nudge(e, d)
 	for s in map.get("spawns", {}):
 		var p: Array = map.spawns[s]
 		map.spawns[s] = [int(p[0]) + d.x, int(p[1]) + d.y]
@@ -1151,6 +1278,11 @@ func _shift_all(d: Vector2i) -> void:
 			p[1] = int(p[1]) + d.y
 			p[4] = int(p[4]) + d.x
 			p[5] = int(p[5]) + d.y
+			if p.size() > 8:
+				for l in p[8]:
+					if l != null:
+						l[0] = int(l[0]) + d.x
+						l[1] = int(l[1]) + d.y
 	if canvas.clip.size != Vector2i.ZERO:
 		canvas.clip.position += d
 	var screens := {}
@@ -1496,7 +1628,7 @@ func _map_inspector() -> void:
 	var gs: Array = TK.card(Color("2f2a1c"))
 	inspector.add_child(gs[0])
 	gs[1].add_child(TK.heading("How to use the map editor"))
-	gs[1].add_child(TK.note("• Click a person, thing, house or ⚑ arrival spot on the map to change it. Drag to move it.\n• To add something: pick it in step 3 on the left, then click the map.\n• Ground, roads, water and trees are painted.\n• Move around: drag empty ground, or use the arrow keys (Shift for faster). Wheel or + / - zoom, F fits the whole map. With something picked, the arrows nudge it instead; Esc lets go.\n• ◎ purple boxes are invisible spots the player can look at with E (a pond's edge, a locked door). Blue boxes are ways to other maps.\n• ＋ tabs on the map's edges add screens: a whole row or column, or just one screen (the rest of that row or column becomes forest).\n• The small map in the bottom-right corner shows the whole map: click or drag on it to jump there.\n• Ctrl+Z undoes. Ctrl+D duplicates. Delete removes.\n• Moved or changed things show as plain pieces over the baked picture until you Bake the map.\n• Save, then ▶ Play this map to try it.", 14))
+	gs[1].add_child(TK.note("• Click a person, thing, house or ⚑ arrival spot on the map to change it. Drag to move it; hold Alt while dragging to place a thing exactly, off the grid (on a rug, against a wall).\n• To add something: pick it in step 3 on the left, then click the map.\n• Ground, roads, water and trees are painted.\n• Move around: drag empty ground, or use the arrow keys (Shift for faster). Wheel or + / - zoom, F fits the whole map. With something picked, the arrows nudge it instead; Esc lets go.\n• ◎ purple boxes are invisible spots the player can look at with E (a pond's edge, a locked door). Blue boxes are ways to other maps.\n• ＋ tabs on the map's edges add screens: a whole row or column, or just one screen (the rest of that row or column becomes forest). ⇄ Move a screen (step 2) swaps two screens, everything on them included.\n• The small map in the bottom-right corner shows the whole map: click or drag on it to jump there.\n• Ctrl+Z undoes. Ctrl+D duplicates. Delete removes.\n• Moved or changed things show as plain pieces over the baked picture until you Bake the map.\n• Save, then ▶ Play this map to try it.", 14))
 	inspector.add_child(TK.heading(str(map.get("name", map_id)), "Settings for this whole map."))
 	var f1: Array = TK.fold("Arrival spots (where the player appears)", true)
 	inspector.add_child(f1[0])

@@ -59,6 +59,7 @@ var _pan_button := -1
 var _moved := false
 var _grab_offset := Vector2i.ZERO
 var _frac := Vector2.ZERO
+var _grab_f := Vector2.ZERO   # where on a thing it was grabbed, in tiles (free placement with Alt)
 var _tex_cache := {}
 
 func _ready() -> void:
@@ -537,6 +538,20 @@ func _draw_tool_preview() -> void:
 				draw_rect(Rect2(Vector2(hover) * T, Vector2(4 if house_kind == "house_shop" else 6, 3) * T), c, false, 2.0 / zoom)
 			else:
 				draw_rect(Rect2(Vector2(hover) * T, Vector2(T, T)), c, false, 2.0 / zoom)
+		"screen":
+			var sc := Vector2(20, 10) * T
+			if in_map(hover):
+				var hb := Vector2(Vector2i(hover.x / 20, hover.y / 10)) * sc
+				draw_rect(Rect2(hb, sc), Color("9fd8ff"), false, 3.0 / zoom)
+			if _dragging and in_map(_drag_from):
+				var fb := Vector2(Vector2i(_drag_from.x / 20, _drag_from.y / 10)) * sc
+				draw_rect(Rect2(fb, sc), Color(0.6, 0.85, 1, 0.18))
+				if in_map(hover) and Vector2i(hover.x / 20, hover.y / 10) != Vector2i(_drag_from.x / 20, _drag_from.y / 10):
+					var hb := Vector2(Vector2i(hover.x / 20, hover.y / 10)) * sc
+					draw_rect(Rect2(hb, sc), Color(0.6, 0.85, 1, 0.18))
+					draw_line(fb + sc / 2, hb + sc / 2, Color("9fd8ff"), 4.0 / zoom)
+					var font := get_theme_default_font()
+					draw_string(font, hb + sc / 2 + Vector2(-60, -8) , "⇄ swap", HORIZONTAL_ALIGNMENT_LEFT, -1, int(22 / maxf(zoom, 0.5)), Color("9fd8ff"))
 		"copy":
 			if _dragging:
 				var r := _span(_drag_from, hover)
@@ -864,6 +879,7 @@ func _press(t: Vector2i, shift: bool) -> void:
 				_grab_offset = t - Vector2i(floori(float(e.get("x", 0))), floori(float(e.get("y", 0))))
 				# a rug laid half a tile down stays half a tile down when dragged
 				_frac = Vector2(fposmod(float(e.get("x", 0)), 1.0), fposmod(float(e.get("y", 0)), 1.0))
+				_grab_f = _mouse_tile() - Vector2(float(e.get("x", 0)), float(e.get("y", 0)))
 				ed.snapshot()
 			queue_redraw()
 		"paint":
@@ -913,6 +929,17 @@ func _drag(t: Vector2i) -> void:
 				_house_off = t - _grab_offset
 				queue_redraw()
 				return
+			if selected >= 0 and in_map(t) and Input.is_key_pressed(KEY_ALT) and _free_ok(map.entities[selected]):
+				# Alt: no snapping, it goes exactly where it's dropped (in steps of 1/16 tile, 2 pixels)
+				var e: Dictionary = map.entities[selected]
+				var f := ((_mouse_tile() - _grab_f) * 16.0).round() / 16.0
+				if not is_equal_approx(float(e.get("x", 0)), f.x) or not is_equal_approx(float(e.get("y", 0)), f.y):
+					ed.lift(e)
+					e.x = int(f.x) if is_equal_approx(f.x, roundf(f.x)) else f.x
+					e.y = int(f.y) if is_equal_approx(f.y, roundf(f.y)) else f.y
+					_frac = Vector2(fposmod(f.x, 1.0), fposmod(f.y, 1.0))
+					changed.emit(false)
+				return
 			if selected >= 0 and in_map(t):
 				var e: Dictionary = map.entities[selected]
 				var p := t - _grab_offset
@@ -959,6 +986,9 @@ func _release(t: Vector2i) -> void:
 			changed.emit(true)
 		"zone":
 			tool_used.emit("zone", _span(_drag_from, t).position, _span(_drag_from, t).end - Vector2i.ONE)
+		"screen":
+			if in_map(t) and in_map(_drag_from):
+				tool_used.emit("screen", _drag_from, t)
 		"copy":
 			if _drag_from != t or clip.size == Vector2i.ZERO:
 				var r := _span(_drag_from, t).intersection(Rect2i(Vector2i.ZERO, size_t))
@@ -1003,6 +1033,7 @@ func _thin(t: Vector2i) -> void:
 func stamp(t: Vector2i) -> void:
 	if clip.size == Vector2i.ZERO:
 		return
+	var looks := DraftView.looks_of(map, ed.map_id, mod_id, clip) if map.has("backdrop") else []
 	var rows: Array = []
 	for dy in clip.size.y:
 		var row := ""
@@ -1017,7 +1048,7 @@ func stamp(t: Vector2i) -> void:
 	if map.has("backdrop"):
 		if not map.has("stamps"):
 			map.stamps = []
-		map.stamps.append([t.x, t.y, clip.size.x, clip.size.y, clip.position.x, clip.position.y, rows])
+		map.stamps.append([t.x, t.y, clip.size.x, clip.size.y, clip.position.x, clip.position.y, rows, null, looks])
 
 func _set_tile(t: Vector2i, ch: String) -> bool:
 	if not in_map(t):
@@ -1127,6 +1158,14 @@ func house_piece(r: Rect2i) -> Dictionary:
 			if DraftView.coverage(mod_id, e, float(e.x), float(e.y)).has(front):
 				return e
 	return {}
+
+## The mouse on the map, in tiles (with the fraction).
+func _mouse_tile() -> Vector2:
+	return (get_local_mouse_position() - pan) / zoom / T
+
+## Things that can sit anywhere (props, furniture, people). Doors, look spots and the like stay on tiles.
+func _free_ok(e: Dictionary) -> bool:
+	return e.get("type", "") in ["decor", "sign", "npc", "chest", "enemy"]
 
 func _is_flat(e: Dictionary) -> bool:
 	return e.get("flat", false) or Palette.info(str(e.get("art", ""))).get("flat", false)
