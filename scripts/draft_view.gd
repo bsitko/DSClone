@@ -41,6 +41,10 @@ static func piece_layer(e: Dictionary) -> String:
 static func is_piece(e: Dictionary, map_id: String) -> bool:
 	return e.get("type", "") == "sprite" and str(e.get("image", "")).begins_with("art/%s/" % map_id)
 
+## Lies flat on the floor (rugs, runners, hatches): things stand on it.
+static func is_flat(e: Dictionary) -> bool:
+	return e.get("flat", false) or Palette.info(str(e.get("art", ""))).get("flat", false)
+
 static func _alpha_of(mod_id: String, e: Dictionary) -> Dictionary:
 	var path := str(e.get("image", ""))
 	if _alpha.has(path):
@@ -221,13 +225,29 @@ static func _find_sources(map: Dictionary, map_id: String, mod_id: String, out: 
 	var w: int = (tiles[0] as String).length()
 	var h: int = tiles.size()
 	var busy := {}   # tiles of the picture with something painted on them
-	for e in map.get("entities", []):
+	var under := {}  # tiles of the picture lying under a baked rug or runner: tile -> which one
+	var ents: Array = map.get("entities", [])
+	for i in ents.size():
+		var e: Dictionary = ents[i]
 		var kind: String = e.get("type", "")
 		if is_piece(e, map_id):
 			var mv: Array = e.get("moved", [0, 0])
 			busy.merge(coverage(mod_id, e, float(e.x) - int(mv[0]) * T, float(e.y) - int(mv[1]) * T))
 		elif kind in ["decor", "sign"] and Palette.has(str(e.get("art", kind))) and Palette.texture(str(e.get("art", kind))) != null:
-			busy.merge(palette_coverage(str(e.get("art", kind)), float(e.get("x", 0)), float(e.get("y", 0))))
+			var cov := palette_coverage(str(e.get("art", kind)), float(e.get("x", 0)), float(e.get("y", 0)))
+			if e.get("baked", false) and is_flat(e):
+				# a patch here is copied from elsewhere on the same rug, so the rug stays whole
+				# (a runner can be laid longer than its picture: "w" tiles, all of them in the bake)
+				var rows := {}
+				for t in cov:
+					under[t] = i
+					rows[t.y] = true
+				var x0 := floori(float(e.get("x", 0)))
+				for ry in rows:
+					for cx in range(x0, x0 + int(e.get("w", 1))):
+						under[Vector2i(cx, ry)] = i
+			else:
+				busy.merge(cov)
 	var col := _tile_colors(map, mod_id, base)
 	for t in patch:
 		# the light it should have: the untouched ground round it
@@ -235,7 +255,7 @@ static func _find_sources(map: Dictionary, map_id: String, mod_id: String, out: 
 		var n := 0
 		for d in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1)]:
 			var c: Vector2i = t + d
-			if not patch.has(c) and not busy.has(c):
+			if not patch.has(c) and not busy.has(c) and under.get(c, -1) == under.get(t, -1):
 				var cc := _col(col, c - at)
 				if cc.a > 0:
 					want += cc
@@ -257,10 +277,12 @@ static func _find_sources(map: Dictionary, map_id: String, mod_id: String, out: 
 					var c := Vector2i(t.x + dx, t.y + dy)
 					if c.x < 0 or c.y < 0 or c.x >= w or c.y >= h or patch.has(c) or busy.has(c):
 						continue
+					if under.get(c, -1) != under.get(t, -1):
+						continue
 					var bc := _base(base, at, c)
 					if bc != ch and not (ch == "." and bc == "o"):
 						continue
-					var d := dx * dx + dy * dy * 2.0   # the same row keeps the same light
+					var d := dx * dx + dy * dy * (60.0 if under.has(t) else 2.0)   # the same row keeps the same light (and the same stripe of a rug)
 					if n > 0:
 						var cc := _col(col, c - at)
 						d += 400.0 * (absf(cc.r - want.r) + absf(cc.g - want.g) + absf(cc.b - want.b))   # sun or shade like round it
