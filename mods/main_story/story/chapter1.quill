@@ -23,7 +23,7 @@ quest tab "The Tab"
     reward give xp 10
 
 # A loose end for later chapters: no stage finishes it in Chapter 1.
-quest glenda "Glenda Owes You"
+quest Glenda "Glenda Owes You"
     stage 0 "Glenda left Mossbury with your last three coppers and a fond farewell. Find her and get them back."
 
 quest charcoal "Coal for the Forge"
@@ -97,8 +97,8 @@ Wren: I was going to do that.
 Marla: You were going to do a lot of things. Three buckets from the well, for the trough and the kitchen.
 start quest tab
 Marla: And Wren? Your "lady friend", Glenda, left a message. She said thanks for the coppers.
-Wren: Glenda! Ahh ha! I'll need to find her - I want my 3 coppers back. She wasn't that good.
-start quest glenda
+Wren: Glenda! Ahh ha! I want my 3 coppers back. She wasn't even that good.
+start quest Glenda
 Marla: Anyway, I caution you about bothering the gentleman in the black coat. He took a room last night and paid in SILVER.
 Marla: He's out front of the post station, watching the road. Lord knows why. Nothing's come down it since spring but Jory and the weather.
 notify Press Q to see your quests, and I for your things.
