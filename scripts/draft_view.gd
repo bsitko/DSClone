@@ -41,6 +41,10 @@ static func piece_layer(e: Dictionary) -> String:
 static func is_piece(e: Dictionary, map_id: String) -> bool:
 	return e.get("type", "") == "sprite" and str(e.get("image", "")).begins_with("art/%s/" % map_id)
 
+## Lies flat on the floor (rugs, runners, hatches): things stand on it.
+static func is_flat(e: Dictionary) -> bool:
+	return e.get("flat", false) or Palette.info(str(e.get("art", ""))).get("flat", false)
+
 static func _alpha_of(mod_id: String, e: Dictionary) -> Dictionary:
 	var path := str(e.get("image", ""))
 	if _alpha.has(path):
@@ -207,7 +211,44 @@ static func plan(map: Dictionary, map_id: String, mod_id: String, layers := {}) 
 		if house_spots.has(t) and str(tiles[t.y][t.x]) in HOUSE:
 			patch.erase(t)
 	_find_sources(map, map_id, mod_id, out, base, at)
+	_apply_stamps(map, out, base, at)
 	return out
+
+## Ground copied with the Toolkit's Copy & stamp tool: "stamps" [[x, y, w, h, from_x, from_y, rows], ...]
+## (rows: the ground letters that were copied).
+## Each stamped tile shows the baked picture of the tile it was copied from, for as long as it
+## still holds the same ground (paint over it and it's an ordinary changed tile again). Later stamps win.
+static func _apply_stamps(map: Dictionary, out: Dictionary, base: Array, at: Vector2i) -> void:
+	var stamps: Array = map.get("stamps", [])
+	if stamps.is_empty():
+		return
+	var tiles: Array = map.tiles
+	var w: int = (tiles[0] as String).length()
+	var h: int = tiles.size()
+	var src: Dictionary = out.source
+	var orig := src.duplicate()     # copying from a patched tile copies its patch
+	var stamped := {}
+	for st in stamps:
+		var to := Vector2i(int(st[0]), int(st[1]))
+		var from := Vector2i(int(st[4]), int(st[5]))
+		for dy in int(st[3]):
+			for dx in int(st[2]):
+				var t := to + Vector2i(dx, dy)
+				var s := from + Vector2i(dx, dy)
+				if t.x < 0 or t.y < 0 or t.x >= w or t.y >= h:
+					continue
+				var rows: Array = st[6] if st.size() > 6 else []
+				var was := str(rows[dy])[dx] if dy < rows.size() and dx < str(rows[dy]).length() else _base(base, at, s)
+				if str(tiles[t.y][t.x]) != was or _base(base, at, s) == "?":
+					continue
+				if out.patch.has(s) and not orig.has(s):
+					continue   # copied from a spot that's only plain tiles now
+				out.patch[t] = true
+				src[t] = orig.get(s, s)
+				out.ground_only.erase(t)
+				stamped[t] = true
+	if not stamped.is_empty():
+		out.trees = out.trees.filter(func(t): return not stamped.has(t))
 
 ## Fills a patch with real baked ground where it can: the nearest tile of the same ground (grass,
 ## road, floor...) that has nothing standing on it, copied over. Only what has no such tile nearby
@@ -221,13 +262,29 @@ static func _find_sources(map: Dictionary, map_id: String, mod_id: String, out: 
 	var w: int = (tiles[0] as String).length()
 	var h: int = tiles.size()
 	var busy := {}   # tiles of the picture with something painted on them
-	for e in map.get("entities", []):
+	var under := {}  # tiles of the picture lying under a baked rug or runner: tile -> which one
+	var ents: Array = map.get("entities", [])
+	for i in ents.size():
+		var e: Dictionary = ents[i]
 		var kind: String = e.get("type", "")
 		if is_piece(e, map_id):
 			var mv: Array = e.get("moved", [0, 0])
 			busy.merge(coverage(mod_id, e, float(e.x) - int(mv[0]) * T, float(e.y) - int(mv[1]) * T))
 		elif kind in ["decor", "sign"] and Palette.has(str(e.get("art", kind))) and Palette.texture(str(e.get("art", kind))) != null:
-			busy.merge(palette_coverage(str(e.get("art", kind)), float(e.get("x", 0)), float(e.get("y", 0))))
+			var cov := palette_coverage(str(e.get("art", kind)), float(e.get("x", 0)), float(e.get("y", 0)))
+			if e.get("baked", false) and is_flat(e):
+				# a patch here is copied from elsewhere on the same rug, so the rug stays whole
+				# (a runner can be laid longer than its picture: "w" tiles, all of them in the bake)
+				var rows := {}
+				for t in cov:
+					under[t] = i
+					rows[t.y] = true
+				var x0 := floori(float(e.get("x", 0)))
+				for ry in rows:
+					for cx in range(x0, x0 + int(e.get("w", 1))):
+						under[Vector2i(cx, ry)] = i
+			else:
+				busy.merge(cov)
 	var col := _tile_colors(map, mod_id, base)
 	for t in patch:
 		# the light it should have: the untouched ground round it
@@ -235,7 +292,7 @@ static func _find_sources(map: Dictionary, map_id: String, mod_id: String, out: 
 		var n := 0
 		for d in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1)]:
 			var c: Vector2i = t + d
-			if not patch.has(c) and not busy.has(c):
+			if not patch.has(c) and not busy.has(c) and under.get(c, -1) == under.get(t, -1):
 				var cc := _col(col, c - at)
 				if cc.a > 0:
 					want += cc
@@ -257,10 +314,12 @@ static func _find_sources(map: Dictionary, map_id: String, mod_id: String, out: 
 					var c := Vector2i(t.x + dx, t.y + dy)
 					if c.x < 0 or c.y < 0 or c.x >= w or c.y >= h or patch.has(c) or busy.has(c):
 						continue
+					if under.get(c, -1) != under.get(t, -1):
+						continue
 					var bc := _base(base, at, c)
 					if bc != ch and not (ch == "." and bc == "o"):
 						continue
-					var d := dx * dx + dy * dy * 2.0   # the same row keeps the same light
+					var d := dx * dx + dy * dy * (60.0 if under.has(t) else 2.0)   # the same row keeps the same light (and the same stripe of a rug)
 					if n > 0:
 						var cc := _col(col, c - at)
 						d += 400.0 * (absf(cc.r - want.r) + absf(cc.g - want.g) + absf(cc.b - want.b))   # sun or shade like round it

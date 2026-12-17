@@ -108,6 +108,7 @@ func _ready() -> void:
 	for t in [["select", "Select", "Pick, move or delete things on the map"],
 			["paint", "Paint", "Paint the ground or tile picked in the palette"],
 			["rect", "▭ Fill box", "Drag a box to fill with the ground picked in the palette"],
+			["copy", "⧉ Copy & stamp", "Drag a box round some ground to copy it, then click to stamp copies of it (baked look and all)"],
 			["thin", "Thin trees", "Brush over woods to take out some of the trees and open up clearings"],
 			["house", "⌂ House", "Drop a cottage"],
 			["door", "Door", "Click a door to build a room behind it, or send it to another map"],
@@ -428,6 +429,7 @@ func set_tool(t: String) -> void:
 	var hints := {"select": "SELECT: click a person or thing to change it on the right, or drag it to move it. Delete key removes it. Move around: drag empty ground (or hold the right button), or the arrow keys; the wheel or + and - zoom, F fits.",
 		"paint": "PAINTING %s: click or drag on the map. Pick another ground in the palette, or press Esc (or right-click) when you're done." % what.to_upper(),
 		"rect": "▭ FILL BOX with %s: drag a box on the map. Esc when you're done." % what,
+		"copy": ("⧉ STAMP: click to stamp the %d x %d tiles you copied (its top-left goes where you click); keep clicking for more. Drag a new box to copy something else. Esc when you're done." % [canvas.clip.size.x, canvas.clip.size.y] if canvas.clip.size != Vector2i.ZERO else "⧉ COPY: drag a box round some ground (grass, a path, a stretch of riverbank) to copy it. Then click anywhere to stamp copies of it, picture and all."),
 		"thin": "THIN TREES: drag over a wood and some of its trees become open grass (pick how many next to the brush size). Ctrl+Z undoes a stroke. Esc when you're done.",
 		"house": ("⌂ SHOP: click where the top-left corner of the roof goes to drop a small shop (open counters either side of the door), or drag to make it bigger. Then use Door on its door to build the shop inside." if canvas.house_kind == "house_shop" else "⌂ HOUSE: click where the top-left corner of the roof goes to drop a cottage, or drag to make it bigger. Then use Door on its door to build the room inside."),
 		"door": "DOOR: click a door (the brown d tile on the front of a house) or a castle gate (G). You can build a new room behind it, linked both ways, or send it to another map.",
@@ -801,6 +803,9 @@ func delete_selected() -> void:
 
 func _on_tool_used(t: String, a: Vector2i, b: Vector2i) -> void:
 	match t:
+		"copy":
+			set_tool("copy")   # (the hint now says how to stamp it)
+			status.emit("Copied %d x %d tiles. Click to stamp them." % [b.x - a.x + 1, b.y - a.y + 1])
 		"spawn":
 			_ask("Name this arrival spot (scripts and doors use the name):", "spot", func(name):
 				name = _slug(name)
@@ -1141,6 +1146,13 @@ func _shift_all(d: Vector2i) -> void:
 		for p in map.get("patch", []):
 			p[0] = int(p[0]) + d.x
 			p[1] = int(p[1]) + d.y
+		for p in map.get("stamps", []):
+			p[0] = int(p[0]) + d.x
+			p[1] = int(p[1]) + d.y
+			p[4] = int(p[4]) + d.x
+			p[5] = int(p[5]) + d.y
+	if canvas.clip.size != Vector2i.ZERO:
+		canvas.clip.position += d
 	var screens := {}
 	for k in map.get("screens", {}):
 		var xy: PackedStringArray = k.split(",")
