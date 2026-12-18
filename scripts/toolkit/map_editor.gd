@@ -122,6 +122,8 @@ func _ready() -> void:
 		b.toggle_mode = true
 		if t[0] == "house":
 			b.pressed.connect(func(): canvas.house_kind = "house")
+		if t[0] == "copy":
+			b.pressed.connect(func(): canvas.clip = Rect2i())   # (pressing it again starts a new copy)
 		b.pressed.connect(set_tool.bind(t[0]))
 		tool_buttons[t[0]] = b
 		bar.add_child(b)
@@ -432,7 +434,7 @@ func set_tool(t: String) -> void:
 	var hints := {"select": "SELECT: click a person or thing to change it on the right, or drag it to move it (hold Alt while dragging to place it exactly, off the grid). Delete key removes it. Move around: drag empty ground (or hold the right button), or the arrow keys; the wheel or + and - zoom, F fits.",
 		"paint": "PAINTING %s: click or drag on the map. Pick another ground in the palette, or press Esc (or right-click) when you're done." % what.to_upper(),
 		"rect": "▭ FILL BOX with %s: drag a box on the map. Esc when you're done." % what,
-		"copy": ("⧉ STAMP: click to stamp the %d x %d tiles you copied (its top-left goes where you click); keep clicking for more. Drag a new box to copy something else. Esc when you're done." % [canvas.clip.size.x, canvas.clip.size.y] if canvas.clip.size != Vector2i.ZERO else "⧉ COPY: drag a box round some ground (grass, a path, a stretch of riverbank) to copy it. Then click anywhere to stamp copies of it, picture and all."),
+		"copy": ("⧉ STAMP: click to stamp the %d x %d tiles you copied (its top-left goes where you click); keep clicking for more. Drag a new box to copy something else (or press the ⧉ Copy & stamp button again to copy a single tile). Esc when you're done." % [canvas.clip.size.x, canvas.clip.size.y] if canvas.clip.size != Vector2i.ZERO else "⧉ COPY: click a tile to copy it, or drag a box round some ground (grass, a path, a stretch of riverbank). Then click anywhere to stamp copies of it, picture and all."),
 		"screen": "⇄ MOVE A SCREEN: drag a screen onto another one and the two swap places, with everything on them (ground, houses, people, things, doors, arrival spots and the screen's name). Drag one onto an empty forest screen to move it there. Ctrl+Z undoes it. Esc when you're done.",
 		"thin": "THIN TREES: drag over a wood and some of its trees become open grass (pick how many next to the brush size). Ctrl+Z undoes a stroke. Esc when you're done.",
 		"house": ("⌂ SHOP: click where the top-left corner of the roof goes to drop a small shop (open counters either side of the door), or drag to make it bigger. Then use Door on its door to build the shop inside." if canvas.house_kind == "house_shop" else "⌂ HOUSE: click where the top-left corner of the roof goes to drop a cottage, or drag to make it bigger. Then use Door on its door to build the room inside."),
