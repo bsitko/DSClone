@@ -327,6 +327,7 @@ static func _find_sources(map: Dictionary, map_id: String, mod_id: String, out: 
 			else:
 				busy.merge(cov)
 	var col := _tile_colors(map, mod_id, base)
+	var used := {}   # each ground tile copied so far: spread the copies so a big patch doesn't repeat one tile
 	for t in patch:
 		# the light it should have: the untouched ground round it
 		var want := Color(0, 0, 0, 0)
@@ -364,6 +365,7 @@ static func _find_sources(map: Dictionary, map_id: String, mod_id: String, out: 
 					if n > 0:
 						var cc := _col(col, c - at)
 						d += 400.0 * (absf(cc.r - want.r) + absf(cc.g - want.g) + absf(cc.b - want.b))   # sun or shade like round it
+					d += 6.0 * used.get(c, 0)
 					if d < best_d:
 						best_d = d
 						best = c
@@ -371,6 +373,7 @@ static func _find_sources(map: Dictionary, map_id: String, mod_id: String, out: 
 				break
 		if best.x >= 0:
 			out.source[t] = best
+			used[best] = used.get(best, 0) + 1
 
 ## The baked picture shrunk to one pixel a tile: the colour and light of each tile.
 static var _colors := {}
